@@ -56,3 +56,6 @@ func (s *Service) SendAttempt(ctx context.Context, a jobs.WhatsAppSendArgs, n in
 	job.JobRow = &rivertype.JobRow{Attempt: n, MaxAttempts: jobs.WhatsAppSendAttempts}
 	return (&sendWorker{s: s}).Work(ctx, job)
 }
+
+// EvaluateAlerts runs one operational alert sweep and returns how many alerts it raised.
+func (s *Service) EvaluateAlerts(ctx context.Context) (int, error) { return s.evaluateAlerts(ctx) }

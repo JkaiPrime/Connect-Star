@@ -83,6 +83,7 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 	river.AddWorker(w, &inboundWorker{s: s})
 	river.AddWorker(w, &sendWorker{s: s})
 	river.AddWorker(w, &pruneWorker{s: s})
+	river.AddWorker(w, &alertWorker{s: s})
 	river.AddWorker(w, &templateSyncWorker{s: s})
 }
 
@@ -91,6 +92,11 @@ func Periodic(*deps.Deps) []*river.PeriodicJob {
 	return []*river.PeriodicJob{
 		river.NewPeriodicJob(river.PeriodicInterval(recoverAfter),
 			func() (river.JobArgs, *river.InsertOpts) { return jobs.WhatsAppPruneArgs{}, nil }, nil),
+		// Stalled, failed or piling-up deliveries tell the workspace's admins (alerts.go).
+		river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute),
+			func() (river.JobArgs, *river.InsertOpts) {
+				return jobs.WhatsAppAlertArgs{}, &river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByPeriod: 5 * time.Minute}}
+			}, &river.PeriodicJobOpts{ID: jobs.WhatsAppAlertArgs{}.Kind()}),
 		// Templates Meta paused or rejected must stop being offered without an admin syncing.
 		river.NewPeriodicJob(river.PeriodicInterval(6*time.Hour),
 			func() (river.JobArgs, *river.InsertOpts) { return jobs.WhatsAppTemplateSyncArgs{}, nil }, nil),

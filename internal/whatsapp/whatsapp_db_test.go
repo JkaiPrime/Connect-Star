@@ -123,6 +123,8 @@ func newHarness(t *testing.T) *harness {
 	})
 	ws := e.NewWorkspace()
 	h := &harness{e: e, ws: ws, s: s, f: f}
+	// Deliveries left behind would count in the next test's sweep.
+	t.Cleanup(func() { e.Exec(`DELETE FROM whatsapp_inbound_events WHERE workspace_id = $1`, ws.ID) })
 	h.conn = h.connect(t, phoneID)
 	return h
 }

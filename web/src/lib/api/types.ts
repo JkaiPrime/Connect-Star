@@ -1370,7 +1370,11 @@ export type WhatsAppTemplateButton = {
 };
 /** What an outbound WhatsApp message's delivery_meta holds. */
 export type WhatsAppDeliveryMeta = {
-  provider_status?: "sent" | "delivered" | "read" | "failed";
+  /** "unknown": the send may have reached Meta but could not be confirmed (the message is failed, resend asks first). */
+  provider_status?: "sent" | "delivered" | "read" | "failed" | "unknown";
+  /** When the outcome became unknown. A late receipt that names the message resolves it (`provider_reconciled_by_receipt`). */
+  provider_unknown_at?: string;
+  provider_reconciled_by_receipt?: boolean;
   provider_error?: string;
   /** Meta's numeric error code, e.g. 131047 for a closed window. */
   provider_error_code?: number;
@@ -1660,7 +1664,7 @@ export type AuditLog = {
   ip: string;
   created_at: string;
 };
-export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "customer_replied" | "thread_replied" | "sla_breached" | "scheduled_reply_failed" | "ai_handoff" | "ai_cap_reached" | "ai_balance_low" | "ai_balance_out" | "auto_recharge_failed" | "ai_key_failed" | "team_joined" | "import_finished" | "support_channel_unhealthy" | "collab_assigned" | "collab_mention" | "wiki_mention" | "wiki_comment" | "wiki_reminder";
+export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "customer_replied" | "thread_replied" | "sla_breached" | "scheduled_reply_failed" | "ai_handoff" | "ai_cap_reached" | "ai_balance_low" | "ai_balance_out" | "auto_recharge_failed" | "ai_key_failed" | "team_joined" | "import_finished" | "support_channel_unhealthy" | "whatsapp_delivery_alert" | "collab_assigned" | "collab_mention" | "wiki_mention" | "wiki_comment" | "wiki_reminder";
 /** `ai_cap_reached`: data `{cap_usd}`, ticket null; the widget agent reached `widget_monthly_cap_usd` (once a month, owners and admins).
  * `ai_balance_low` / `ai_balance_out`: data `{remaining_usd}` (US dollars); `auto_recharge_failed`: data `{reason: AutoRechargeFailure}` (billing, owners and admins, ticket null).
  * `ai_key_failed`: data `{provider: AIKeyKind, reason: "rejected" | "no_funds"}`; the workspace's own AI key failed (at most hourly, owners and admins, ticket null).
@@ -1668,6 +1672,7 @@ export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "custom
  * `team_joined`: data `{team_id, team: {id, name, private}, user: {id, name}, by}`; an admin joined a team you lead (ticket null).
  * `scheduled_reply_failed`: data `{reason: ScheduledReplyError}`; a reply you scheduled did not go out and is your draft again (ticket null when you can no longer see it).
  * `support_channel_unhealthy`: data `{connection_id, name, provider, status, detail}`; a provider connection stayed unhealthy for 15 minutes (owners and admins, ticket null).
+ * `whatsapp_delivery_alert`: data `{connection_id, name, kind: "stale_pending" | "failed" | "backlog", count, oldest_age_minutes}`; accepted WhatsApp deliveries stalled, failed or piled up (owners and admins, ticket null, no message content).
  * `import_finished`: data `{import_id, source, source_name, account, status: "completed" | "failed" | "needs_credentials", tickets, updated, articles, failed, error}`;
  * a history import you started ended or paused for new credentials (contracts/imports.md, ticket null). */
 export type Notification = {

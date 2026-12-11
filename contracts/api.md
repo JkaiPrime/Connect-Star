@@ -563,6 +563,7 @@ notifications from the desktop app, or from a browser that allowed them). A chan
 | `ai_cap_reached`, `ai_key_failed`, `ai_balance_low`, `ai_balance_out`, `auto_recharge_failed` (owners and admins) | ai_billing | on | off | on |
 | `import_finished` (owners and admins; only who started the import) | workspace | on | on | on |
 | `support_channel_unhealthy` (owners and admins) | workspace | on | off | on |
+| `whatsapp_delivery_alert` (owners and admins) | workspace | on | off | on |
 | `collab_assigned`, `collab_mention` (Collab conversations) | mail | on | on | on |
 | `wiki_mention` (on a wiki page or in a comment on one), `wiki_reminder` (a reminder you set in a page is due) | wiki | on | on | on |
 | `wiki_comment` (comments on pages you follow and in threads you wrote in) | wiki | off | on | on |

@@ -612,3 +612,9 @@ type ContactImportArgs struct {
 }
 
 func (ContactImportArgs) Kind() string { return "contacts.import" }
+
+// WhatsAppAlertArgs tells workspace admins about WhatsApp deliveries that are stale, failed or
+// piling up. Owner: whatsapp.
+type WhatsAppAlertArgs struct{}
+
+func (WhatsAppAlertArgs) Kind() string { return "whatsapp.alert" }

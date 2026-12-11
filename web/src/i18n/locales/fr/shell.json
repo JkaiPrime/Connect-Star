@@ -145,6 +145,8 @@
       "importSource": "historique",
       "supportChannel": "Canal de support",
       "supportChannelUnhealthy": "{{name}} nécessite une intervention",
+      "whatsappDeliveryAlert": "{{name}} a des messages qui nécessitent une intervention",
+      "whatsappNumber": "Numéro WhatsApp",
       "wikiMention": "{{who}} vous a mentionné sur une page du wiki",
       "wikiMentionAnon": "Vous avez été mentionné sur une page du wiki",
       "wikiMentionComment": "{{who}} vous a mentionné dans un commentaire du wiki",

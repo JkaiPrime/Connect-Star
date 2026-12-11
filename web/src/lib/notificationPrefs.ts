@@ -40,6 +40,7 @@ export const NOTIFICATION_DEFAULTS: Record<NotificationType, { group: Notificati
   auto_recharge_failed: { group: "ai_billing", defaults: { email: true, push: false, desktop: true } },
   import_finished: { group: "workspace", defaults: on },
   support_channel_unhealthy: { group: "workspace", defaults: { email: true, push: false, desktop: true } },
+  whatsapp_delivery_alert: { group: "workspace", defaults: { email: true, push: false, desktop: true } },
 };
 
 /** The order rows are listed in, within and across groups. */
@@ -65,6 +66,7 @@ export const NOTIFICATION_ORDER: NotificationType[] = [
   "auto_recharge_failed",
   "import_finished",
   "support_channel_unhealthy",
+  "whatsapp_delivery_alert",
 ];
 
 /** Types that may be emailed sooner than the cooldown. */

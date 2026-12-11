@@ -140,6 +140,8 @@
       "importSource": "Verlaufs",
       "supportChannel": "Support-Kanal",
       "supportChannelUnhealthy": "{{name}} erfordert Aufmerksamkeit",
+      "whatsappDeliveryAlert": "{{name}} hat Zustellungen, die Aufmerksamkeit brauchen",
+      "whatsappNumber": "WhatsApp-Nummer",
       "wikiMention": "{{who}} hat dich auf einer Wiki-Seite erwähnt",
       "wikiMentionAnon": "Du wurdest auf einer Wiki-Seite erwähnt",
       "wikiMentionComment": "{{who}} hat dich in einem Wiki-Kommentar erwähnt",

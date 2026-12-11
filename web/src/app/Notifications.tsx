@@ -42,6 +42,7 @@ const kind: Record<Notification["type"], { icon: React.ReactNode; tone: Tone }> 
   team_joined: { icon: <UsersRound />, tone: "cyan" },
   import_finished: { icon: <Import />, tone: "green" },
   support_channel_unhealthy: { icon: <TriangleAlert />, tone: "red" },
+  whatsapp_delivery_alert: { icon: <TriangleAlert />, tone: "red" },
   collab_assigned: { icon: <Mail />, tone: "blue" },
   collab_mention: { icon: <AtSign />, tone: "indigo" },
   wiki_mention: { icon: <AtSign />, tone: "indigo" },
@@ -95,6 +96,7 @@ export function notificationPath(n: Notification): string | null {
     return id ? `/settings/import?id=${encodeURIComponent(id)}` : "/settings/import";
   }
   if (n.type === "support_channel_unhealthy") return "/settings/support-channels";
+  if (n.type === "whatsapp_delivery_alert") return "/settings/whatsapp";
   if (n.ticket) return `/inbox/${ticketFolder(n)}/${encodeURIComponent(n.ticket.id)}`;
   return null;
 }
@@ -174,6 +176,8 @@ export function describe(n: Notification, t: TFunction<"shell">): string {
     }
     case "support_channel_unhealthy":
       return t("notifications.type.supportChannelUnhealthy", { name: typeof n.data.name === "string" && n.data.name ? n.data.name : t("notifications.type.supportChannel") });
+    case "whatsapp_delivery_alert":
+      return t("notifications.type.whatsappDeliveryAlert", { name: typeof n.data.name === "string" && n.data.name ? n.data.name : t("notifications.type.whatsappNumber") });
     case "collab_assigned":
     case "collab_mention": {
       const c = i18n.getFixedT(null, "collab");
@@ -239,6 +243,7 @@ export function NotificationsButton() {
     if (wid !== useSession.getState().workspaceId) selectWorkspace(wid);
     if (n.type === "ai_cap_reached") void navigate({ to: "/settings/ai/behaviour" });
     else if (n.type === "ai_key_failed") void navigate({ to: "/settings/ai" });
+    else if (n.type === "whatsapp_delivery_alert") void navigate({ to: "/settings/whatsapp" });
     else if (n.type === "ai_balance_low" || n.type === "ai_balance_out" || n.type === "auto_recharge_failed") void navigate({ to: "/settings/billing" });
     else if (n.type === "team_joined") {
       const id = joinedTeam(n).id;

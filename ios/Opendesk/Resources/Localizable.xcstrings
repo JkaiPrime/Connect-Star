@@ -325,6 +325,30 @@
         }
       }
     },
+    "push.whatsapp_delivery_alert.body": {
+      "comment": "Push notification body for whatsapp_delivery_alert.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open WhatsApp settings to review the deliveries"
+          }
+        }
+      }
+    },
+    "push.whatsapp_delivery_alert.title": {
+      "comment": "Push notification title for whatsapp_delivery_alert.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WhatsApp deliveries need attention"
+          }
+        }
+      }
+    },
     "push.support_channel_unhealthy.body": {
       "comment": "Push notification body for support_channel_unhealthy.",
       "extractionState": "manual",
