@@ -56,6 +56,39 @@ func TestRedactArgs(t *testing.T) {
 	}
 }
 
+// TestHealthChecksWhatsApp: the check is derived from the numbers alone, so it clears by itself
+// when the deliveries are applied. A failed delivery warns at once and fails after a day.
+func TestHealthChecksWhatsApp(t *testing.T) {
+	sec := func(n int64) *int64 { return &n }
+	base := AdminHealth{Database: AdminHealthDatabase{OK: true}, NATS: AdminHealthNATS{OK: true}, Mail: AdminHealthMail{Driver: "ses"}}
+	status := func(w AdminHealthWhatsApp) string {
+		h := base
+		h.WhatsApp = w
+		for _, c := range checks(h) {
+			if c.Name == "WhatsApp deliveries" {
+				return c.Status
+			}
+		}
+		return ""
+	}
+	for name, tc := range map[string]struct {
+		w    AdminHealthWhatsApp
+		want string
+	}{
+		"idle":             {AdminHealthWhatsApp{}, "ok"},
+		"fresh pending":    {AdminHealthWhatsApp{Pending: 3, OldestPendingS: sec(60)}, "ok"},
+		"stuck pending":    {AdminHealthWhatsApp{Pending: 3, OldestPendingS: sec(3600)}, "warn"},
+		"failed":           {AdminHealthWhatsApp{Failed: 1, OldestFailedS: sec(60)}, "warn"},
+		"failed for a day": {AdminHealthWhatsApp{Failed: 1, OldestFailedS: sec(90000)}, "fail"},
+		"discarded jobs":   {AdminHealthWhatsApp{JobsDiscarded7d: 2}, "warn"},
+		"recovered":        {AdminHealthWhatsApp{Pending: 0, Failed: 0}, "ok"},
+	} {
+		if got := status(tc.w); got != tc.want {
+			t.Errorf("%s: %s, want %s", name, got, tc.want)
+		}
+	}
+}
+
 // TestHealthChecks: a stalled relay or queue fails, a slow one warns.
 func TestHealthChecks(t *testing.T) {
 	sec := func(n int64) *int64 { return &n }

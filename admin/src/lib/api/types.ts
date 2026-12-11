@@ -201,6 +201,7 @@ export type AdminHealth = {
     by_queue: { queue: string; available: number; running: number; retryable: number }[];
   };
   mail: { driver: string; inbound_failed_24h: number; inbound_pending: number; mailboxes_in_error: number };
+  whatsapp: { pending: number; failed: number; oldest_pending_s: number | null; oldest_failed_s: number | null; jobs_discarded_7d: number };
   webhooks: { failing_24h: number };
   config: {
     billing: boolean;

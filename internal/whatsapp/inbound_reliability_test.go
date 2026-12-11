@@ -349,3 +349,44 @@ func TestSweepFailsDeliveryWithDiscardedJob(t *testing.T) {
 		t.Fatalf("reason %q", reason)
 	}
 }
+
+// Parallel retry requests and a prune running meanwhile: the delivery is queued once, no
+// request errors out, and the cleanup never touches the unresolved delivery.
+func TestConcurrentRetryAndPruneQueueOnce(t *testing.T) {
+	h := newHarness(t)
+	a := h.accept(t, messageBody(phoneID, "wamid.RACE1", customer, "race"))
+	h.e.Jobs(jobs.WhatsAppInboundArgs{}.Kind(), h.ws.ID)
+	h.e.Exec(`UPDATE whatsapp_inbound_events SET status = 'failed', last_error = 'x', settled_at = now() WHERE id = $1`, a.EventID)
+	h.age(t, a.EventID)
+	var wg sync.WaitGroup
+	codes := make(chan int, 6)
+	for i := 0; i < 6; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			codes <- h.e.Do("POST", "/v1/whatsapp/events/"+a.EventID.String()+"/retry", h.ws.Admin.As(h.ws), nil).Status
+		}()
+		go func() { defer wg.Done(); _ = h.s.Prune(h.e.Ctx) }()
+	}
+	wg.Wait()
+	close(codes)
+	accepted := 0
+	for c := range codes {
+		switch c {
+		case 202:
+			accepted++
+		case 404:
+		default:
+			t.Fatalf("retry answered %d", c)
+		}
+	}
+	if accepted != 1 {
+		t.Fatalf("%d retries accepted, want 1", accepted)
+	}
+	if n := len(h.e.Jobs(jobs.WhatsAppInboundArgs{}.Kind(), h.ws.ID)); n != 1 {
+		t.Fatalf("%d jobs queued, want 1", n)
+	}
+	if h.eventCount(t) != 1 || h.eventStatus(t, a.EventID) != "pending" {
+		t.Fatal("cleanup touched the unresolved delivery")
+	}
+}

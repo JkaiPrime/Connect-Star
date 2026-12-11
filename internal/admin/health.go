@@ -62,6 +62,16 @@ type AdminHealthMail struct {
 	MailboxesInError int    `json:"mailboxes_in_error"`
 }
 
+// AdminHealthWhatsApp counts the Meta deliveries accepted but not yet applied, across every
+// workspace and without their content: pending ones wait for a job, failed ones for an admin.
+type AdminHealthWhatsApp struct {
+	Pending         int    `json:"pending"`
+	Failed          int    `json:"failed"`
+	OldestPendingS  *int64 `json:"oldest_pending_s"`
+	OldestFailedS   *int64 `json:"oldest_failed_s"`
+	JobsDiscarded7d int    `json:"jobs_discarded_7d"`
+}
+
 type AdminHealthWebhooks struct {
 	Failing24h int `json:"failing_24h"`
 }
@@ -95,6 +105,7 @@ type AdminHealth struct {
 	Relay     AdminHealthRelay    `json:"relay"`
 	Jobs      AdminHealthJobs     `json:"jobs"`
 	Mail      AdminHealthMail     `json:"mail"`
+	WhatsApp  AdminHealthWhatsApp `json:"whatsapp"`
 	Webhooks  AdminHealthWebhooks `json:"webhooks"`
 	Config    AdminHealthConfig   `json:"config"`
 	Updates   AdminUpdates        `json:"updates"`
@@ -107,6 +118,11 @@ const (
 	relayFailAfter = 5 * time.Minute
 	jobsWarnAfter  = 5 * time.Minute
 	jobsFailAfter  = 30 * time.Minute
+	// A WhatsApp delivery is normally applied within seconds and the recovery sweep queues a
+	// stranded one after 15 minutes, so a pending one older than this is stuck. A failed one
+	// is a message Meta will not send again: it warns at once and fails when it has waited a day.
+	waPendingWarnAfter = 30 * time.Minute
+	waFailedFailAfter  = 24 * time.Hour
 )
 
 func (s *svc) registerHealth(api huma.API) {
@@ -186,6 +202,18 @@ func (s *svc) health(ctx context.Context) (AdminHealth, error) {
 		return h, err
 	}
 
+	// Derived from the table on every call, so it clears itself when the deliveries are applied
+	// and needs no alert state to survive a restart.
+	if err := q.QueryRow(ctx, `SELECT
+		count(*) FILTER (WHERE status = 'pending'), count(*) FILTER (WHERE status = 'failed'),
+		extract(epoch FROM now() - min(received_at) FILTER (WHERE status = 'pending'))::bigint,
+		extract(epoch FROM now() - min(received_at) FILTER (WHERE status = 'failed'))::bigint,
+		(SELECT count(*) FROM river_job WHERE kind = 'whatsapp.inbound' AND state = 'discarded' AND finalized_at > now() - interval '7 days')
+		FROM whatsapp_inbound_events WHERE status IN ('pending', 'failed')`).
+		Scan(&h.WhatsApp.Pending, &h.WhatsApp.Failed, &h.WhatsApp.OldestPendingS, &h.WhatsApp.OldestFailedS, &h.WhatsApp.JobsDiscarded7d); err != nil {
+		return h, err
+	}
+
 	if h.Updates, err = s.updates(ctx); err != nil {
 		return h, err
 	}
@@ -253,6 +281,19 @@ func checks(h AdminHealth) []AdminHealthCheck {
 		add("Mailboxes", "warn", fmt.Sprintf("%d mailboxes cannot connect.", h.Mail.MailboxesInError))
 	} else {
 		add("Mailboxes", "ok", "Every mailbox connects.")
+	}
+
+	switch w, age := h.WhatsApp, secs(h.WhatsApp.OldestFailedS); {
+	case w.Failed > 0 && age > waFailedFailAfter:
+		add("WhatsApp deliveries", "fail", fmt.Sprintf("%d deliveries failed and wait for an admin, the oldest for %s.", w.Failed, age.Round(time.Minute)))
+	case w.Failed > 0:
+		add("WhatsApp deliveries", "warn", fmt.Sprintf("%d deliveries failed and wait for an admin.", w.Failed))
+	case secs(w.OldestPendingS) > waPendingWarnAfter:
+		add("WhatsApp deliveries", "warn", fmt.Sprintf("%d deliveries are pending, the oldest for %s.", w.Pending, secs(w.OldestPendingS).Round(time.Minute)))
+	case w.JobsDiscarded7d > 0:
+		add("WhatsApp deliveries", "warn", fmt.Sprintf("%d delivery jobs gave up in the last 7 days.", w.JobsDiscarded7d))
+	default:
+		add("WhatsApp deliveries", "ok", "Every accepted delivery is applied or on its way.")
 	}
 
 	if h.Webhooks.Failing24h > 0 {
