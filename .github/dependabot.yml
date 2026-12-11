@@ -28,6 +28,3 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
-  - package-ecosystem: terraform
-    directory: /deploy/terraform/environments/production
-    schedule: { interval: weekly }
