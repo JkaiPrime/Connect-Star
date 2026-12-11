@@ -566,6 +566,9 @@ type WhatsAppInboundArgs struct {
 
 func (WhatsAppInboundArgs) Kind() string { return "whatsapp.inbound" }
 
+// WhatsAppInboundAttempts is how often a delivery is applied before it is marked failed.
+const WhatsAppInboundAttempts = 10
+
 // WhatsAppSendAttempts is how often a WhatsApp send runs: Meta's rate limit and server errors
 // are retried, every other refusal fails the message at once.
 const WhatsAppSendAttempts = 5

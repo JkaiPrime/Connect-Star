@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"time"
 
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
@@ -26,4 +27,21 @@ func (s *Service) Send(ctx context.Context, a jobs.WhatsAppSendArgs) error {
 	job := &river.Job[jobs.WhatsAppSendArgs]{Args: a}
 	job.JobRow = &rivertype.JobRow{Attempt: jobs.WhatsAppSendAttempts, MaxAttempts: jobs.WhatsAppSendAttempts}
 	return (&sendWorker{s: s}).Work(ctx, job)
+}
+
+// Prune runs the prune job's work.
+func (s *Service) Prune(ctx context.Context) error {
+	return (&pruneWorker{s: s}).Work(ctx, &river.Job[jobs.WhatsAppPruneArgs]{})
+}
+
+// RecoverPending queues the pending deliveries older than minAge that have no live job.
+func (s *Service) RecoverPending(ctx context.Context, minAge time.Duration) (int, error) {
+	return s.recoverPending(ctx, minAge)
+}
+
+// ProcessInboundAttempt runs the inbound job as attempt n of max.
+func (s *Service) ProcessInboundAttempt(ctx context.Context, a jobs.WhatsAppInboundArgs, n, max int) error {
+	job := &river.Job[jobs.WhatsAppInboundArgs]{Args: a}
+	job.JobRow = &rivertype.JobRow{Attempt: n, MaxAttempts: max}
+	return (&inboundWorker{s: s}).Work(ctx, job)
 }

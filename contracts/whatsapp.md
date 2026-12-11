@@ -177,11 +177,19 @@ A verified delivery is stored whole, as jsonb like the phone and support channel
 refused before it is stored. opendesk answers `200 {"status":"ok"}` at once, also to Meta's retry of a
 delivery already stored (that retry is a no-op), so Meta keeps the webhook on; the job does
 the work, with up to 10 attempts. Storing it also sets `last_event_at` and clears an error
-state (`status: "connected"`, `last_error` empty). Applied deliveries are pruned a week after
-receipt. A signed body that is not JSON is a 400 before it is stored, and a stored delivery
-whose shape the job cannot parse is logged and dropped; a delivery whose job fails all its
-attempts is not re-sent by Meta: the raw body stays until the prune and its messages are
-lost.
+state (`status: "connected"`, `last_error` empty). Each stored delivery has a `status`:
+`pending` (accepted, not applied yet, including while Tickets is off), `applied`, `dropped`
+(acknowledged on purpose: a suspended workspace, a body the job cannot parse) or `failed`
+(every attempt failed; `last_error` says why). Only `applied` and `dropped` deliveries are
+pruned, a week after receipt. A `pending` or `failed` delivery is never pruned: Meta does not
+send it again, so its raw body is the only copy of the customer's message. A pending delivery
+that has no live job (older than 15 minutes) is queued again by the `whatsapp.prune` sweep. A
+`failed` one waits for an admin: `GET /v1/whatsapp/events` counts deliveries by status, gives
+the age of the oldest pending one and lists the failed ones, and
+`POST /v1/whatsapp/events/{id}/retry` (admin, audited as `whatsapp.event_retried`) queues one
+again. Applying is idempotent (`messages.provider_message_id`), so a retry, a parallel worker
+or a restart never makes a second message or ticket. The delivery guarantee is at least once
+with deduplication, never exactly once.
 
 A delivery for a suspended workspace is acknowledged and dropped: nothing changes tickets and
 nothing is sent while the workspace is suspended, as the phone engine does. While the workspace
@@ -402,11 +410,11 @@ because the file may change after the API checked it.
 | --- | --- | --- |
 | `whatsapp.inbound` | one stored delivery, inserted in the webhook's transaction | 10 attempts |
 | `whatsapp.send` | one outbound reply or template, inserted in the message's transaction | 5 attempts |
-| `whatsapp.prune` | every 6 hours, global | deletes applied deliveries older than a week |
+| `whatsapp.prune` | every 15 minutes, global | deletes applied and dropped deliveries older than a week; queues pending deliveries that lost their job |
 | `whatsapp.template_sync` | every 6 hours, every connection | refreshes the stored templates; failures stay on the connection |
 
 `whatsapp.prune` and `whatsapp.template_sync` are global periodic jobs; the first deletes
-`whatsapp_inbound_events` rows received more than seven days ago, whatever their connection,
+applied and dropped `whatsapp_inbound_events` rows received more than seven days ago, whatever their connection,
 and the second loops over every connection in every workspace exactly as an admin sync does,
 skipping a suspended workspace's connections.
 
@@ -468,8 +476,9 @@ no audit entry of their own; the first two only publish `whatsapp_connection.upd
   forwarded there). Base URLs are constants, never user input.
 - Logs carry ids, event names and errors, never numbers, names, message content or
   credentials.
-- The stored delivery holds the customer's messages and media ids for at most a week, then
-  the prune deletes it.
+- The stored delivery holds the customer's messages and media ids for a week after it is
+  applied, then the prune deletes it. A pending or failed one is kept until it is applied or an
+  admin resolves it.
 
 ## Migrations
 

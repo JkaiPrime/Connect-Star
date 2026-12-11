@@ -305,6 +305,52 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			return &struct{ Body ConnectionView }{s.view(c, true)}, nil
 		})
 
+	huma.Register(api, huma.Operation{OperationID: "list-whatsapp-events", Method: http.MethodGet,
+		Path: "/v1/whatsapp/events", Tags: tags, Summary: "WhatsApp deliveries by state",
+		Description: "How many accepted deliveries are pending, applied, failed or dropped, and the failed ones. " +
+			"A failed delivery is kept until an admin queues it again."},
+		func(ctx context.Context, _ *struct{}) (*struct{ Body eventReport }, error) {
+			p, err := requireAdminUser(ctx)
+			if err != nil {
+				return nil, err
+			}
+			rep, err := loadEventReport(ctx, s.d.DB.Pool, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			return &struct{ Body eventReport }{rep}, nil
+		})
+
+	huma.Register(api, huma.Operation{OperationID: "retry-whatsapp-event", Method: http.MethodPost,
+		Path: "/v1/whatsapp/events/{id}/retry", Tags: tags, Summary: "Queue a failed WhatsApp delivery again",
+		Description: "Applies the delivery again. Messages already applied are not applied twice.", DefaultStatus: http.StatusAccepted},
+		func(ctx context.Context, in *struct {
+			ID string `path:"id"`
+		}) (*struct{}, error) {
+			p, err := requireAdminUser(ctx)
+			if err != nil {
+				return nil, err
+			}
+			id, err := uuid.Parse(in.ID)
+			if err != nil {
+				return nil, httpx.NotFound("WhatsApp delivery")
+			}
+			found := false
+			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+				if found, err = s.requeueFailedEvent(ctx, tx, p.WorkspaceID, id); err != nil || !found {
+					return err
+				}
+				return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.event_retried", "whatsapp_inbound_event", &id, nil)
+			})
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if !found {
+				return nil, httpx.NotFound("failed WhatsApp delivery")
+			}
+			return &struct{}{}, nil
+		})
+
 	huma.Register(api, huma.Operation{OperationID: "delete-whatsapp-connection", Method: http.MethodDelete,
 		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
 		Description: "Removes the connection. Tickets its messages opened stay.", DefaultStatus: http.StatusNoContent},

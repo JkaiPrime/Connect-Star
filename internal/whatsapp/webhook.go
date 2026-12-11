@@ -129,7 +129,7 @@ func (s *Service) webhook(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		_, err = s.d.Jobs.InsertTx(r.Context(), tx, jobs.WhatsAppInboundArgs{WorkspaceID: c.WorkspaceID, ConnectionID: c.ID, EventID: stored},
-			&river.InsertOpts{MaxAttempts: 10})
+			&river.InsertOpts{MaxAttempts: jobs.WhatsAppInboundAttempts})
 		return err
 	})
 	if err != nil {

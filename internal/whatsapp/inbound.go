@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/helpdesk/routing"
@@ -27,40 +28,62 @@ type inboundWorker struct {
 }
 
 func (w *inboundWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppInboundArgs]) error {
+	status, reason, err := w.apply(ctx, job.Args)
+	if err != nil {
+		var snooze *river.JobSnoozeError
+		if job.JobRow != nil && job.Attempt >= job.MaxAttempts && !errors.As(err, &snooze) {
+			// Out of attempts: the delivery stays stored as failed, visible to the team and
+			// queued again by an admin once the cause is fixed.
+			w.s.d.Log.Error("whatsapp delivery failed after every attempt", "event_id", job.Args.EventID, "err", err)
+			if serr := settleEvent(context.WithoutCancel(ctx), w.s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID, eventFailed, err.Error()); serr != nil {
+				w.s.d.Log.Error("whatsapp delivery not marked failed", "event_id", job.Args.EventID, "err", serr)
+			}
+		}
+		return err
+	}
+	if status != "" {
+		return settleEvent(ctx, w.s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID, status, reason)
+	}
+	return nil
+}
+
+// apply applies the delivery and says how it ended: applied or dropped, with the reason for a
+// drop. An empty status means the delivery is gone and there is nothing to record.
+func (w *inboundWorker) apply(ctx context.Context, args jobs.WhatsAppInboundArgs) (status, reason string, err error) {
 	s := w.s
-	connID, payload, err := loadInboundEvent(ctx, s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID)
+	connID, payload, err := loadInboundEvent(ctx, s.d.DB.Pool, args.WorkspaceID, args.EventID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// The prune job removed it between queueing and running.
-		return nil
+		// Its connection was removed, or an applied delivery was pruned.
+		return "", "", nil
 	}
 	if err != nil {
-		return err
+		return "", "", err
 	}
-	c, err := loadConnection(ctx, s.d.DB.Pool, job.Args.WorkspaceID, connID)
+	c, err := loadConnection(ctx, s.d.DB.Pool, args.WorkspaceID, connID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return "", "", nil
 	}
 	if err != nil {
-		return err
+		return "", "", err
 	}
 	// A suspended workspace's deliveries are acknowledged and dropped, as the phone engine
 	// does: nothing changes tickets and nothing is sent while the workspace is suspended.
 	if suspended, err := domain.WorkspaceSuspended(ctx, s.d.DB.Pool, c.WorkspaceID); err != nil {
-		return err
+		return "", "", err
 	} else if suspended {
 		s.d.Log.Info("whatsapp delivery dropped: workspace suspended", "connection_id", c.ID)
-		return nil
+		return eventDropped, "workspace suspended", nil
 	}
-	// While Tickets is off the delivery stays stored and unapplied; the job snoozes until it
+	// While Tickets is off the delivery stays stored and pending; the job snoozes until it
 	// is on again (products.Reactivate wakes it), as the phone engine's events do.
 	if err := products.Hold(ctx, s.d.DB.Pool, c.WorkspaceID); err != nil {
-		return products.SnoozeHeld(err)
+		return "", "", products.SnoozeHeld(err)
 	}
 	payloadData, err := ParsePayload(payload)
 	if err != nil {
 		// Verified but not understood: acknowledged so Meta keeps the webhook on.
 		s.d.Log.Warn("whatsapp delivery not understood", "connection_id", c.ID, "err", err)
-		return nil
+		return eventDropped, "payload not understood", nil
 	}
 	var errs []error
 	for _, m := range payloadData.ExtractMessages() {
@@ -81,7 +104,10 @@ func (w *inboundWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppIn
 			errs = append(errs, err)
 		}
 	}
-	return errors.Join(errs...)
+	if err := errors.Join(errs...); err != nil {
+		return "", "", err
+	}
+	return eventApplied, "", nil
 }
 
 // ingest applies one inbound WhatsApp message: the contact, the 24-hour window, the ticket
@@ -210,6 +236,11 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 		linked = true
 		return nil
 	})
+	if db.IsUniqueViolation(err, "messages_ws_provider_msgid_uq") {
+		// A parallel run of this delivery applied the message first; its transaction won and
+		// this one left nothing behind.
+		err = nil
+	}
 	if media != nil && (err != nil || !linked) {
 		// The transaction left no message for the file: nothing references the object.
 		_ = s.d.Storage.Delete(context.WithoutCancel(ctx), media.StorageKey)

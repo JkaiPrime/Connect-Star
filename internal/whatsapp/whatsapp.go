@@ -89,7 +89,7 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 // Periodic adds the engine's periodic jobs.
 func Periodic(*deps.Deps) []*river.PeriodicJob {
 	return []*river.PeriodicJob{
-		river.NewPeriodicJob(river.PeriodicInterval(6*time.Hour),
+		river.NewPeriodicJob(river.PeriodicInterval(recoverAfter),
 			func() (river.JobArgs, *river.InsertOpts) { return jobs.WhatsAppPruneArgs{}, nil }, nil),
 		// Templates Meta paused or rejected must stop being offered without an admin syncing.
 		river.NewPeriodicJob(river.PeriodicInterval(6*time.Hour),
@@ -227,12 +227,26 @@ func requireAdminUser(ctx context.Context) (*auth.Principal, error) {
 	return p, nil
 }
 
-// pruneWorker removes applied deliveries past eventRetention.
+// recoverAfter is how old a pending delivery with no live job is before the sweep queues it.
+const recoverAfter = 15 * time.Minute
+
+// pruneWorker removes applied deliveries past eventRetention and queues the pending ones that
+// lost their job.
 type pruneWorker struct {
 	river.WorkerDefaults[jobs.WhatsAppPruneArgs]
 	s *Service
 }
 
 func (w *pruneWorker) Work(ctx context.Context, _ *river.Job[jobs.WhatsAppPruneArgs]) error {
-	return pruneEvents(ctx, w.s.d.DB.Pool)
+	if err := pruneEvents(ctx, w.s.d.DB.Pool); err != nil {
+		return err
+	}
+	n, err := w.s.recoverPending(ctx, recoverAfter)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		w.s.d.Log.Warn("whatsapp deliveries without a job queued again", "count", n)
+	}
+	return nil
 }
