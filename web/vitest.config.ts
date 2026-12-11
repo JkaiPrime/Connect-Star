@@ -14,6 +14,10 @@ export default defineConfig({
   server: { fs: { allow: [import.meta.dirname, path.resolve(import.meta.dirname, "../docs/src/content/docs/guides")] } },
   test: {
     environment: "jsdom",
+    // Page tests render a whole screen in jsdom: one to two seconds alone, five or more when the
+    // suite runs on all cores beside other work. Each test still waits for what it asserts, so
+    // the limit only has to outlast a loaded machine, not hide a hang.
+    testTimeout: 30_000,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "widget/**/*.test.ts"],
   },
 });

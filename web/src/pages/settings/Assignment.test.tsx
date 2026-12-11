@@ -31,11 +31,6 @@ async function call(method: string, path: string, body?: unknown) {
   return { status: response.status, body: response.status === 204 ? null : await response.json() };
 }
 
-// The page renders the whole settings tree in jsdom: about half a second alone, but several
-// seconds on a starved machine (a full suite with other work running), so the 5 s default is
-// not what the test waits for. It still waits for the page to show its content.
-vi.setConfig({ testTimeout: 30_000 });
-
 describe("assignment skill catalog", () => {
   installMock();
   const ws = db.workspaces[0];
