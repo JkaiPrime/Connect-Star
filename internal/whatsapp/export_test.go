@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/riverqueue/river"
@@ -44,4 +45,14 @@ func (s *Service) ProcessInboundAttempt(ctx context.Context, a jobs.WhatsAppInbo
 	job := &river.Job[jobs.WhatsAppInboundArgs]{Args: a}
 	job.JobRow = &rivertype.JobRow{Attempt: n, MaxAttempts: max}
 	return (&inboundWorker{s: s}).Work(ctx, job)
+}
+
+// SetHTTPClient replaces the client the engine calls Meta with.
+func (s *Service) SetHTTPClient(c *http.Client) { s.http = c }
+
+// SendAttempt runs the send job as attempt n of WhatsAppSendAttempts.
+func (s *Service) SendAttempt(ctx context.Context, a jobs.WhatsAppSendArgs, n int) error {
+	job := &river.Job[jobs.WhatsAppSendArgs]{Args: a}
+	job.JobRow = &rivertype.JobRow{Attempt: n, MaxAttempts: jobs.WhatsAppSendAttempts}
+	return (&sendWorker{s: s}).Work(ctx, job)
 }

@@ -60,19 +60,18 @@ func (s *Service) sendTemplateMessage(ctx context.Context, c connection, m outbo
 			return s.failMessage(ctx, c.WorkspaceID, m.ID, reason)
 		}
 	}
+	if err := s.beginSend(ctx, c.WorkspaceID, m.ID); err != nil {
+		return err
+	}
 	wamid, err := s.client().SendTemplate(ctx, acc, waID, tmpl.Name, tmpl.Language, tmpl.components())
 	if err != nil {
-		if metaRetryable(err) && !lastTry {
-			// Meta refused it before accepting: safe to let River try again.
-			return err
-		}
-		return s.failMessage(ctx, c.WorkspaceID, m.ID, whatsappSendError(err))
+		return s.sendFailed(ctx, c.WorkspaceID, m.ID, err, lastTry)
 	}
 	meta := map[string]any{"provider_status": "sent", "provider_sent_at": time.Now().UTC().Format(time.RFC3339)}
 	raw, _ := json.Marshal(meta)
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE messages SET delivery_status = 'sent', provider_message_id = $3,
-				delivery_error = '', delivery_meta = delivery_meta || $4::jsonb
+				delivery_error = '', delivery_meta = (delivery_meta - 'provider_inflight_at') || $4::jsonb
 			WHERE workspace_id = $1 AND id = $2`, c.WorkspaceID, m.ID, wamid, raw); err != nil {
 			return err
 		}
@@ -195,7 +194,7 @@ func (s *Service) uploadTemplateHeaderMedia(ctx context.Context, c connection, a
 	filename = hd.CleanFilename(filename)
 	mediaID, err := s.client().UploadMedia(ctx, acc, content, contentType, filename)
 	if err != nil {
-		if metaRetryable(err) {
+		if uploadRetryable(err) {
 			return "", err
 		}
 		return whatsappSendError(err), nil

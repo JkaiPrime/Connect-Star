@@ -282,8 +282,9 @@ ticket message's attachment, capped as above, uploaded to the Graph API (image, 
 or document by content type) and sent with the reply's text as caption (at most 1,024
 characters; audio takes none) and a document's filename. More than one attachment fails the
 message with "WhatsApp takes one file per message" (the API refuses it before the message is
-written). Meta's `429` and `5xx` are retried; any other refusal fails the message with Meta's
-own safe reason.
+written). Failures are classified as in "Failed sends" above: `429`, `5xx` and failures to connect are
+retried; any other refusal fails the message with Meta's own safe reason; an uncertain outcome is
+not retried.
 
 ## The 24-hour window
 
@@ -330,11 +331,25 @@ the ticket.
 
 A send that never left, or that the window closed on, is failed: `delivery_status:
 "failed"`, `delivery_error` the safe reason (at most 500 characters) and
-`delivery_meta.provider_status: "failed"` with `provider_failed_at`. A send is not retried
-once it may have reached Meta: only a `429` or `5xx` refusal, which means Meta accepted
-nothing, is retried while the job has attempts left (five, free-form and template sends
-alike), after which it fails too. A transport
-error fails the message rather than retries it, for the same reason.
+`delivery_meta.provider_status: "failed"` with `provider_failed_at`.
+
+What a failed call to Meta means decides whether it is sent again (`outcome.go`):
+
+| outcome | errors | what happens |
+| --- | --- | --- |
+| nothing transmitted | the connection could not be made: refused, DNS failure, connect timeout | retried while the job has attempts left (five), then failed with the reason |
+| Meta did not take it | `429`, `5xx` | the same |
+| refused for good | any other Meta `4xx` | failed at once with Meta's safe reason |
+| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
+
+Before each call that creates a message the send records `delivery_meta.provider_inflight_at`;
+the answer removes it. A job that finds the mark (the process died between the call and its
+answer) treats the message as uncertain and sends nothing. An uncertain message is a failed
+message: the agent checks the conversation in WhatsApp and resends it if the customer never got
+it. There is no automatic reconciliation, because Meta returned no message id to match a later
+receipt to. Uploading a file creates no message, so a failed upload is retried after any failure
+but Meta's refusal. Delivery to Meta is at least once for safe failures and at most once for
+uncertain ones; opendesk never promises exactly once.
 
 ## Templates
 

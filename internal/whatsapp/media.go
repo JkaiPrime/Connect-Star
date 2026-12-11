@@ -243,7 +243,7 @@ func metaRetryable(err error) bool {
 // sendMediaMessage delivers one outbound WhatsApp reply with its one attachment: the file
 // is read from storage, uploaded to Meta and sent as an image, video, audio or document
 // with the reply's text as its caption.
-func (s *Service) sendMediaMessage(ctx context.Context, c connection, m outboundMessage, waID string) error {
+func (s *Service) sendMediaMessage(ctx context.Context, c connection, m outboundMessage, waID string, lastTry bool) error {
 	wid := c.WorkspaceID
 	if m.Attachments > 1 {
 		return s.failMessage(ctx, wid, m.ID, "WhatsApp takes one file per message. Send the files one at a time.")
@@ -283,7 +283,7 @@ func (s *Service) sendMediaMessage(ctx context.Context, c connection, m outbound
 	client := s.client()
 	mediaID, err := client.UploadMedia(ctx, acc, content, contentType, filename)
 	if err != nil {
-		if metaRetryable(err) {
+		if uploadRetryable(err) && !lastTry {
 			return err
 		}
 		return s.failMessage(ctx, wid, m.ID, whatsappSendError(err))
@@ -292,12 +292,12 @@ func (s *Service) sendMediaMessage(ctx context.Context, c connection, m outbound
 	if caption == "" {
 		caption = strings.TrimSpace(truncate(hd.HTMLToText(m.BodyHTML), maxCaptionRunes))
 	}
+	if err := s.beginSend(ctx, wid, m.ID); err != nil {
+		return err
+	}
 	wamid, err := client.SendMedia(ctx, acc, waID, kind, mediaID, caption, filename)
 	if err != nil {
-		if metaRetryable(err) {
-			return err
-		}
-		return s.failMessage(ctx, wid, m.ID, whatsappSendError(err))
+		return s.sendFailed(ctx, wid, m.ID, err, lastTry)
 	}
 	return s.markMediaSent(ctx, wid, m.ID, wamid)
 }
@@ -309,7 +309,7 @@ func (s *Service) markMediaSent(ctx context.Context, wid, msgID uuid.UUID, wamid
 	raw, _ := json.Marshal(meta)
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE messages SET delivery_status = 'sent', provider_message_id = $3,
-				delivery_error = '', delivery_meta = delivery_meta || $4::jsonb
+				delivery_error = '', delivery_meta = (delivery_meta - 'provider_inflight_at') || $4::jsonb
 			WHERE workspace_id = $1 AND id = $2`, wid, msgID, wamid, raw); err != nil {
 			return err
 		}
