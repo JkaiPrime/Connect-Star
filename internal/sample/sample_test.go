@@ -344,12 +344,20 @@ func TestSeedSmall(t *testing.T) {
 			t.Errorf("%d rows for %s", n, q)
 		}
 	}
-	var queued int
-	if err := e.d.DB.Pool.QueryRow(ctx, `SELECT count(*) FROM river_job WHERE created_at >= $1 AND kind = ANY($2)`, jobsBefore, mailJobs).Scan(&queued); err != nil {
+	// The queue is shared with every other test on this database, so only this workspace's
+	// jobs count; the platform mailer's jobs carry no workspace, so those count by recipient:
+	// a generated person is never deliverable (.invalid).
+	rows, err := e.d.DB.Pool.Query(ctx, `SELECT kind FROM river_job WHERE created_at >= $1 AND kind = ANY($2)
+		AND (args->>'workspace_id' = $3::text OR (kind = 'mail.system' AND args->>'to' LIKE '%.invalid'))`, jobsBefore, mailJobs, w.id)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if queued != 0 {
-		t.Errorf("%d jobs that send, call a model or reach a provider were queued", queued)
+	queued, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(queued) != 0 {
+		t.Errorf("jobs that send, call a model or reach a provider were queued: %v", queued)
 	}
 
 	// A second batch adds as much again.

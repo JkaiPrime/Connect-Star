@@ -650,6 +650,9 @@ func TestNotificationEmailPacing(t *testing.T) {
 	// The instance's send rate: full, so the email waits a minute; nothing is dropped.
 	f.exec(`INSERT INTO notification_email_log (user_id, workspace_id, sent_at, notifications)
 		SELECT $1, $2, $3, 1 FROM generate_series(1, $4)`, f.maya, f.wid, at.Add(-10*time.Second), pace.InstancePerMinute)
+	// The instance's rate counts every workspace's rows, and these are dated in the future:
+	// left behind they would hold the next run's emails, so they go with this test.
+	t.Cleanup(func() { f.exec(`DELETE FROM notification_email_log WHERE user_id = $1`, f.maya) })
 	f.send(at)
 	if len(f.mails()) != 3 || f.count(`SELECT count(*) FROM notifications WHERE user_id = $1 AND emailed_at IS NULL AND email_due_at IS NOT NULL`, f.uid) != 1 {
 		t.Fatal("instance rate not held, or the notification was dropped")
