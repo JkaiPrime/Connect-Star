@@ -18,6 +18,7 @@ export default defineConfig({
     // suite runs on all cores beside other work. Each test still waits for what it asserts, so
     // the limit only has to outlast a loaded machine, not hide a hang.
     testTimeout: 30_000,
+    hookTimeout: 30_000,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx", "widget/**/*.test.ts"],
   },
 });
