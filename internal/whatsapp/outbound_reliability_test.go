@@ -39,13 +39,22 @@ func newGraphStub(t *testing.T, steps ...func(w http.ResponseWriter, r *http.Req
 }
 
 func status(code int, retryAfter string) func(http.ResponseWriter, *http.Request) {
+	return statusWith(code, retryAfter, `{"error":{"message":"scripted refusal","code":131000,"error_user_msg":"Scripted refusal."}}`)
+}
+
+// apiDown is Meta's documented "API service" downtime answer (error 2), safe to try again.
+func apiDown() func(http.ResponseWriter, *http.Request) {
+	return statusWith(503, "", `{"error":{"message":"Service temporarily unavailable","code":2,"error_user_msg":"Scripted refusal."}}`)
+}
+
+func statusWith(code int, retryAfter, body string) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		if retryAfter != "" {
 			w.Header().Set("Retry-After", retryAfter)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(code)
-		_, _ = w.Write([]byte(`{"error":{"message":"scripted refusal","code":131000,"error_user_msg":"Scripted refusal."}}`))
+		_, _ = w.Write([]byte(body))
 	}
 }
 
@@ -116,7 +125,7 @@ func (o *outbound) wantUnconfirmed(t *testing.T) {
 
 func TestSendRetriesServerErrorThenSucceeds(t *testing.T) {
 	for name, first := range map[string]func(http.ResponseWriter, *http.Request){
-		"503": status(503, ""), "429": status(429, "1"),
+		"503 api service": apiDown(), "429": status(429, "1"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			g := newGraphStub(t, first, accepted)
@@ -222,7 +231,7 @@ func TestSendPermanentRejectionFailsAtOnce(t *testing.T) {
 }
 
 func TestSendRetryExhaustionFailsWithTheProvidersReason(t *testing.T) {
-	g := newGraphStub(t, status(503, ""))
+	g := newGraphStub(t, apiDown())
 	o := newOutbound(t, g.srv.URL)
 	for n := 1; n < jobs.WhatsAppSendAttempts; n++ {
 		if err := o.attempt(t, n); err == nil {
@@ -331,5 +340,26 @@ func TestSendRealTransportShapes(t *testing.T) {
 		if g.calls.Load() != 1 {
 			t.Fatalf("%d: %d requests", code, g.calls.Load())
 		}
+	}
+}
+
+// A 503 that is not Meta's documented "API service" answer (an intermediary's, or another Meta
+// code) may follow acceptance: one request, no resend, an unconfirmed message.
+func TestSendUnavailableWithoutErrorTwoIsUnconfirmed(t *testing.T) {
+	for name, step := range map[string]func(http.ResponseWriter, *http.Request){
+		"bare 503":        statusWith(503, "", "<html>upstream unavailable</html>"),
+		"503 other error": status(503, ""),
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := newGraphStub(t, step, accepted)
+			o := newOutbound(t, g.srv.URL)
+			if err := o.attempt(t, 1); err != nil {
+				t.Fatal(err)
+			}
+			o.wantUnconfirmed(t)
+			if g.calls.Load() != 1 {
+				t.Fatalf("%d requests, want 1", g.calls.Load())
+			}
+		})
 	}
 }

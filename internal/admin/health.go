@@ -64,12 +64,14 @@ type AdminHealthMail struct {
 
 // AdminHealthWhatsApp counts the Meta deliveries accepted but not yet applied, across every
 // workspace and without their content: pending ones wait for a job, failed ones for an admin.
+// A delivery whose job gave up is failed (by the worker, or by the recovery sweep), so it counts
+// here until it is applied. One held while Tickets is off stays pending and warns after the
+// threshold for as long as it is held.
 type AdminHealthWhatsApp struct {
-	Pending         int    `json:"pending"`
-	Failed          int    `json:"failed"`
-	OldestPendingS  *int64 `json:"oldest_pending_s"`
-	OldestFailedS   *int64 `json:"oldest_failed_s"`
-	JobsDiscarded7d int    `json:"jobs_discarded_7d"`
+	Pending        int    `json:"pending"`
+	Failed         int    `json:"failed"`
+	OldestPendingS *int64 `json:"oldest_pending_s"`
+	OldestFailedS  *int64 `json:"oldest_failed_s"`
 }
 
 type AdminHealthWebhooks struct {
@@ -207,10 +209,9 @@ func (s *svc) health(ctx context.Context) (AdminHealth, error) {
 	if err := q.QueryRow(ctx, `SELECT
 		count(*) FILTER (WHERE status = 'pending'), count(*) FILTER (WHERE status = 'failed'),
 		extract(epoch FROM now() - min(received_at) FILTER (WHERE status = 'pending'))::bigint,
-		extract(epoch FROM now() - min(received_at) FILTER (WHERE status = 'failed'))::bigint,
-		(SELECT count(*) FROM river_job WHERE kind = 'whatsapp.inbound' AND state = 'discarded' AND finalized_at > now() - interval '7 days')
+		extract(epoch FROM now() - min(received_at) FILTER (WHERE status = 'failed'))::bigint
 		FROM whatsapp_inbound_events WHERE status IN ('pending', 'failed')`).
-		Scan(&h.WhatsApp.Pending, &h.WhatsApp.Failed, &h.WhatsApp.OldestPendingS, &h.WhatsApp.OldestFailedS, &h.WhatsApp.JobsDiscarded7d); err != nil {
+		Scan(&h.WhatsApp.Pending, &h.WhatsApp.Failed, &h.WhatsApp.OldestPendingS, &h.WhatsApp.OldestFailedS); err != nil {
 		return h, err
 	}
 
@@ -290,8 +291,6 @@ func checks(h AdminHealth) []AdminHealthCheck {
 		add("WhatsApp deliveries", "warn", fmt.Sprintf("%d deliveries failed and wait for an admin.", w.Failed))
 	case secs(w.OldestPendingS) > waPendingWarnAfter:
 		add("WhatsApp deliveries", "warn", fmt.Sprintf("%d deliveries are pending, the oldest for %s.", w.Pending, secs(w.OldestPendingS).Round(time.Minute)))
-	case w.JobsDiscarded7d > 0:
-		add("WhatsApp deliveries", "warn", fmt.Sprintf("%d delivery jobs gave up in the last 7 days.", w.JobsDiscarded7d))
 	default:
 		add("WhatsApp deliveries", "ok", "Every accepted delivery is applied or on its way.")
 	}

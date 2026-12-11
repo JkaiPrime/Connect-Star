@@ -31,6 +31,10 @@ const (
 	sendUncertain
 )
 
+// metaAPIServiceUnavailable is the Graph error code for downtime during an API update, the one
+// Meta documents as safe to try again.
+const metaAPIServiceUnavailable = 2
+
 // classifySend sorts the error of a message-creating call. Only a failure to connect proves
 // nothing was transmitted; anything else that is not Meta's own refusal is uncertain.
 func classifySend(err error) sendOutcome {
@@ -39,9 +43,9 @@ func classifySend(err error) sendOutcome {
 		switch {
 		case me.StatusCode == http.StatusTooManyRequests:
 			return sendRetry
-		case me.StatusCode == http.StatusServiceUnavailable && me.Code != 0:
-			// Meta's own error body came with it (its API tier answered that it is unavailable
-			// and to try again), so it did not process the request.
+		case me.StatusCode == http.StatusServiceUnavailable && me.Code == metaAPIServiceUnavailable:
+			// Meta's error 2, "API service": its API tier says it is down for an update and to try
+			// again in a few minutes, so it did not process the request.
 			return sendRetry
 		case me.StatusCode >= 500:
 			// 500, 502, 504 and a 503 with no Meta error body (an intermediary's) do not say Meta

@@ -200,7 +200,7 @@ type AdminHealth = {
   jobs: { available: number; running: number; retryable: number; scheduled: number; discarded_24h: number;
     oldest_available_s: number | null; by_queue: { queue: string; available: number; running: number; retryable: number }[] };
   mail: { driver: string; inbound_failed_24h: number; inbound_pending: number; mailboxes_in_error: number };
-  whatsapp: { pending: number; failed: number; oldest_pending_s: number | null; oldest_failed_s: number | null; jobs_discarded_7d: number };
+  whatsapp: { pending: number; failed: number; oldest_pending_s: number | null; oldest_failed_s: number | null };
   webhooks: { failing_24h: number };
   config: { billing: boolean; ai_provider: string; decisions_provider: string; embeddings: string; storage: string;
     signup_enabled: boolean; mailbox_imap: boolean; mailbox_system_send: boolean; push: string; help_domain: string };

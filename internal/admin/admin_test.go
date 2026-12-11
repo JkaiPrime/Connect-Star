@@ -80,8 +80,7 @@ func TestHealthChecksWhatsApp(t *testing.T) {
 		"stuck pending":    {AdminHealthWhatsApp{Pending: 3, OldestPendingS: sec(3600)}, "warn"},
 		"failed":           {AdminHealthWhatsApp{Failed: 1, OldestFailedS: sec(60)}, "warn"},
 		"failed for a day": {AdminHealthWhatsApp{Failed: 1, OldestFailedS: sec(90000)}, "fail"},
-		"discarded jobs":   {AdminHealthWhatsApp{JobsDiscarded7d: 2}, "warn"},
-		"recovered":        {AdminHealthWhatsApp{Pending: 0, Failed: 0}, "ok"},
+		"recovered":        {AdminHealthWhatsApp{}, "ok"},
 	} {
 		if got := status(tc.w); got != tc.want {
 			t.Errorf("%s: %s, want %s", name, got, tc.want)

@@ -124,7 +124,7 @@ type Message = {
   body_html: string; body_text: string; has_quoted: boolean /* an original to open: an inbound email's full text, or the copy of an email we sent as it went out */; subject: string;
   from_email: string; from_name: string; to: string[]; cc: string[]; bcc: string[];
   attachments: Attachment[]; delivery_status: "none" | "pending" | "sent" | "failed" | "bounced"; delivery_error: string;
-  delivery_meta?: Record<string, unknown>; // what the provider reported (contracts/whatsapp.md "Delivery receipts and send outcomes"): a WhatsApp message carries provider_status ("sent" | "delivered" | "read" | "failed"), provider_error, provider_error_code (a number) and the approved template it went out with under whatsapp_template; delivery_status stays "sent" once delivered or read. Email, and every other channel, leaves this out
+  delivery_meta?: Record<string, unknown>; // what the provider reported (contracts/whatsapp.md "Delivery receipts and send outcomes"): a WhatsApp message carries provider_status ("sent" | "delivered" | "read" | "failed", or "unknown" when the send could not be confirmed and is never sent again on its own), provider_error, provider_error_code (a number) and the approved template it went out with under whatsapp_template; delivery_status stays "sent" once delivered or read. Email, and every other channel, leaves this out
   ai: boolean; // a reply from the widget AI agent (contracts/agent.md)
   ai_action: AIAction | null; // an action the agent asks the visitor to confirm (contracts/agent.md "Visitor actions"); public
   ai_rating: "up" | "down" | null; // the visitor's rating of an agent reply (contracts/agent.md "Ratings")
