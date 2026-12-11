@@ -88,11 +88,32 @@ func updateConnection(ctx context.Context, q db.Querier, c connection) error {
 	return err
 }
 
-// deleteConnection removes a connection, its inbound events and its templates. Its tickets
+// deleteConnection removes a connection, its inbound events and its templates; the API refuses it while an event is
+// unresolved unless an admin chose to discard them. Its tickets
 // and their windows stay with the number, for when it is connected again.
 func deleteConnection(ctx context.Context, q db.Querier, wid, id uuid.UUID) error {
 	_, err := q.Exec(ctx, `DELETE FROM whatsapp_connections WHERE workspace_id = $1 AND id = $2`, wid, id)
 	return err
+}
+
+// lockConnection takes the connection's row lock for the rest of the transaction.
+func lockConnection(ctx context.Context, q db.Querier, wid, id uuid.UUID) error {
+	var one int
+	return q.QueryRow(ctx, `SELECT 1 FROM whatsapp_connections WHERE workspace_id = $1 AND id = $2 FOR UPDATE`, wid, id).Scan(&one)
+}
+
+// countUnresolved counts a number's accepted deliveries that were not applied or dropped.
+func countUnresolved(ctx context.Context, q db.Querier, connID uuid.UUID) (pending, failed int64, err error) {
+	err = q.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status = 'pending'), count(*) FILTER (WHERE status = 'failed')
+		FROM whatsapp_inbound_events WHERE connection_id = $1`, connID).Scan(&pending, &failed)
+	return
+}
+
+func withDiscard(m, extra map[string]any) map[string]any {
+	for k, v := range extra {
+		m[k] = v
+	}
+	return m
 }
 
 // insertInboundEvent stores a verified Meta delivery. false means Meta's retry of one already

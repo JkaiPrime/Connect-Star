@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -353,9 +354,13 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 
 	huma.Register(api, huma.Operation{OperationID: "delete-whatsapp-connection", Method: http.MethodDelete,
 		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
-		Description: "Removes the connection. Tickets its messages opened stay.", DefaultStatus: http.StatusNoContent},
+		Description: "Removes the connection. Tickets its messages opened stay. A number with pending or failed " +
+			"deliveries is refused (409) until they are applied or dropped, unless discard_unresolved=true: an " +
+			"audited, MFA-protected choice that erases those deliveries, which Meta will not send again.",
+		DefaultStatus: http.StatusNoContent},
 		func(ctx context.Context, in *struct {
-			ID string `path:"id"`
+			ID                string `path:"id"`
+			DiscardUnresolved bool   `query:"discard_unresolved" doc:"Erase the number's pending and failed deliveries with it."`
 		}) (*struct{}, error) {
 			p, err := requireAdminUser(ctx)
 			if err != nil {
@@ -366,9 +371,30 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 				return nil, err
 			}
 			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+				// The row lock waits for a delivery being stored (its foreign key shares the row) and
+				// keeps new ones out, so the count below is the last word for this transaction.
+				if err := lockConnection(ctx, tx, p.WorkspaceID, c.ID); err != nil {
+					return err
+				}
 				cur, err := loadConnection(ctx, tx, p.WorkspaceID, c.ID)
 				if err != nil {
 					return err
+				}
+				pending, failed, err := countUnresolved(ctx, tx, cur.ID)
+				if err != nil {
+					return err
+				}
+				var discarded map[string]any
+				if pending+failed > 0 {
+					if !in.DiscardUnresolved {
+						return httpx.E(http.StatusConflict, "whatsapp_unresolved_deliveries", fmt.Sprintf(
+							"This number has %d pending and %d failed deliveries that were accepted but not applied. "+
+								"Apply or drop them first, or disconnect with discard_unresolved to erase them.", pending, failed))
+					}
+					if err := auth.RequireMFA(ctx, tx, p); err != nil {
+						return httpx.Wrap(err)
+					}
+					discarded = map[string]any{"discarded_pending": pending, "discarded_failed": failed}
 				}
 				if err := deleteConnection(ctx, tx, p.WorkspaceID, cur.ID); err != nil {
 					return err
@@ -379,7 +405,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 					return err
 				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.disconnected", whatsappConnectionType, &cur.ID,
-					map[string]any{"phone_number_id": cur.PhoneNumberID})
+					withDiscard(map[string]any{"phone_number_id": cur.PhoneNumberID}, discarded))
 			})
 			if db.IsNotFound(err) {
 				return nil, httpx.NotFound("WhatsApp connection")

@@ -88,7 +88,7 @@ type WhatsAppTicketState = {
 | PATCH | `/v1/whatsapp/connections/{id}` | admin user | `{name?, credentials?}` → `WhatsAppConnection`; an empty body returns it unchanged; 404; 422 `whatsapp_credentials_refused`; 422 `validation_failed` when the credentials name another number; 422 `invalid_name` |
 | POST | `/v1/whatsapp/connections/{id}/test` | admin user | checks the credentials with Meta and records the outcome → `WhatsAppConnection`; a refusal is also stored (`status: "error"`, `last_error`) and published; 404; 422 `whatsapp_credentials_refused` |
 | POST | `/v1/whatsapp/connections/{id}/subscribe` | admin user | subscribes the Meta app and points the WABA's callback at this connection → `WhatsAppConnection`; 404; 422 `whatsapp_subscribe_refused`; 502 `whatsapp_subscribe_failed` |
-| DELETE | `/v1/whatsapp/connections/{id}` | admin user | → 204; its tickets stay; 404 |
+| DELETE | `/v1/whatsapp/connections/{id}?discard_unresolved=` | admin user | → 204; its tickets stay; 404; 409 `whatsapp_unresolved_deliveries` while the number has `pending` or `failed` deliveries. `discard_unresolved=true` erases them with the number: MFA step-up, audited with the counts |
 | GET | `/v1/whatsapp/hooks/{connection}` | Meta (public) | `hub.mode`, `hub.verify_token`, `hub.challenge` → 200 `text/plain` challenge; 403 wrong mode or token; 404 unknown connection |
 | POST | `/v1/whatsapp/hooks/{connection}` | Meta (public, signed) | one raw delivery → 200 `{"status":"ok"}`; 400 a signed body that is not JSON; 401 bad signature; 403 no app secret; 404 unknown connection; 413 body over 1 MiB; 429 rate limited; 500 store failure |
 | GET | `/v1/whatsapp/templates` | viewer, `settings:read` | `?connection_id` → `{data: WhatsAppTemplate[]}`; a bad id is 422 `validation_failed`, another workspace's id matches nothing |
@@ -338,9 +338,9 @@ What a failed call to Meta means decides whether it is sent again (`outcome.go`)
 | outcome | errors | what happens |
 | --- | --- | --- |
 | nothing transmitted | the request was never written to the connection: refused, DNS failure, connect or TLS failure, a connect timeout (`httptrace` `WroteRequest` never fired) | retried while the job has attempts left (five), then failed with the reason |
-| Meta did not take it | `429`, and `503` with Meta error code `2` ("API service": down for an update, try again; Meta documents no idempotency for this call, so any other `503` is not this row) | the same |
+| Meta did not take it | `429` only (a rate limit is decided before the message is processed; Meta documents no `Retry-After` for this API, so River's growing backoff spaces the tries) | the same |
 | refused for good | any other Meta `4xx` | failed at once with Meta's safe reason |
-| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read, `500`, `502`, `504`, any `503` that is not error `2` (a timeout at Meta's edge may follow acceptance) | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
+| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read, every `5xx` including `503` with Meta error `2` ("API service": Meta says wait and retry, which is advice for the next call and not proof that this one was refused; Meta documents no idempotency for this call, so a failure at its edge may follow acceptance) | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
 
 Before each call that creates a message the send records `delivery_meta.provider_inflight_at`;
 the answer removes it. A job that finds the mark (the process died between the call and its
@@ -432,6 +432,27 @@ because the file may change after the API checked it.
 applied and dropped `whatsapp_inbound_events` rows received more than seven days ago, whatever their connection,
 and the second loops over every connection in every workspace exactly as an admin sync does,
 skipping a suspended workspace's connections.
+
+## Operational alerts and deletion safety
+
+A delivery Meta got a `200` for is never removed by an ordinary operation. Disconnecting a number
+that still has `pending` or `failed` deliveries is refused (409) until they are applied or dropped;
+only `discard_unresolved=true` erases them, as an explicit, MFA-protected, audited choice
+(`whatsapp.disconnected` carries `discarded_pending` and `discarded_failed`). The check runs under
+the connection's row lock, which a delivery being stored shares, so a racing webhook either lands
+first (the disconnect is refused) or fails to store (no acknowledgement, Meta retries). Deleting a
+workspace or an account is the privacy erasure and removes everything. No retention period is
+defined: `applied` and `dropped` deliveries are pruned after 7 days, the rest are kept.
+
+Every 5 minutes a periodic job (`whatsapp.alert`) sends `whatsapp_delivery_alert` (in-app, with
+the usual email and desktop preferences) to the workspace's owners and admins, per number and kind:
+`stale_pending` (a delivery pending for 30 minutes), `failed` (a failed delivery, including a job
+that ran out of retries) and `backlog` (100 pending). Data: `{connection_id, name, kind, count,
+oldest_age_minutes}`; never message text, payloads or credentials. `whatsapp_event_alerts` holds
+one row per active alert: it makes the alert once per condition across restarts and concurrent
+sweeps (advisory lock plus primary key), repeats an unresolved one after 24 hours, and is deleted
+when the condition clears, so a new one alerts again. Thresholds are constants in
+`internal/whatsapp/alerts.go`. Deliveries held while Tickets is off count as pending.
 
 ## Events and audit
 
