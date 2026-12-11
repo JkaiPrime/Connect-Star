@@ -25,7 +25,7 @@ func TestAPIKeyBotDeletionPreservesQueuedEmail(t *testing.T) {
 	in := w.receive(m, fixture(t, "new_plain.eml", "{{FROM}}", customer(), "{{TO}}", "", "{{ID}}", "del"+crypto.RandomString(6)))
 	bot, key := uuid.New(), uuid.New()
 	mustExec(t, w.d, `INSERT INTO bots (id,workspace_id,name,look) VALUES ($1,$2,'Julia','{}')`, bot, w.wid)
-	mustExec(t, w.d, `INSERT INTO api_keys (id,workspace_id,name,prefix,key_hash,scopes,bot_id) VALUES ($1,$2,'Replai','test','test','{}',$3)`, key, w.wid, bot)
+	mustExec(t, w.d, `INSERT INTO api_keys (id,workspace_id,name,prefix,key_hash,scopes,bot_id) VALUES ($1,$2,'Replai','test',$4,'{}',$3)`, key, w.wid, bot, "keybot-"+key.String()) // key_hash is unique across runs of a shared database
 	var mid uuid.UUID
 	if err := w.d.DB.Tx(w.ctx, func(tx pgx.Tx) error {
 		msg, err := domain.AddMessage(w.ctx, tx, w.d.Jobs, domain.NewMessage{WorkspaceID: w.wid, TicketID: w.messageFor(in).TicketID, Kind: "reply", Direction: "outbound", AuthorType: "api", BodyHTML: "<p>It shipped.</p>", BodyText: "It shipped.", FromName: "Julia", BotID: &bot, APIKeyID: &key, DeliveryStatus: "pending", Trigger: "none"})
