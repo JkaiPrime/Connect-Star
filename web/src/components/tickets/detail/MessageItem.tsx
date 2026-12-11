@@ -259,7 +259,7 @@ function Delivery({ m, onRetry }: { m: Message; onRetry?: () => void }) {
     );
   // WhatsApp reports its own receipt on the message: one tick sent, two delivered, blue read.
   const wa = m.delivery_meta as WhatsAppDeliveryMeta | undefined;
-  const waStatus = m.delivery_status === "failed" || m.delivery_status === "bounced" ? undefined : wa?.provider_status;
+  const waStatus = m.delivery_status === "failed" || m.delivery_status === "bounced" || wa?.provider_status === "unknown" ? undefined : wa?.provider_status;
   if (waStatus && waStatus !== "failed")
     return (
       <Tooltip content={t(`message.whatsapp.${waStatus}`)}>
@@ -283,7 +283,7 @@ function Delivery({ m, onRetry }: { m: Message; onRetry?: () => void }) {
     );
   // WhatsApp may hold a message whose send could not be confirmed: it is not shown as refused,
   // and sending it again asks first, so the customer is not messaged twice by a stray click.
-  const unconfirmed = (m.delivery_meta as { provider_status?: string } | undefined)?.provider_status === "unknown";
+  const unconfirmed = wa?.provider_status === "unknown";
   const chip = unconfirmed ? tone.amber : tone.red;
   return (
     <span className="flex items-center gap-2">

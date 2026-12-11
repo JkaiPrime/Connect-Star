@@ -60,6 +60,7 @@ func (s *Service) sendTemplateMessage(ctx context.Context, c connection, m outbo
 			return s.failMessage(ctx, c.WorkspaceID, m.ID, reason)
 		}
 	}
+	ctx = withMessageRef(ctx, m.ID)
 	if err := s.beginSend(ctx, c.WorkspaceID, m.ID); err != nil {
 		return err
 	}

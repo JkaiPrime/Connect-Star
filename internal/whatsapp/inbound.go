@@ -330,7 +330,24 @@ func (w *inboundWorker) applyStatus(ctx context.Context, c connection, st Parsed
 					WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 WHEN 'failed' THEN 4 ELSE 0 END) < $6
 			RETURNING id`, c.WorkspaceID, st.MessageID, status, detail, raw, rank).Scan(&msgID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+			// A receipt for a send whose answer was lost: the echoed message id finds it. Only a
+			// message with no Meta id and an unknown or unanswered send is matched, so a known
+			// message never changes id and a receipt cannot touch another workspace's message.
+			ref, perr := uuid.Parse(st.Ref)
+			if perr != nil {
+				return nil
+			}
+			late, _ := json.Marshal(map[string]any{"provider_status": st.Status, "provider_status_updated_at": at.Format(time.RFC3339),
+				"provider_reconciled_by_receipt": true})
+			err = tx.QueryRow(ctx, `UPDATE messages SET provider_message_id = $3, delivery_status = $4,
+					delivery_error = CASE WHEN $4 = 'failed' THEN $5 ELSE '' END,
+					delivery_meta = (messages.delivery_meta - '`+inflightKey+`') || $6::jsonb
+				WHERE workspace_id = $1 AND id = $2 AND direction = 'outbound' AND provider_message_id IS NULL
+					AND (messages.delivery_meta->>'provider_status' = 'unknown' OR messages.delivery_meta ? '`+inflightKey+`')
+				RETURNING id`, c.WorkspaceID, ref, st.MessageID, status, detail, late).Scan(&msgID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
 		}
 		if err != nil {
 			return err

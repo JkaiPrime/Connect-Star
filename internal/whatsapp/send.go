@@ -104,6 +104,7 @@ func (w *sendWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppSendA
 	if err != nil {
 		return s.failMessage(ctx, job.Args.WorkspaceID, m.ID, "This WhatsApp connection's credentials could not be read.")
 	}
+	ctx = withMessageRef(ctx, m.ID)
 	if err := s.beginSend(ctx, c.WorkspaceID, m.ID); err != nil {
 		return err
 	}

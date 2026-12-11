@@ -292,6 +292,7 @@ func (s *Service) sendMediaMessage(ctx context.Context, c connection, m outbound
 	if caption == "" {
 		caption = strings.TrimSpace(truncate(hd.HTMLToText(m.BodyHTML), maxCaptionRunes))
 	}
+	ctx = withMessageRef(ctx, m.ID)
 	if err := s.beginSend(ctx, wid, m.ID); err != nil {
 		return err
 	}

@@ -3,9 +3,11 @@ package whatsapp_test
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -42,7 +44,7 @@ func status(code int, retryAfter string) func(http.ResponseWriter, *http.Request
 	return statusWith(code, retryAfter, `{"error":{"message":"scripted refusal","code":131000,"error_user_msg":"Scripted refusal."}}`)
 }
 
-// apiDown is Meta's documented "API service" downtime answer (error 2), safe to try again.
+// apiDown is Meta's "API service" answer (error 2): advice to retry later, not proof of non-acceptance.
 func apiDown() func(http.ResponseWriter, *http.Request) {
 	return statusWith(503, "", `{"error":{"message":"Service temporarily unavailable","code":2,"error_user_msg":"Scripted refusal."}}`)
 }
@@ -123,9 +125,9 @@ func (o *outbound) wantUnconfirmed(t *testing.T) {
 	}
 }
 
-func TestSendRetriesServerErrorThenSucceeds(t *testing.T) {
+func TestSendRetriesRateLimitThenSucceeds(t *testing.T) {
 	for name, first := range map[string]func(http.ResponseWriter, *http.Request){
-		"503 api service": apiDown(), "429": status(429, "1"),
+		"429": status(429, "1"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			g := newGraphStub(t, first, accepted)
@@ -231,7 +233,7 @@ func TestSendPermanentRejectionFailsAtOnce(t *testing.T) {
 }
 
 func TestSendRetryExhaustionFailsWithTheProvidersReason(t *testing.T) {
-	g := newGraphStub(t, apiDown())
+	g := newGraphStub(t, status(429, ""))
 	o := newOutbound(t, g.srv.URL)
 	for n := 1; n < jobs.WhatsAppSendAttempts; n++ {
 		if err := o.attempt(t, n); err == nil {
@@ -343,10 +345,11 @@ func TestSendRealTransportShapes(t *testing.T) {
 	}
 }
 
-// A 503 that is not Meta's documented "API service" answer (an intermediary's, or another Meta
-// code) may follow acceptance: one request, no resend, an unconfirmed message.
-func TestSendUnavailableWithoutErrorTwoIsUnconfirmed(t *testing.T) {
+// A 503, Meta's "API service" error 2 included, does not prove the message was refused: it may
+// follow acceptance: one request, no resend, an unconfirmed message.
+func TestSendUnavailableIsUnconfirmed(t *testing.T) {
 	for name, step := range map[string]func(http.ResponseWriter, *http.Request){
+		"503 api service": apiDown(),
 		"bare 503":        statusWith(503, "", "<html>upstream unavailable</html>"),
 		"503 other error": status(503, ""),
 	} {
@@ -362,4 +365,66 @@ func TestSendUnavailableWithoutErrorTwoIsUnconfirmed(t *testing.T) {
 			}
 		})
 	}
+}
+
+// receipt posts a signed status report that echoes biz_opaque_callback_data and applies it.
+func (o *outbound) receipt(t *testing.T, wamid, st, ref string) {
+	t.Helper()
+	body := delivery(phoneID, map[string]any{"statuses": []any{map[string]any{"id": wamid, "status": st,
+		"timestamp": strconv.FormatInt(time.Now().Unix(), 10), "recipient_id": customer, "biz_opaque_callback_data": ref}}})
+	o.h.deliver(t, body)
+}
+
+// The send carries the message id, so a receipt can resolve a send whose answer was lost.
+func TestLateReceiptResolvesAnUnconfirmedSend(t *testing.T) {
+	var seen atomic.Value
+	g := newGraphStub(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		seen.Store(string(b))
+		reset(w, r)
+	})
+	o := newOutbound(t, g.srv.URL)
+	if err := o.attempt(t, 1); err != nil {
+		t.Fatal(err)
+	}
+	o.wantUnconfirmed(t)
+	if got, _ := seen.Load().(string); !strings.Contains(got, `"biz_opaque_callback_data":"`+o.msg.ID.String()+`"`) {
+		t.Fatalf("send did not carry the message id: %s", got)
+	}
+	// A receipt naming another message id, or a malformed one, changes nothing.
+	o.receipt(t, "wamid.late", "delivered", uuid.NewString())
+	o.receipt(t, "wamid.late", "delivered", "not-a-uuid")
+	o.wantUnconfirmed(t)
+	o.receipt(t, "wamid.late", "delivered", o.msg.ID.String())
+	m := o.now(t)
+	if m.DeliveryStatus != "sent" || m.DeliveryError != "" || m.DeliveryMeta["provider_status"] != "delivered" || m.DeliveryMeta["provider_reconciled_by_receipt"] != true {
+		t.Fatalf("not reconciled: %s %q %v", m.DeliveryStatus, m.DeliveryError, m.DeliveryMeta)
+	}
+	// Duplicate and out-of-order receipts keep moving forward only, through the normal path.
+	o.receipt(t, "wamid.late", "read", o.msg.ID.String())
+	o.receipt(t, "wamid.late", "delivered", o.msg.ID.String())
+	if st := o.now(t).DeliveryMeta["provider_status"]; st != "read" {
+		t.Fatalf("status went back to %v", st)
+	}
+	// The message id never changes once Meta's is known.
+	o.receipt(t, "wamid.other", "delivered", o.msg.ID.String())
+	var id string
+	o.h.e.Scalar(`SELECT provider_message_id FROM messages WHERE id = $1`, &id, o.msg.ID)
+	if id != "wamid.late" {
+		t.Fatalf("provider id changed to %s", id)
+	}
+}
+
+// Another workspace's message id in a receipt is not matched.
+func TestReceiptRefFromAnotherWorkspaceIsIgnored(t *testing.T) {
+	g := newGraphStub(t, reset)
+	o := newOutbound(t, g.srv.URL)
+	if err := o.attempt(t, 1); err != nil {
+		t.Fatal(err)
+	}
+	other := newHarness(t)
+	body := delivery(phoneID, map[string]any{"statuses": []any{map[string]any{"id": "wamid.x", "status": "delivered",
+		"timestamp": strconv.FormatInt(time.Now().Unix(), 10), "recipient_id": customer, "biz_opaque_callback_data": o.msg.ID.String()}}})
+	other.deliver(t, body)
+	o.wantUnconfirmed(t)
 }

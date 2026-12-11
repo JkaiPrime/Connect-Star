@@ -205,6 +205,8 @@ type WebhookStatus struct {
 	Errors       []WebhookError       `json:"errors,omitempty"`
 	Conversation *WebhookConversation `json:"conversation,omitempty"`
 	Pricing      *WebhookPricing      `json:"pricing,omitempty"`
+	// BizOpaqueCallbackData is what the send carried: the opendesk message id.
+	BizOpaqueCallbackData string `json:"biz_opaque_callback_data,omitempty"`
 }
 
 // WebhookConversation is the billing conversation a message belongs to.
@@ -266,6 +268,8 @@ type ParsedStatus struct {
 	Timestamp time.Time
 	ErrorCode int
 	UserMsg   string
+	// Ref is the opendesk message id the send carried, when Meta echoes it.
+	Ref string
 }
 
 // ParsePayload decodes one webhook body. A decoder with UseNumber keeps ids and timestamps
@@ -381,6 +385,7 @@ func (p *WebhookPayload) ExtractStatuses() []ParsedStatus {
 					MessageID: status.ID,
 					Status:    status.Status,
 					Timestamp: parseWebhookTimestamp(status.Timestamp),
+					Ref:       status.BizOpaqueCallbackData,
 				}
 				if len(status.Errors) > 0 {
 					err := status.Errors[0]
