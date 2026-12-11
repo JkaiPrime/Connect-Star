@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,10 +36,19 @@ const (
 func classifySend(err error) sendOutcome {
 	var me *MetaAPIError
 	if errors.As(err, &me) {
-		if metaRetryable(err) {
+		switch {
+		case me.StatusCode == http.StatusTooManyRequests || me.StatusCode == http.StatusServiceUnavailable:
 			return sendRetry
+		case me.StatusCode >= 500:
+			// 500, 502 and 504 do not say Meta left the message unprocessed (a timeout at its
+			// edge may follow acceptance): unconfirmed, never resent on its own.
+			return sendUncertain
 		}
 		return sendPermanent
+	}
+	var ns *notSentError
+	if errors.As(err, &ns) {
+		return sendRetry
 	}
 	var dns *net.DNSError
 	if errors.As(err, &dns) {
@@ -119,3 +129,10 @@ func (s *Service) failUnconfirmed(ctx context.Context, wid, msgID uuid.UUID) err
 		return domain.PublishMessageUpdated(ctx, tx, wid, msgID)
 	})
 }
+
+// notSentError marks a call that failed before its request was written to the connection
+// (refused, DNS, connect or TLS failure and timeouts of those): nothing reached Meta.
+type notSentError struct{ err error }
+
+func (e *notSentError) Error() string { return e.err.Error() }
+func (e *notSentError) Unwrap() error { return e.err }

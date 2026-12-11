@@ -3,6 +3,7 @@ package whatsapp_test
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -234,6 +235,7 @@ func TestRetryExhaustionFailsVisiblyAndRecovers(t *testing.T) {
 	h := newHarness(t)
 	h.e.Exec(`CREATE OR REPLACE FUNCTION g01_boom() RETURNS trigger AS $$ BEGIN
 		IF NEW.body_text = 'g01 boom' THEN RAISE EXCEPTION 'g01 injected failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql`)
+	h.e.Exec(`DROP TRIGGER IF EXISTS g01_boom ON messages`)
 	h.e.Exec(`CREATE TRIGGER g01_boom BEFORE INSERT ON messages FOR EACH ROW EXECUTE FUNCTION g01_boom()`)
 	broken := true
 	defer func() {
@@ -258,8 +260,8 @@ func TestRetryExhaustionFailsVisiblyAndRecovers(t *testing.T) {
 	}
 	var reason string
 	h.e.Scalar(`SELECT last_error FROM whatsapp_inbound_events WHERE id = $1`, &reason, a.EventID)
-	if reason == "" {
-		t.Fatal("no durable failure reason")
+	if reason == "" || strings.Contains(reason, "injected") {
+		t.Fatalf("failure reason %q must exist and must not carry the raw error", reason)
 	}
 	h.age(t, a.EventID)
 	h.prune(t)
@@ -322,5 +324,28 @@ func TestRetryExhaustionFailsVisiblyAndRecovers(t *testing.T) {
 	h.e.Scalar(`SELECT count(*) FROM audit_logs WHERE workspace_id = $1 AND action = 'whatsapp.event_retried'`, &audited, h.ws.ID)
 	if audited != 1 {
 		t.Fatalf("%d audit entries", audited)
+	}
+}
+
+// A job River discarded without the worker marking the delivery (a panic, a kill on the last
+// attempt) makes it failed and visible; it is not queued again.
+func TestSweepFailsDeliveryWithDiscardedJob(t *testing.T) {
+	h := newHarness(t)
+	a := h.accept(t, messageBody(phoneID, "wamid.DISC1", customer, "poison"))
+	h.e.Jobs(jobs.WhatsAppInboundArgs{}.Kind(), h.ws.ID)
+	h.e.Exec(`INSERT INTO river_job (kind, args, state, max_attempts, queue, finalized_at)
+		VALUES ('whatsapp.inbound', jsonb_build_object('workspace_id', $1::text, 'event_id', $2::text), 'discarded', 10, 'default', now())`, h.ws.ID, a.EventID)
+	h.e.Exec(`UPDATE whatsapp_inbound_events SET received_at = now() - interval '1 hour' WHERE id = $1`, a.EventID)
+	n, err := h.s.RecoverPending(h.e.Ctx, 0)
+	if err != nil || n != 0 {
+		t.Fatalf("queued %d, %v", n, err)
+	}
+	if st := h.eventStatus(t, a.EventID); st != "failed" {
+		t.Fatalf("status %s, want failed", st)
+	}
+	var reason string
+	h.e.Scalar(`SELECT last_error FROM whatsapp_inbound_events WHERE id = $1`, &reason, a.EventID)
+	if reason == "" || strings.Contains(reason, "sql") {
+		t.Fatalf("reason %q", reason)
 	}
 }

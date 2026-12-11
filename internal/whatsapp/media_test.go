@@ -175,6 +175,10 @@ func TestClassifySend(t *testing.T) {
 	}{
 		{"rate limited", &MetaAPIError{StatusCode: 429}, sendRetry},
 		{"unavailable", &MetaAPIError{StatusCode: 503}, sendRetry},
+		{"server error", &MetaAPIError{StatusCode: 500}, sendUncertain},
+		{"bad gateway", &MetaAPIError{StatusCode: 502}, sendUncertain},
+		{"gateway timeout", &MetaAPIError{StatusCode: 504}, sendUncertain},
+		{"not written", &notSentError{errors.New("tls handshake")}, sendRetry},
 		{"rejected", &MetaAPIError{StatusCode: 400}, sendPermanent},
 		{"refused connection", fmt.Errorf("whatsapp send: %w", dial), sendRetry},
 		{"dns", &net.DNSError{Err: "no such host", IsTemporary: true}, sendRetry},

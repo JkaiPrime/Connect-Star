@@ -277,3 +277,59 @@ func TestReceiptsDuplicatedAndOutOfOrder(t *testing.T) {
 		t.Fatal("an unrelated receipt changed the message")
 	}
 }
+
+// With the production-shaped client (a total timeout, the default transport) a connect that
+// hangs is a failure before the request was written, and a server that takes the request and
+// never answers is uncertain.
+func TestSendRealTransportShapes(t *testing.T) {
+	hang, err := net.Listen("tcp", "127.0.0.1:0") // accepts the connection, never answers
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hang.Close()
+	go func() {
+		for {
+			c, err := hang.Accept()
+			if err != nil {
+				return
+			}
+			defer c.Close()
+		}
+	}()
+	short := &http.Client{Timeout: 300 * time.Millisecond}
+
+	o := newOutbound(t, "http://"+hang.Addr().String())
+	o.h.s.SetHTTPClient(short)
+	if err := o.attempt(t, 1); err != nil {
+		t.Fatal(err)
+	}
+	o.wantUnconfirmed(t) // written, no answer
+
+	tlsSrv := httptest.NewTLSServer(http.HandlerFunc(accepted)) // the client does not trust its certificate
+	defer tlsSrv.Close()
+	o = newOutbound(t, tlsSrv.URL)
+	o.h.s.SetHTTPClient(short)
+	if err := o.attempt(t, 1); err == nil {
+		t.Fatal("a TLS failure before the request was written must be retried")
+	}
+	o.wantPending(t)
+
+	o = newOutbound(t, "http://10.255.255.1:81") // unroutable: the connect hangs or fails
+	o.h.s.SetHTTPClient(short)
+	if err := o.attempt(t, 1); err == nil {
+		t.Fatal("a failed connect must be retried")
+	}
+	o.wantPending(t)
+
+	for _, code := range []int{500, 502, 504} {
+		g := newGraphStub(t, status(code, ""), accepted)
+		o = newOutbound(t, g.srv.URL)
+		if err := o.attempt(t, 1); err != nil {
+			t.Fatal(err)
+		}
+		o.wantUnconfirmed(t)
+		if g.calls.Load() != 1 {
+			t.Fatalf("%d: %d requests", code, g.calls.Load())
+		}
+	}
+}

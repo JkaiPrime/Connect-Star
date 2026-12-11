@@ -10,9 +10,11 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/http/httptrace"
 	"net/textproto"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -445,9 +447,17 @@ func (c *Client) call(ctx context.Context, acc Account, op, method, path, conten
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
+	var wrote atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		WroteRequest: func(httptrace.WroteRequestInfo) { wrote.Store(true) },
+	}))
 	res, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("whatsapp %s: %w", op, transportError(err))
+		err = transportError(err)
+		if !wrote.Load() {
+			err = &notSentError{err}
+		}
+		return fmt.Errorf("whatsapp %s: %w", op, err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode > 299 {

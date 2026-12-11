@@ -191,6 +191,16 @@ const recoverBatch = 200
 func (s *Service) recoverPending(ctx context.Context, minAge time.Duration) (int, error) {
 	n := 0
 	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// A job River discarded (a panic, or a worker killed on its last attempt) never marked
+		// its delivery: it is failed and visible, not queued again for ever.
+		if _, err := tx.Exec(ctx, `UPDATE whatsapp_inbound_events e SET status = 'failed', settled_at = now(),
+				last_error = 'The delivery could not be applied. An admin can queue it again.'
+			WHERE e.status = 'pending' AND e.received_at < now() - $1::interval
+				AND EXISTS (SELECT 1 FROM river_job j WHERE j.kind = 'whatsapp.inbound' AND j.args->>'event_id' = e.id::text AND j.state = 'discarded')
+				AND NOT EXISTS (SELECT 1 FROM river_job j WHERE j.kind = 'whatsapp.inbound' AND j.args->>'event_id' = e.id::text
+					AND j.state IN ('available', 'pending', 'retryable', 'running', 'scheduled'))`, minAge.String()); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `SELECT e.id, e.workspace_id, e.connection_id FROM whatsapp_inbound_events e
 			WHERE e.status = 'pending' AND e.received_at < now() - $1::interval
 				AND NOT EXISTS (SELECT 1 FROM river_job j WHERE j.kind = 'whatsapp.inbound' AND j.args->>'event_id' = e.id::text

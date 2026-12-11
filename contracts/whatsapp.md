@@ -180,7 +180,7 @@ the work, with up to 10 attempts. Storing it also sets `last_event_at` and clear
 state (`status: "connected"`, `last_error` empty). Each stored delivery has a `status`:
 `pending` (accepted, not applied yet, including while Tickets is off), `applied`, `dropped`
 (acknowledged on purpose: a suspended workspace, a body the job cannot parse) or `failed`
-(every attempt failed; `last_error` says why). Only `applied` and `dropped` deliveries are
+(every attempt failed, or its job was discarded; `last_error` is Meta's own user message or a fixed text, never a raw error). Only `applied` and `dropped` deliveries are
 pruned, a week after receipt. A `pending` or `failed` delivery is never pruned: Meta does not
 send it again, so its raw body is the only copy of the customer's message. A pending delivery
 that has no live job (older than 15 minutes) is queued again by the `whatsapp.prune` sweep. A
@@ -337,10 +337,10 @@ What a failed call to Meta means decides whether it is sent again (`outcome.go`)
 
 | outcome | errors | what happens |
 | --- | --- | --- |
-| nothing transmitted | the connection could not be made: refused, DNS failure, connect timeout | retried while the job has attempts left (five), then failed with the reason |
-| Meta did not take it | `429`, `5xx` | the same |
+| nothing transmitted | the request was never written to the connection: refused, DNS failure, connect or TLS failure, a connect timeout (`httptrace` `WroteRequest` never fired) | retried while the job has attempts left (five), then failed with the reason |
+| Meta did not take it | `429`, `503` | the same |
 | refused for good | any other Meta `4xx` | failed at once with Meta's safe reason |
-| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
+| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read, `500`, `502`, `504` (a timeout at Meta's edge may follow acceptance) | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
 
 Before each call that creates a message the send records `delivery_meta.provider_inflight_at`;
 the answer removes it. A job that finds the mark (the process died between the call and its

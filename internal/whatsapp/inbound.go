@@ -35,7 +35,7 @@ func (w *inboundWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppIn
 			// Out of attempts: the delivery stays stored as failed, visible to the team and
 			// queued again by an admin once the cause is fixed.
 			w.s.d.Log.Error("whatsapp delivery failed after every attempt", "event_id", job.Args.EventID, "err", err)
-			if serr := settleEvent(context.WithoutCancel(ctx), w.s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID, eventFailed, err.Error()); serr != nil {
+			if serr := settleEvent(context.WithoutCancel(ctx), w.s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID, eventFailed, safeEventReason(err)); serr != nil {
 				w.s.d.Log.Error("whatsapp delivery not marked failed", "event_id", job.Args.EventID, "err", serr)
 			}
 		}
@@ -380,4 +380,14 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return string(r[:n])
+}
+
+// safeEventReason is what a client may read about a failed delivery: Meta's own user message
+// when it gave one, otherwise a fixed text. The raw error goes to the log, never to a client.
+func safeEventReason(err error) string {
+	var me *MetaAPIError
+	if errors.As(err, &me) && me.UserMsg != "" {
+		return me.UserMsg
+	}
+	return "The delivery could not be applied. An admin can queue it again."
 }
