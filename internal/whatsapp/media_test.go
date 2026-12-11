@@ -174,7 +174,8 @@ func TestClassifySend(t *testing.T) {
 		want sendOutcome
 	}{
 		{"rate limited", &MetaAPIError{StatusCode: 429}, sendRetry},
-		{"unavailable", &MetaAPIError{StatusCode: 503}, sendRetry},
+		{"unavailable with a Meta error", &MetaAPIError{StatusCode: 503, Code: 2}, sendRetry},
+		{"unavailable from an intermediary", &MetaAPIError{StatusCode: 503}, sendUncertain},
 		{"server error", &MetaAPIError{StatusCode: 500}, sendUncertain},
 		{"bad gateway", &MetaAPIError{StatusCode: 502}, sendUncertain},
 		{"gateway timeout", &MetaAPIError{StatusCode: 504}, sendUncertain},

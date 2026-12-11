@@ -37,11 +37,16 @@ func classifySend(err error) sendOutcome {
 	var me *MetaAPIError
 	if errors.As(err, &me) {
 		switch {
-		case me.StatusCode == http.StatusTooManyRequests || me.StatusCode == http.StatusServiceUnavailable:
+		case me.StatusCode == http.StatusTooManyRequests:
+			return sendRetry
+		case me.StatusCode == http.StatusServiceUnavailable && me.Code != 0:
+			// Meta's own error body came with it (its API tier answered that it is unavailable
+			// and to try again), so it did not process the request.
 			return sendRetry
 		case me.StatusCode >= 500:
-			// 500, 502 and 504 do not say Meta left the message unprocessed (a timeout at its
-			// edge may follow acceptance): unconfirmed, never resent on its own.
+			// 500, 502, 504 and a 503 with no Meta error body (an intermediary's) do not say Meta
+			// left the message unprocessed (a timeout at its edge may follow acceptance). Meta
+			// documents no idempotency for this call: unconfirmed, never resent on its own.
 			return sendUncertain
 		}
 		return sendPermanent

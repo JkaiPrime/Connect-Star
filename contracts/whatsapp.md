@@ -54,7 +54,7 @@ type WhatsAppTemplateSendBody = { template_id: string;
 An outbound message's `delivery_meta` is the channel's own record of what Meta reported:
 
 ```ts
-type WhatsAppDeliveryMeta = { provider_status?: "sent" | "delivered" | "read" | "failed";
+type WhatsAppDeliveryMeta = { provider_status?: "sent" | "delivered" | "read" | "failed" | "unknown";
   provider_status_updated_at?: string; provider_sent_at?: string; provider_failed_at?: string;
   provider_error?: string;       // Meta's safe reason, the text delivery_error also carries
   provider_error_code?: number;  // Meta's error code
@@ -338,9 +338,9 @@ What a failed call to Meta means decides whether it is sent again (`outcome.go`)
 | outcome | errors | what happens |
 | --- | --- | --- |
 | nothing transmitted | the request was never written to the connection: refused, DNS failure, connect or TLS failure, a connect timeout (`httptrace` `WroteRequest` never fired) | retried while the job has attempts left (five), then failed with the reason |
-| Meta did not take it | `429`, `503` | the same |
+| Meta did not take it | `429`, and `503` that carries Meta's own error body (its API tier said it is unavailable; Meta documents no idempotency for this call, so a bare `503` is not this row) | the same |
 | refused for good | any other Meta `4xx` | failed at once with Meta's safe reason |
-| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read, `500`, `502`, `504` (a timeout at Meta's edge may follow acceptance) | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
+| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read, `500`, `502`, `504`, a `503` with no Meta error body (a timeout at Meta's edge may follow acceptance) | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
 
 Before each call that creates a message the send records `delivery_meta.provider_inflight_at`;
 the answer removes it. A job that finds the mark (the process died between the call and its
