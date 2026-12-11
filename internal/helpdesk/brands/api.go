@@ -516,11 +516,13 @@ func (h *handler) delete(ctx context.Context, tx pgx.Tx, p *auth.Principal, id u
 	}
 	var inUse bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM mailboxes m WHERE m.workspace_id = $1 AND (m.brand_id = $2
-		OR EXISTS (SELECT 1 FROM jsonb_each(m.alias_settings) a WHERE a.value ->> 'brand_id' = $2::text)))`, wid, id).Scan(&inUse); err != nil {
+		OR EXISTS (SELECT 1 FROM jsonb_each(m.alias_settings) a WHERE a.value ->> 'brand_id' = $2::text)))
+		-- A WhatsApp number goes through its own disconnect, which keeps the deliveries it holds.
+		OR EXISTS (SELECT 1 FROM whatsapp_connections w WHERE w.workspace_id = $1 AND w.brand_id = $2)`, wid, id).Scan(&inUse); err != nil {
 		return err
 	}
 	if inUse {
-		return httpx.E(http.StatusConflict, "brand_in_use", "Move or remove this brand's addresses and aliases first.")
+		return httpx.E(http.StatusConflict, "brand_in_use", "Move or remove this brand's addresses, aliases and WhatsApp numbers first.")
 	}
 	def, err := DefaultID(ctx, tx, wid)
 	if err != nil {

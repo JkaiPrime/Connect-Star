@@ -428,3 +428,18 @@ func TestReceiptRefFromAnotherWorkspaceIsIgnored(t *testing.T) {
 	other.deliver(t, body)
 	o.wantUnconfirmed(t)
 }
+
+// A receipt that resolves a message while its send is still marked in flight leaves nothing for a
+// retried job to send.
+func TestReceiptBeforeTheAnswerStopsAResend(t *testing.T) {
+	g := newGraphStub(t, accepted)
+	o := newOutbound(t, g.srv.URL)
+	o.h.e.Exec(`UPDATE messages SET delivery_meta = delivery_meta || '{"provider_inflight_at":"2026-01-01T00:00:00Z"}' WHERE id = $1`, o.msg.ID)
+	o.receipt(t, "wamid.early", "sent", o.msg.ID.String())
+	if m := o.now(t); m.DeliveryStatus != "sent" || m.DeliveryMeta["provider_inflight_at"] != nil {
+		t.Fatalf("not reconciled: %s %v", m.DeliveryStatus, m.DeliveryMeta)
+	}
+	if err := o.attempt(t, 2); err != nil || g.calls.Load() != 0 {
+		t.Fatalf("a retried job sent again: %v, %d calls", err, g.calls.Load())
+	}
+}

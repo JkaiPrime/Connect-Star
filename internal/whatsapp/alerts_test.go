@@ -5,9 +5,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
-	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/whatsapp"
 )
 
@@ -198,7 +196,7 @@ func TestDiscardUnresolvedIsExplicitAuditedAndAdminOnly(t *testing.T) {
 	if h.eventCount(t) != 1 {
 		t.Fatal("another workspace's admin erased a delivery")
 	}
-	h.e.Do("DELETE", path, h.ws.Admin.As(h.ws), nil).Want(t, 204)
+	h.e.Do("DELETE", path, h.e.SignedIn(h.ws.Admin, false).As(h.ws), nil).Want(t, 204)
 	if h.eventCount(t) != 0 {
 		t.Fatal("explicit discard did not erase")
 	}
@@ -292,17 +290,62 @@ func TestDiscardUnresolvedNeedsTheSecondFactor(t *testing.T) {
 	if h.eventCount(t) != 1 {
 		t.Fatal("delivery erased without the second factor")
 	}
-	// The same session after the second factor: the token carries the claim.
 	u := h.e.SignedIn(h.ws.Admin, true)
-	var sid string
-	h.e.Scalar(`SELECT id::text FROM sessions WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`, &sid, u.ID)
-	tok, _, err := h.e.D.Tokens.Sign(auth.Claims{Purpose: auth.PurposeAccess, SessionID: sid, MFA: true}, u.ID.String(), time.Hour)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u.Token = tok
 	h.e.Do("DELETE", path, u.As(h.ws), nil).Want(t, 204)
 	if h.eventCount(t) != 0 {
 		t.Fatal("verified discard did not erase")
+	}
+}
+
+// A sign-in older than the owner-level window does not authorize erasing deliveries either.
+func TestDiscardUnresolvedNeedsARecentSignIn(t *testing.T) {
+	h := newHarness(t)
+	h.accept(t, messageBody(phoneID, "wamid.old", customer, "keep"))
+	u := h.e.SignedIn(h.ws.Admin, false)
+	h.e.Exec(`UPDATE sessions SET created_at = now() - interval '13 hours' WHERE user_id = $1`, u.ID)
+	path := "/v1/whatsapp/connections/" + h.conn.ID.String() + "?discard_unresolved=true"
+	h.e.Do("DELETE", path, u.As(h.ws), nil).Want(t, 403)
+	if h.eventCount(t) != 1 {
+		t.Fatal("delivery erased on a stale sign-in")
+	}
+}
+
+// A brand holding a WhatsApp number cannot be deleted around the disconnect guard.
+func TestBrandWithAWhatsAppNumberCannotBeDeleted(t *testing.T) {
+	h := newHarness(t)
+	var brand struct {
+		ID string `json:"id"`
+	}
+	h.e.Do("POST", "/v1/brands", h.ws.Admin.As(h.ws), map[string]any{"name": "Second", "slug": "second-" + h.ws.Slug}).Want(t, 201).JSON(t, &brand)
+	h.e.Exec(`UPDATE whatsapp_connections SET brand_id = $2 WHERE id = $1`, h.conn.ID, brand.ID)
+	h.accept(t, messageBody(phoneID, "wamid.brand", customer, "keep"))
+	wantCode(t, h.e.Do("DELETE", "/v1/brands/"+brand.ID, h.ws.Admin.As(h.ws), nil).Want(t, 409), "brand_in_use")
+	if h.eventCount(t) != 1 {
+		t.Fatal("brand deletion reached the deliveries")
+	}
+}
+
+// A backlog hovering around its threshold alerts once, and is forgotten only when it halves.
+func TestBacklogAlertHasHysteresis(t *testing.T) {
+	h := newHarness(t)
+	h.e.Exec(`INSERT INTO whatsapp_inbound_events (id, workspace_id, connection_id, external_event_id, payload)
+		SELECT gen_random_uuid(), $1, $2, 'b' || g, '{}' FROM generate_series(1, 100) g`, h.ws.ID, h.conn.ID)
+	h.sweep(t, h.s)
+	trim := func(keep int) {
+		h.e.Exec(`DELETE FROM whatsapp_inbound_events WHERE connection_id = $1 AND external_event_id NOT IN (
+			SELECT external_event_id FROM whatsapp_inbound_events WHERE connection_id = $1 ORDER BY external_event_id LIMIT $2)`, h.conn.ID, keep)
+	}
+	trim(60)
+	h.sweep(t, h.s)
+	h.e.Exec(`INSERT INTO whatsapp_inbound_events (id, workspace_id, connection_id, external_event_id, payload)
+		SELECT gen_random_uuid(), $1, $2, 'c' || g, '{}' FROM generate_series(1, 45) g`, h.ws.ID, h.conn.ID)
+	h.sweep(t, h.s)
+	if notes, rows := h.alerts(t, "backlog"); notes != 2 || rows != 1 {
+		t.Fatalf("oscillation alerted again: notes=%d rows=%d", notes, rows)
+	}
+	trim(20)
+	h.sweep(t, h.s)
+	if _, rows := h.alerts(t, "backlog"); rows != 0 {
+		t.Fatal("alert kept after the backlog halved")
 	}
 }

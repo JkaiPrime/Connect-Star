@@ -356,7 +356,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
 		Description: "Removes the connection. Tickets its messages opened stay. A number with pending or failed " +
 			"deliveries is refused (409) until they are applied or dropped, unless discard_unresolved=true: an " +
-			"audited, MFA-protected choice that erases those deliveries, which Meta will not send again.",
+			"audited choice that needs a recent sign-in and the second factor that erases those deliveries, which Meta will not send again.",
 		DefaultStatus: http.StatusNoContent},
 		func(ctx context.Context, in *struct {
 			ID                string `path:"id"`
@@ -389,10 +389,16 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 					if !in.DiscardUnresolved {
 						return httpx.E(http.StatusConflict, "whatsapp_unresolved_deliveries", fmt.Sprintf(
 							"This number has %d pending and %d failed deliveries that were accepted but not applied. "+
-								"Apply or drop them first, or disconnect with discard_unresolved to erase them.", pending, failed))
+								"They are kept until they are applied or dropped.", pending, failed))
 					}
-					if err := auth.RequireMFA(ctx, tx, p); err != nil {
-						return httpx.Wrap(err)
+					// The owner-level gate: a recent sign-in, with the second factor when they have one.
+					ok, err := auth.PassesStepUp(ctx, tx, p)
+					if err != nil {
+						return err
+					}
+					if !ok {
+						return httpx.E(http.StatusForbidden, "reauth_required",
+							"Sign in again with your second factor, if enabled, to erase these deliveries.")
 					}
 					discarded = map[string]any{"discarded_pending": pending, "discarded_failed": failed}
 				}

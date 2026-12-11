@@ -23,6 +23,7 @@ import (
 
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/helpdesk/brands"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
 	"github.com/useopendesk/opendesk/internal/helpdesk/resources"
 	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
@@ -115,7 +116,7 @@ func newHarness(t *testing.T) *harness {
 	srv := httptest.NewServer(f.handler(t))
 	t.Cleanup(srv.Close)
 	var s *whatsapp.Service
-	e := hdtest.New(t, tickets.Register, resources.Register, func(d *deps.Deps, api huma.API, r chi.Router) {
+	e := hdtest.New(t, tickets.Register, resources.Register, brands.Register, func(d *deps.Deps, api huma.API, r chi.Router) {
 		s = whatsapp.New(d)
 		s.SetGraphURL(srv.URL)
 		whatsapp.Install(d, s)

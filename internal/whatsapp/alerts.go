@@ -88,10 +88,15 @@ func (s *Service) evaluateAlerts(ctx context.Context) (int, error) {
 		active := map[[2]string]bool{}
 		for _, a := range states {
 			for kind, n := range map[string]int64{alertStalePending: a.stale, alertFailed: a.failed, alertBacklog: a.pending} {
-				if kind == alertBacklog && n < alertBacklogAt || kind != alertBacklog && n == 0 {
+				if kind == alertBacklog && n < alertBacklogAt/2 || kind != alertBacklog && n == 0 {
 					continue
 				}
+				// A backlog that falls back under its threshold keeps its alert until it halves, so a
+				// count that hovers around the threshold does not alert again at every crossing.
 				active[[2]string{a.connID.String(), kind}] = true
+				if kind == alertBacklog && n < alertBacklogAt {
+					continue
+				}
 				// New alert, or the repeat of an unresolved one; false when it was told recently.
 				var fire bool
 				if err := tx.QueryRow(ctx, `WITH up AS (
