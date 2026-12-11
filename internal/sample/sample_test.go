@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -344,19 +345,7 @@ func TestSeedSmall(t *testing.T) {
 			t.Errorf("%d rows for %s", n, q)
 		}
 	}
-	// The queue is shared with every other test on this database, so only this workspace's
-	// jobs count; the platform mailer's jobs carry no workspace, so those count by recipient:
-	// a generated person is never deliverable (.invalid).
-	rows, err := e.d.DB.Pool.Query(ctx, `SELECT kind FROM river_job WHERE created_at >= $1 AND kind = ANY($2)
-		AND (args->>'workspace_id' = $3::text OR (kind = 'mail.system' AND args->>'to' LIKE '%.invalid'))`, jobsBefore, mailJobs, w.id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	queued, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(queued) != 0 {
+	if queued := sendJobsFor(t, e, w.id, jobsBefore); len(queued) != 0 {
 		t.Errorf("jobs that send, call a model or reach a provider were queued: %v", queued)
 	}
 
@@ -478,5 +467,70 @@ func TestSeedLarge(t *testing.T) {
 	t.Logf("large: %+v in %s", got, time.Since(started).Round(time.Millisecond))
 	if got.Tickets < 5000 || got.Chats != 300 || got.Contacts != 3000 || got.Members != 25 || got.MailThreads != 600 || got.Articles != 80 {
 		t.Fatalf("counts %+v", got)
+	}
+}
+
+// sendJobsFor lists the queued jobs of mailJobs kinds that belong to the workspace. The queue
+// is shared with every other test on the database, so each kind is matched by what it carries:
+// the workspace id, the workspace's collab accounts, or (platform mail) a recipient that is a
+// member of the workspace or a generated, undeliverable (.invalid) address.
+func sendJobsFor(t *testing.T, e *env, wid uuid.UUID, since time.Time) []string {
+	t.Helper()
+	rows, err := e.d.DB.Pool.Query(context.Background(), `SELECT kind FROM river_job WHERE created_at >= $1 AND kind = ANY($2) AND (
+			args->>'workspace_id' = $3::text
+			OR (kind = 'collab.sync_account' AND args->>'account_id' IN (SELECT id::text FROM collab_accounts WHERE workspace_id::text = $3::text))
+			OR (kind = 'mail.system' AND (args->>'to' LIKE '%.invalid' OR lower(args->>'to') IN
+				(SELECT lower(u.email::text) FROM users u JOIN members m ON m.user_id = u.id WHERE m.workspace_id::text = $3::text))))`,
+		since, mailJobs, wid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return kinds
+}
+
+// The filter must still see a job of every kind for the workspace, whatever its args look like.
+func TestSendJobFilterSeesEveryKind(t *testing.T) {
+	e := testEnv(t)
+	w := e.newWorkspace(t, "Filter Check")
+	since := time.Now().Add(-time.Second)
+	account := uuid.New()
+	if _, err := e.d.DB.Pool.Exec(context.Background(), `INSERT INTO collab_accounts (id, workspace_id, owner_id, provider, email)
+		VALUES ($1, $2, $3, 'imap', 'filter@x.invalid')`, account, w.id, w.owner); err != nil {
+		t.Fatal(err)
+	}
+	var ownerEmail string
+	if err := e.d.DB.Pool.QueryRow(context.Background(), `SELECT email::text FROM users WHERE id = $1`, w.owner).Scan(&ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range mailJobs {
+		args := map[string]any{"workspace_id": w.id.String()}
+		switch kind {
+		case "mail.system":
+			args = map[string]any{"to": ownerEmail} // a real member, not .invalid
+		case "collab.sync_account":
+			args = map[string]any{"account_id": account.String()}
+		}
+		raw, _ := json.Marshal(args)
+		if _, err := e.d.DB.Pool.Exec(context.Background(), `INSERT INTO river_job (kind, args, state, max_attempts, queue) VALUES ($1, $2, 'available', 1, 'default')`, kind, raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := sendJobsFor(t, e, w.id, since)
+	for _, kind := range mailJobs {
+		if !slices.Contains(got, kind) {
+			t.Errorf("the filter misses a %s job for the workspace", kind)
+		}
+	}
+	// A foreign workspace's job is not counted.
+	if _, err := e.d.DB.Pool.Exec(context.Background(), `INSERT INTO river_job (kind, args, state, max_attempts, queue)
+		VALUES ('ai.embed', jsonb_build_object('workspace_id', gen_random_uuid()::text), 'available', 1, 'default')`); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(sendJobsFor(t, e, w.id, since)); n != len(mailJobs) {
+		t.Errorf("%d jobs counted, want %d", n, len(mailJobs))
 	}
 }

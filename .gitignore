@@ -25,8 +25,3 @@ docs/superpowers/
 # Graphify knowledge-graph output (generated, regenerated locally; may hold large caches)
 graphify-out/
 **/graphify-out-*/
-
-# Laboratory and audit working files never belong in a commit
-lab-*/
-*.pem
-*.key
