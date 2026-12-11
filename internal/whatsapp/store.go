@@ -223,11 +223,21 @@ func (s *Service) recoverPending(ctx context.Context, minAge time.Duration) (int
 			return err
 		}
 		for _, a := range list {
+			// Checked again with the row locked: a sweep that committed its job after this one
+			// took its snapshot must not be queued over.
+			var live bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM river_job j WHERE j.kind = 'whatsapp.inbound' AND j.args->>'event_id' = $1::text
+				AND j.state IN ('available', 'pending', 'retryable', 'running', 'scheduled'))`, a.EventID).Scan(&live); err != nil {
+				return err
+			}
+			if live {
+				continue
+			}
+			n++
 			if _, err := s.d.Jobs.InsertTx(ctx, tx, a, &river.InsertOpts{MaxAttempts: jobs.WhatsAppInboundAttempts}); err != nil {
 				return err
 			}
 		}
-		n = len(list)
 		return nil
 	})
 	return n, err
