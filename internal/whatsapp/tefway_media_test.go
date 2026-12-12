@@ -636,3 +636,52 @@ func errorsAs(err error, target **river.JobSnoozeError) bool {
 }
 
 var _ = context.Background
+
+// recordingStorage notes every key written and deleted, so a test can prove nothing is left behind.
+type recordingStorage struct {
+	storage.Storage
+	puts, dels []string
+}
+
+func (r *recordingStorage) Put(ctx context.Context, key string, rd io.Reader, size int64, ct string) error {
+	r.puts = append(r.puts, key)
+	return r.Storage.Put(ctx, key, rd, size, ct)
+}
+
+func (r *recordingStorage) Delete(ctx context.Context, key string) error {
+	r.dels = append(r.dels, key)
+	return r.Storage.Delete(ctx, key)
+}
+
+// A failed database transaction while the file is linked leaves the message as it was, deletes the
+// stored object and keeps the file pending, so the retry stores it once.
+func TestMVP02LinkTransactionFailureDeletesTheObjectAndKeepsTheFilePending(t *testing.T) {
+	h := newTfHarness(t)
+	m := h.mediaInbound(t, tfPhone+"@s.whatsapp.net", "PGF1", "image", "cap", &tfMedia{state: "stored", kind: "image", mime: "image/png", data: pngBytes}, 30, "")
+	rec := &recordingStorage{Storage: h.e.D.Storage}
+	h.e.D.Storage = rec
+	// The trigger is scoped to this test's workspace: the packages share one database and run in parallel.
+	fn := "mvp02_abort_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:10]
+	h.e.Exec(`CREATE FUNCTION ` + fn + `() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'synthetic link failure'; END; $$ LANGUAGE plpgsql`)
+	h.e.Exec(`CREATE TRIGGER ` + fn + ` BEFORE INSERT ON attachments FOR EACH ROW WHEN (NEW.workspace_id = '` + h.ws.ID.String() + `') EXECUTE FUNCTION ` + fn + `()`)
+	t.Cleanup(func() {
+		h.e.Exec(`DROP TRIGGER IF EXISTS ` + fn + ` ON attachments`)
+		h.e.Exec(`DROP FUNCTION IF EXISTS ` + fn + `()`)
+	})
+	if err := h.s.PullMedia(h.e.Ctx, h.args(m)); err == nil {
+		t.Fatal("a failed link transaction was swallowed")
+	}
+	st, _ := h.mediaMeta(t, m)
+	var body string
+	h.e.Scalar(`SELECT body_text FROM messages WHERE id = $1`, &body, m.msg)
+	if st != "pending" || body != "cap" || h.attachments(t, m) != 0 || len(rec.puts) != 1 || len(rec.dels) != 1 || rec.puts[0] != rec.dels[0] {
+		t.Fatalf("state %s body %q attachments %d puts %v dels %v", st, body, h.attachments(t, m), rec.puts, rec.dels)
+	}
+	h.e.Exec(`DROP TRIGGER ` + fn + ` ON attachments`)
+	if err := h.s.PullMedia(h.e.Ctx, h.args(m)); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := h.mediaMeta(t, m); st != "stored" || h.attachments(t, m) != 1 {
+		t.Fatalf("after the fault is gone: %s", st)
+	}
+}

@@ -8,6 +8,9 @@ import type { Message } from "@/lib/api/types";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { WhatsAppInbound } from "./WhatsAppInbound";
 
+vi.mock("@/lib/session", async (orig) => ({ ...(await orig<object>()), useRole: () => mockRole.current }));
+const mockRole = vi.hoisted(() => ({ current: "agent" as string }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const message = (meta: Record<string, unknown>, patch: Partial<Message> = {}): Message =>
@@ -26,6 +29,8 @@ describe("an incoming WhatsApp message's group, reply and file state", () => {
     await i18n.changeLanguage("en");
   });
   async function mount(m: Message) {
+    if (root) await act(async () => root!.unmount());
+    document.body.innerHTML = "";
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const host = document.createElement("div");
     document.body.appendChild(host);
@@ -69,11 +74,14 @@ describe("an incoming WhatsApp message's group, reply and file state", () => {
     expect(document.body.textContent).toContain("File not received");
     expect(document.body.textContent).toContain("could not deliver the file yet");
     const button = [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Try again"));
-    // An agent's session is needed to see the button; without one nothing is offered.
-    if (button) {
-      await act(async () => button.click());
-      expect(retry).toHaveBeenCalledWith("m1");
-    }
+    expect(button).toBeDefined();
+    await act(async () => button!.click());
+    expect(retry).toHaveBeenCalledWith("m1");
+    // A viewer sees the state but is offered no retry.
+    mockRole.current = "viewer";
+    await mount(message({ media: { state: "failed", attachment: "a", kind: "image", reason: "unavailable" } }));
+    expect([...document.querySelectorAll("button")].some((b) => b.textContent?.includes("Try again"))).toBe(false);
+    mockRole.current = "agent";
   });
 
   it("offers no retry for a file the inbox itself refused", async () => {
