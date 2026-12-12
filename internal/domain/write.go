@@ -715,3 +715,24 @@ func ClearTicketDraft(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID) error 
 		Data: map[string]any{"ticket_id": tid, "draft": nil}})
 	return err
 }
+
+// ContactWithoutPhone creates a contact known only by the channel identity that wrote (a
+// WhatsApp @lid): no phone is invented for it. The caller links the identity to it and finds
+// it again through that link.
+func ContactWithoutPhone(ctx context.Context, tx pgx.Tx, wid uuid.UUID, name string) (uuid.UUID, error) {
+	if name = displayname.Clean(name, displayname.Person); name == "" {
+		name = "WhatsApp customer"
+	}
+	id := ids.New()
+	if _, err := tx.Exec(ctx, `INSERT INTO contacts (id, workspace_id, name) VALUES ($1, $2, $3)`, id, wid, name); err != nil {
+		return uuid.Nil, fmt.Errorf("create contact: %w", err)
+	}
+	c, err := LoadContact(ctx, tx, wid, id)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if _, err := events.Publish(ctx, tx, events.Event{WorkspaceID: wid, Type: "contact.created", Data: map[string]any{"contact": c}}); err != nil {
+		return uuid.Nil, err
+	}
+	return id, nil
+}

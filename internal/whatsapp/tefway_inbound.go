@@ -156,7 +156,6 @@ type tefwayOutcome struct {
 	payload    []byte // Meta-shaped, stored for the worker; nil: nothing to store
 	externalID string
 	skip       string // a deliberate, documented drop (group, own message, unsupported event)
-	failed     string // stored but not queued: needs an operator (unlinked identity)
 }
 
 // normalizeTefwayEvent rewrites a message or receipt event into the Meta payload shape and
@@ -193,15 +192,19 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 		if kind == identityOther {
 			return tefwayOutcome{skip: "unsupported chat kind"}, nil
 		}
-		// A LID chat whose stanza carries the phone JID WhatsApp itself supplied (SenderAlt, the
-		// provider library's own LID-to-phone map entry) is that phone's conversation: a link the
-		// provider verified, not one we guessed. Without it the identity stays unlinked.
+		// A LID chat keeps its LID as the sender: the phone WhatsApp itself supplied with the stanza
+		// (SenderAlt, the provider library's own LID-to-phone entry) rides along as evidence, and the
+		// worker links the identity from it. A number is never derived from the LID.
+		alt := ""
 		if kind == identityLID {
-			if alt, altKind := normalizeJID(e.Info.SenderAlt); altKind == identityPhone {
-				from, kind = alt, identityPhone
+			if p, altKind := normalizeJID(e.Info.SenderAlt); altKind == identityPhone {
+				alt = p
 			}
 		}
 		msg := map[string]any{"from": from, "id": e.Info.ID, "timestamp": strconv.FormatInt(e.Info.Timestamp.Unix(), 10)}
+		if alt != "" {
+			msg["from_alt"] = alt
+		}
 		switch m := e.Message; {
 		case m.Conversation != "":
 			msg["type"], msg["text"] = "text", map[string]any{"body": m.Conversation}
@@ -233,7 +236,7 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 			value["contacts"] = []any{map[string]any{"wa_id": from, "profile": map[string]any{"name": e.Info.PushName}}}
 		}
 		out, err := wrapMetaPayload(c, value)
-		return tefwayOutcome{payload: out, externalID: key(e.Info.Chat, e.Info.Sender, e.Info.ID), failed: lidReason(kind)}, err
+		return tefwayOutcome{payload: out, externalID: key(e.Info.Chat, e.Info.Sender, e.Info.ID)}, err
 	case "ReadReceipt":
 		var e tefwayReceiptEvent
 		if err := json.Unmarshal(env.Event, &e); err != nil || len(e.MessageIDs) == 0 {
@@ -262,13 +265,6 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 		return tefwayOutcome{payload: out, externalID: key(e.Chat, e.Sender, strings.Join(e.MessageIDs, ","), e.Type, strconv.FormatInt(e.Timestamp.Unix(), 10))}, err
 	}
 	return tefwayOutcome{skip: "event not applied"}, nil
-}
-
-func lidReason(k identityKind) string {
-	if k == identityLID {
-		return "The customer wrote from a WhatsApp identity that is not linked to a phone number."
-	}
-	return ""
 }
 
 func wrapMetaPayload(c connection, value map[string]any) ([]byte, error) {
@@ -374,8 +370,6 @@ func (s *Service) tefwayWebhook(w http.ResponseWriter, r *http.Request) {
 
 // storeTefwayEvent stores one normalized event and queues it, in one transaction. A replay of
 // an event already stored (same provider, connection, session, type and ids) stores nothing.
-// An event that needs an operator (an unlinked identity) is stored failed and not queued, so
-// it stays visible and recoverable.
 func (s *Service) storeTefwayEvent(ctx context.Context, c connection, out tefwayOutcome) error {
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		stored, ok, err := insertInboundEvent(ctx, tx, c.WorkspaceID, c.ID, out.externalID, out.payload)
@@ -384,9 +378,6 @@ func (s *Service) storeTefwayEvent(ctx context.Context, c connection, out tefway
 		}
 		if err := touchConnection(ctx, tx, c.ID); err != nil {
 			return err
-		}
-		if out.failed != "" {
-			return settleEvent(ctx, tx, c.WorkspaceID, stored, eventFailed, out.failed)
 		}
 		_, err = s.d.Jobs.InsertTx(ctx, tx, jobs.WhatsAppInboundArgs{WorkspaceID: c.WorkspaceID, ConnectionID: c.ID, EventID: stored},
 			&river.InsertOpts{MaxAttempts: jobs.WhatsAppInboundAttempts})

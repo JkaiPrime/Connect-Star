@@ -84,7 +84,9 @@ type WebhookProfile struct {
 // by Type; a type this build does not map keeps Type alone and the engine decides to ignore
 // it.
 type WebhookMessage struct {
-	From        string                 `json:"from"`
+	From string `json:"from"`
+	// FromAlt is the phone WhatsApp supplied for a LID sender (Tefway provider only).
+	FromAlt     string                 `json:"from_alt,omitempty"`
 	ID          string                 `json:"id"`
 	Timestamp   string                 `json:"timestamp"`
 	Type        string                 `json:"type"`
@@ -246,6 +248,7 @@ type WebhookErrorData struct {
 // ignored by the caller.
 type ParsedMessage struct {
 	From          string
+	FromAlt       string
 	ID            string
 	Timestamp     time.Time
 	Type          string
@@ -303,6 +306,7 @@ func (p *WebhookPayload) ExtractMessages() []ParsedMessage {
 			for _, message := range value.Messages {
 				parsed := ParsedMessage{
 					From:          message.From,
+					FromAlt:       message.FromAlt,
 					ID:            message.ID,
 					Timestamp:     parseWebhookTimestamp(message.Timestamp),
 					Type:          message.Type,

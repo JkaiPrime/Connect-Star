@@ -178,21 +178,22 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 	}
 	linked := false
 	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		pc, err := domain.ContactByPhone(ctx, tx, c.WorkspaceID, m.From, m.ContactName)
+		id, err := resolveIdentity(ctx, tx, c, m)
 		if err != nil {
 			return err
 		}
+		pc, waID := id.Contact, id.WaID
 		if pc.Blocked {
 			return nil
 		}
-		if err := thread.Touch(ctx, tx, c.WorkspaceID, c.PhoneNumberID, m.From, pc.ID, m.ContactName, at); err != nil {
+		if err := thread.Touch(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID, pc.ID, m.ContactName, at); err != nil {
 			return err
 		}
-		ticketID, err := thread.OpenTicket(ctx, tx, c.WorkspaceID, c.PhoneNumberID, m.From)
+		ticketID, err := thread.OpenTicket(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID)
 		newTicket := false
 		if errors.Is(err, pgx.ErrNoRows) {
 			newTicket = true
-			ticketID, err = createTicketFor(ctx, s, tx, c, pc.ID, m.From, subject, text)
+			ticketID, err = createTicketFor(ctx, s, tx, c, pc.ID, waID, subject, text)
 		}
 		if err != nil {
 			return err

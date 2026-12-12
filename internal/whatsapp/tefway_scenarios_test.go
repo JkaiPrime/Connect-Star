@@ -503,7 +503,7 @@ func TestTefwayReceiptsOutOfOrderDuplicateAndLate(t *testing.T) {
 	}
 }
 
-func TestTefwayUnsupportedAndUnlinkedInboundStayVisible(t *testing.T) {
+func TestTefwayUnsupportedInboundStaysVisible(t *testing.T) {
 	h := newTfHarness(t)
 	now := time.Now()
 	// Media is not transferred, but it is not dropped: the ticket shows a placeholder and caption.
@@ -528,25 +528,6 @@ func TestTefwayUnsupportedAndUnlinkedInboundStayVisible(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("unsupported kind stored %d times", n)
 	}
-	// A LID identity with no phone JID supplied by WhatsApp is never merged into a phone contact:
-	// the event is stored failed and visible, and opens no ticket (linking it is not built yet).
-	var before int
-	h.e.Scalar(`SELECT count(*) FROM tickets WHERE workspace_id = $1`, &before, h.ws.ID)
-	lid := msgEvent("123456789012345@lid", "LID1", "who am i", now)
-	if got := h.hook(t, envelope("Message", h.sess.id, lid)); got != 200 {
-		t.Fatal(got)
-	}
-	h.drain(t)
-	var status, reason string
-	h.e.Scalar(`SELECT status FROM whatsapp_inbound_events WHERE workspace_id = $1 AND payload::text LIKE '%LID1%'`, &status, h.ws.ID)
-	h.e.Scalar(`SELECT last_error FROM whatsapp_inbound_events WHERE workspace_id = $1 AND payload::text LIKE '%LID1%'`, &reason, h.ws.ID)
-	var after int
-	h.e.Scalar(`SELECT count(*) FROM tickets WHERE workspace_id = $1`, &after, h.ws.ID)
-	if status != "failed" || reason == "" || after != before {
-		t.Fatalf("LID event: status=%q reason=%q tickets %d->%d", status, reason, before, after)
-	}
-	// While it is unresolved the connection cannot be removed by an ordinary disconnect.
-	wantCode(t, h.e.Do("DELETE", "/v1/whatsapp/connections/"+h.conn.ID.String(), h.ws.Admin.As(h.ws), nil).Want(t, 409), "whatsapp_unresolved_deliveries")
 	// Groups, own messages and unread kinds are acknowledged and not stored.
 	var events0 int
 	h.e.Scalar(`SELECT count(*) FROM whatsapp_inbound_events WHERE workspace_id = $1`, &events0, h.ws.ID)
@@ -963,9 +944,9 @@ func TestTefwayProviderNativeFixtures(t *testing.T) {
 		texts = append(texts, s)
 	}
 	rows.Close()
-	// oi, link, [image caption "foto"], and nothing for the LID, the own-message echo or the receipts' messages.
-	want := map[string]bool{"oi": true, "link": true, "foto": true}
-	if len(texts) != 3 {
+	// oi, link, the LID customer's "lid" (a provisional customer), [image caption "foto"], and nothing for the own-message echo or the receipts' messages.
+	want := map[string]bool{"oi": true, "link": true, "lid": true, "foto": true}
+	if len(texts) != 4 {
 		t.Fatalf("inbound bodies %v", texts)
 	}
 	for _, s := range texts {
@@ -975,8 +956,8 @@ func TestTefwayProviderNativeFixtures(t *testing.T) {
 	}
 	var failed int
 	h.e.Scalar(`SELECT count(*) FROM whatsapp_inbound_events WHERE workspace_id = $1 AND status = 'failed'`, &failed, h.ws.ID)
-	if failed != 1 { // the @lid message
-		t.Fatalf("%d failed events, want the LID one", failed)
+	if failed != 0 { // a LID sender is a provisional customer, not a failed event
+		t.Fatalf("%d failed events", failed)
 	}
 	var state string
 	h.e.Scalar(`SELECT session_state FROM whatsapp_connections WHERE id = $1`, &state, h.conn.ID)

@@ -25,8 +25,8 @@ const (
 
 // reconcileReport counts what one run found.
 type reconcileReport struct {
-	Chats, Seen, Applied, Skipped, Unsupported, Unlinked int
-	Partial                                              bool
+	Chats, Seen, Applied, Skipped, Unsupported int
+	Partial                                    bool
 }
 
 type reconcileWorker struct {
@@ -70,7 +70,7 @@ func (w *reconcileWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsApp
 		status = "partial"
 	}
 	s.d.Log.Info("whatsapp history reconciled", "connection_id", c.ID, "status", status, "chats", rep.Chats, "applied", rep.Applied,
-		"skipped", rep.Skipped, "unsupported", rep.Unsupported, "unlinked", rep.Unlinked)
+		"skipped", rep.Skipped, "unsupported", rep.Unsupported)
 	return s.finishReconcile(context.WithoutCancel(ctx), c, status)
 }
 
@@ -193,9 +193,6 @@ func (s *Service) reconcileMessage(ctx context.Context, c connection, chat, chat
 	if err != nil || out.payload == nil {
 		rep.Skipped++
 		return nil
-	}
-	if out.failed != "" {
-		rep.Unlinked++
 	}
 	if err := s.storeTefwayEvent(ctx, c, out); err != nil {
 		return err
