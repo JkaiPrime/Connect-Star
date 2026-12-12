@@ -125,15 +125,19 @@ func (f *fakeTefway) handler() http.Handler {
 				s := &tfSession{id: fmt.Sprintf("sess%d%s", f.n, strings.ReplaceAll(uuid.NewString(), "-", "")[:12]), token: b.Token, secret: b.HmacKey, webhook: b.Webhook, history: map[string][]map[string]any{}}
 				f.sessions[s.token], f.byID[s.id] = s, s
 				tfOK(w, 201, map[string]any{"id": s.id})
+			case r.Method == "GET" && strings.HasSuffix(r.URL.Path, "/unresolved"):
+				id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/admin/users/"), "/unresolved")
+				s := f.byID[id]
+				if s == nil {
+					tfErr(w, 404, "user not found")
+					return
+				}
+				tfOK(w, 200, map[string]any{"unresolved_events": s.held, "unresolved_media": 0})
 			case r.Method == "DELETE" && strings.HasSuffix(r.URL.Path, "/full"):
 				id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/admin/users/"), "/full")
 				s := f.byID[id]
 				if s == nil {
 					tfErr(w, 404, "no user found")
-					return
-				}
-				if r.URL.Query().Get("check_only") == "true" {
-					tfOK(w, 200, map[string]any{"unresolved_events": s.held, "unresolved_media": 0})
 					return
 				}
 				if s.held > 0 && r.URL.Query().Get("discard_unresolved") != "true" { // SYNTHETIC_PROVIDER: it refuses to drop undelivered events

@@ -370,13 +370,18 @@ func (c *TefwayClient) DeleteSessionAt(ctx context.Context, sessionID string, di
 }
 
 // UnresolvedEvents asks how many undelivered events and unfinished media a session still holds,
-// changing nothing. A session the provider does not know holds none.
+// with a read-only GET (a probe must never be a request a provider could take as a deletion).
+// A session the provider does not know holds none. It needs a provider that has the route
+// (Tefway WhatsApp 0.1.0-lab.4 or later); an older one answers a bare 404, which is an error here.
 func (c *TefwayClient) UnresolvedEvents(ctx context.Context, sessionID string) (int, error) {
 	if !sessionIDPattern.MatchString(sessionID) {
 		return 0, &ProviderError{Kind: ProviderRejected, Msg: "invalid session id"}
 	}
-	env, err := c.do(ctx, http.MethodDelete, "/admin/users/"+sessionID+"/full", url.Values{"check_only": {"true"}}, authAdmin, c.admin, nil, tefwayCallTimeout)
-	if IsProviderKind(err, ProviderNotFound) {
+	env, err := c.do(ctx, http.MethodGet, "/admin/users/"+sessionID+"/unresolved", nil, authAdmin, c.admin, nil, tefwayCallTimeout)
+	// Only the provider's own "user not found" proves the session is gone. A bare 404 is a provider
+	// without the route (older than lab.4, whose deletion would not refuse): fail closed.
+	var pe *ProviderError
+	if errors.As(err, &pe) && pe.Kind == ProviderNotFound && strings.Contains(pe.Msg, "user not found") {
 		return 0, nil
 	}
 	if err != nil {

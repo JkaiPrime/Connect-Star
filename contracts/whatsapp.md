@@ -745,3 +745,12 @@ Creating, editing or approving templates in opendesk, quoted replies and message
 read receipts to customers,
 sending interactive messages, WhatsApp Flows or orders, more than one file per message,
 contact number-change sync, and inbound kinds beyond the ones above.
+
+## Deleting a Tefway session without losing customer messages
+
+Requires the Tefway WhatsApp provider 0.1.0-lab.4 or later. The provider holds events it has not delivered (and media it has not fetched) until the product applies them. It never destroys a session that still holds any unless asked explicitly:
+
+- Provider: `DELETE /admin/users/{id}/full` (and `DELETE /admin/users/{id}`) answer `409 unresolved_events` with the counts and change nothing; `?discard_unresolved=true` erases them. `GET /admin/users/{id}/unresolved` is the read-only probe: `{unresolved_events, unresolved_media}`; `404 "user not found"` means the session is gone. A probe is never a DELETE.
+- Product: `DELETE /v1/whatsapp/connections/{id}` probes the provider first. Held events answer `409 whatsapp_provider_unresolved_events` and nothing is removed. `discard_unresolved=true` needs the same step-up as the Meta discard (recent sign-in and second factor) and is audited (`whatsapp.disconnected` with `discarded_pending`, `discarded_failed`, `discarded_provider`). A probe that cannot answer (provider down, or a provider without the route: a bare 404 is an error, never "nothing held") is not a refusal: the removal queues the session in `whatsapp_session_cleanups`, whose `discard_unresolved` stays false, so the provider refuses until it has delivered everything and the sweep retries every five minutes.
+- Workspace deletion (owner MFA, recent sign-in, typed name) is the owner's authorized erasure: its sessions are queued with `discard_unresolved` (trigger reading the transaction-local setting `opendesk.discard_unresolved`).
+- Disconnect, stop and logout never purge.
