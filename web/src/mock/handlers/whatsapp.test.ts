@@ -83,4 +83,24 @@ describe("mock WhatsApp", () => {
     expect(await stateOf(t)).toMatchObject({ connection_id: again.body.id, window_open: true });
     expect((await call("POST", `/v1/tickets/${t.id}/messages`, { kind: "reply", body_html: "<p>Back</p>" })).status).toBe(201);
   });
+
+  it("runs a QR-paired session: stopped, then waiting for a scan with a QR, then paired; the QR is refused otherwise", async () => {
+    expect((await call("GET", "/v1/whatsapp/providers")).body).toEqual({ meta: true, tefway: true });
+    const made = await call("POST", "/v1/whatsapp/tefway/connections", { name: "Suporte QR" });
+    expect(made.status).toBe(201);
+    expect(made.body).toMatchObject({ provider: "tefway", session_state: "stopped", capabilities: { templates: false, media: false } });
+    expect(made.body.webhook_url).toBeUndefined();
+    const id = made.body.id as string;
+    expect((await call("GET", `/v1/whatsapp/connections/${id}/session/qr`)).body.code).toBe("whatsapp_qr_unavailable");
+    expect((await call("POST", `/v1/whatsapp/connections/${id}/session/start`)).body).toMatchObject({ state: "awaiting_qr", qr_available: true });
+    expect(((await call("GET", `/v1/whatsapp/connections/${id}/session/qr`)).body.qr as string).startsWith("data:image/png;base64,")).toBe(true);
+    for (let i = 0; i < 3; i++) await call("GET", `/v1/whatsapp/connections/${id}/session`);
+    expect((await call("GET", `/v1/whatsapp/connections/${id}/session`)).body.state).toBe("connected");
+    expect((await call("POST", `/v1/whatsapp/connections/${id}/session/logout`, { confirm: false })).status).toBe(422);
+    expect((await call("POST", `/v1/whatsapp/connections/${id}/session/logout`, { confirm: true })).body.state).toBe("stopped");
+    // A Meta connection has no session.
+    const [meta] = (await call("GET", "/v1/whatsapp/connections")).body.data as WhatsAppConnection[];
+    expect((await call("GET", `/v1/whatsapp/connections/${meta!.id}/session`)).body.code).toBe("unsupported");
+    expect((await call("DELETE", `/v1/whatsapp/connections/${id}`)).status).toBe(204);
+  });
 });

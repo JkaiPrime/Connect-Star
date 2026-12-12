@@ -32,6 +32,7 @@ export function whatsAppWindowEndsAt(state: WhatsAppTicketState): number | null 
 
 /** Whether a free-form reply may go out right now: the number is connected and the window open. */
 export function whatsAppWindowOpen(state: WhatsAppTicketState): boolean {
+  if (state.provider === "tefway") return !!state.connection_id; // a QR-paired session has no reply window
   const ends = whatsAppWindowEndsAt(state);
   return !!state.connection_id && ends !== null && Date.now() < ends;
 }
@@ -45,6 +46,15 @@ export function WhatsAppWindow({ state, onTemplates }: { state: WhatsAppTicketSt
   const now = useNow(connected && ends !== null && Date.now() < ends);
   const open = connected && ends !== null && now < ends;
   const left = ends === null ? 0 : Math.max(0, ends - now);
+  if (state.provider === "tefway") {
+    // No window and no templates on a QR-paired session: only a line saying so, or that it is offline.
+    return (
+      <div className="mb-2 flex items-center gap-2 rounded-md bg-sunken px-3 py-2 text-[12.5px]">
+        <MessageCircle className={cn("size-3.5 shrink-0", state.connection_id ? tone.green.text : tone.amber.text)} />
+        <span className="min-w-0 flex-1 text-fg-2">{t(state.connection_id ? "composer.whatsappQr" : "composer.whatsappDisconnected")}</span>
+      </div>
+    );
+  }
   return (
     <div className={cn("mb-2 flex items-center gap-2 rounded-md px-3 py-2 text-[12.5px]", open ? "bg-sunken" : tone.amber.soft)}>
       <MessageCircle className={cn("size-3.5 shrink-0", open ? tone.green.text : tone.amber.text)} />

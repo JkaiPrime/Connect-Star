@@ -7,7 +7,7 @@
 // itself loads only `common`, so a help center or CSAT visitor never downloads
 // the agent app's catalogs.
 //
-// The agent app ships English, Spanish, French, German, Czech and Chinese (AGENT_LOCALES),
+// The agent app ships English, Spanish, French, German, Czech, Chinese and Brazilian Portuguese (AGENT_LOCALES; Portuguese is partial: what it lacks reads in English),
 // following the browser's language. A key a translation does not have yet falls
 // back to English (fallbackLng), so a new English string never shows a raw key.
 // The customer-facing surfaces (help center, CSAT,
@@ -62,7 +62,7 @@ export function pickLocale(opts: { explicit?: string | null; browser?: readonly 
 }
 
 /** The languages the agent app is translated into. */
-export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN"] as const;
+export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN", "pt"] as const;
 export type AgentLocale = (typeof AGENT_LOCALES)[number];
 
 /** The agent app's language from the browser's; a language it is not translated into gets English. */

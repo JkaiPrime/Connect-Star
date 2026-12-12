@@ -1,10 +1,10 @@
 {
   "title": "WhatsApp",
-  "description": "Connect a WhatsApp Business number through Meta's Cloud API. Its messages open tickets here, and your replies go back to WhatsApp.",
+  "description": "Connect a WhatsApp number through Meta's Cloud API or, where your instance offers it, by scanning a QR code. Its messages open tickets here, and your replies go back to WhatsApp.",
   "add": "Connect a number",
   "connections": {
     "title": "Numbers",
-    "description": "Each number speaks through a phone number ID and a system user's access token from Meta.",
+    "description": "A number speaks through Meta's Cloud API or through a paired phone (QR code).",
     "emptyTitle": "No WhatsApp number connected",
     "emptyBody": "Connect a WhatsApp Business number to take its messages as tickets in this workspace.",
     "tipChat": "A customer's message opens a ticket",
@@ -30,7 +30,8 @@
     "disconnectBody": "{{name}} stops opening tickets here. Its tickets stay.",
     "disconnectLabel": "Disconnect {{name}}",
     "disconnected": "The number was disconnected.",
-    "disconnectError": "Couldn't disconnect this number"
+    "disconnectError": "Couldn't disconnect this number",
+    "providerTefway": "QR code"
   },
   "connect": {
     "title": "Connect a WhatsApp number",
@@ -53,7 +54,12 @@
     "cancel": "Cancel",
     "submit": "Connect",
     "connected": "{{name}} is connected.",
-    "error": "Couldn't connect this number"
+    "error": "Couldn't connect this number",
+    "provider": "Connection type",
+    "providerMeta": "Meta Cloud API",
+    "providerTefway": "QR code (Tefway WhatsApp)",
+    "descriptionTefway": "Pair a phone by scanning a QR code. Nothing is sent until you start the session and scan it.",
+    "tefwayNote": "The session starts stopped. After you add it, start it and scan the QR code from WhatsApp on the phone, under Linked devices."
   },
   "templates": {
     "title": "Templates",
@@ -73,5 +79,52 @@
       "pending": "Pending",
       "rejected": "Rejected"
     }
+  },
+  "session": {
+    "state": {
+      "starting": "Starting",
+      "awaiting_qr": "Waiting for scan",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting",
+      "disconnected": "Disconnected",
+      "revoked": "Logged out",
+      "failed": "Failed",
+      "stopped": "Stopped",
+      "unknown": "State unknown"
+    },
+    "unreachable": "The WhatsApp provider is not answering. This is the last known state.",
+    "start": "Start",
+    "reconnect": "Reconnect",
+    "stop": "Stop",
+    "showQr": "Show QR code",
+    "started": "The session is starting.",
+    "startError": "Couldn't start the session",
+    "stopped": "The session was stopped. Messages and history are kept.",
+    "stopError": "Couldn't stop the session",
+    "loggedOut": "The phone was logged out. Start the session to pair it again.",
+    "logoutError": "Couldn't log out",
+    "logoutLabel": "Log {{name}} out of WhatsApp",
+    "logoutTitle": "Log this session out?",
+    "logoutBody": "{{name}} is logged out of WhatsApp and needs a new QR code to connect again. Tickets and messages stay.",
+    "logout": "Log out",
+    "reconcileLabel": "Check {{name}} for missed messages",
+    "reconcileQueued": "Checking the provider's history for missed messages.",
+    "reconcileError": "Couldn't start the check",
+    "disconnectBody": "{{name}} stops opening tickets here. Its tickets stay, and the paired session is kept at the provider.",
+    "deleteLabel": "Disconnect {{name}} and delete its session",
+    "deleteTitle": "Delete the session at the provider?",
+    "deleteBody": "{{name}} is disconnected and its session, pairing and message history are deleted at the provider. This cannot be undone. Tickets here stay.",
+    "delete": "Delete session",
+    "deleted": "The connection and its session were deleted.",
+    "deleteError": "Couldn't delete the session"
+  },
+  "qr": {
+    "title": "Scan the QR code",
+    "description": "Open WhatsApp on the phone and link a device.",
+    "steps": "WhatsApp > Settings > Linked devices > Link a device. The code refreshes by itself.",
+    "alt": "WhatsApp pairing QR code",
+    "loading": "Getting the QR code…",
+    "unavailable": "No QR code is waiting. Start the session and try again.",
+    "close": "Close"
   }
 }

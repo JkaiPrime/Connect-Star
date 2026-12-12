@@ -183,6 +183,10 @@ export const qk = {
   get phoneLines() {
     return w(["phone", "lines"] as const);
   },
+  get whatsappProviders() {
+    return w(["whatsapp", "providers"] as const);
+  },
+  whatsappSession: (id: string) => w(["whatsapp", "session", id] as const),
   get whatsappConnections() {
     return w(["whatsapp", "connections"] as const);
   },
@@ -538,6 +542,9 @@ export const q = {
   phoneConnections: () => list(qk.phoneConnections, api.phone.connections),
   phoneLines: () => list(qk.phoneLines, api.phone.lines, { staleTime: 5 * 60_000 }),
   whatsappConnections: () => list(qk.whatsappConnections, api.whatsapp.connections),
+  whatsappProviders: () => queryOptions({ queryKey: qk.whatsappProviders, queryFn: api.whatsapp.providers, staleTime: 5 * 60_000 }),
+  /** A QR-paired session's state; polled by the caller while the session is coming up. */
+  whatsappSession: (id: string) => queryOptions({ queryKey: qk.whatsappSession(id), queryFn: () => api.whatsapp.session(id), staleTime: 0, gcTime: 0 }),
   whatsappTicket: (ticketId: string) =>
     queryOptions({ queryKey: qk.whatsappTicket(ticketId), queryFn: () => api.whatsapp.ticket(ticketId), staleTime: 30_000 }),
   whatsappTemplates: (connectionId?: string) =>

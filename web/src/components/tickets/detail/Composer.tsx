@@ -469,6 +469,10 @@ export const Composer = forwardRef<
   const whatsappReply = ticket.channel === "whatsapp" && mode === "reply";
   const upload = (files: FileList | File[]) => {
     const list = Array.from(files);
+    if (whatsappReply && whatsapp?.provider === "tefway") {
+      toast.error(t("composer.whatsappQrNoFiles")); // a QR-paired session sends text only
+      return;
+    }
     if (!whatsappReply) {
       uploadFiles(list, setUploads);
       return;

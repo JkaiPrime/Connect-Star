@@ -1329,11 +1329,42 @@ export type WhatsAppConnection = {
   status: "connected" | "error";
   last_error: string;
   last_event_at?: string | null;
+  /** "meta" (Cloud API, the default) or "tefway" (a QR-paired Tefway WhatsApp session). */
+  provider: WhatsAppProvider;
+  /** A QR-paired session's state, as the provider last reported it (contracts/whatsapp.md "Tefway WhatsApp"). */
+  session_state?: WhatsAppSessionState;
+  session_state_reason?: string;
+  session_state_at?: string | null;
+  /** The last history reconciliation's result and time. */
+  reconcile_status?: "" | "running" | "complete" | "partial" | "failed";
+  reconciled_at?: string | null;
+  /** What the connection's provider can do; absent for Meta. */
+  capabilities?: WhatsAppCapabilities;
   /** Where Meta delivers this number's messages: admins only. */
   webhook_url?: string;
   created_at: string;
   updated_at: string;
 };
+export type WhatsAppProvider = "meta" | "tefway";
+export type WhatsAppSessionState = "" | "starting" | "awaiting_qr" | "connected" | "reconnecting" | "disconnected" | "revoked" | "failed" | "stopped" | "unknown";
+export type WhatsAppCapabilities = {
+  media: boolean;
+  templates: boolean;
+  groups: boolean;
+  history_sync: boolean;
+  reactions: boolean;
+  edits: boolean;
+  echoes_correlation: boolean;
+  stable_event_ids: boolean;
+  signed_webhooks: boolean;
+  reply_window: boolean;
+};
+/** Which WhatsApp providers this instance offers. */
+export type WhatsAppProviders = { meta: boolean; tefway: boolean };
+/** A QR-paired session's state; provider_reachable false means state is the last one known. */
+export type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?: string | null; provider_reachable: boolean; qr_available: boolean };
+/** The pairing QR, a PNG data URL: shown once, never stored. */
+export type WhatsAppQR = { qr: string };
 /** A WhatsApp ticket's conversation as the server will send on it (contracts/whatsapp.md "Tickets"). */
 export type WhatsAppTicketState = {
   /** The connection that holds the ticket's number now; null while the number is not connected. */
@@ -1344,6 +1375,8 @@ export type WhatsAppTicketState = {
   window_open: boolean;
   /** When the 24 hour window closes or closed; null when the customer never wrote to this number. */
   window_closes_at: string | null;
+  /** The connection's provider; a QR-paired session has no reply window and no templates. */
+  provider?: WhatsAppProvider;
 };
 /** A template approved at Meta and synced into the workspace (contracts/whatsapp.md "Templates"). */
 export type WhatsAppTemplate = {

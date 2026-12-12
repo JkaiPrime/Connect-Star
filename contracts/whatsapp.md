@@ -578,6 +578,99 @@ its window rows go.
   app, which the subscribe route does by pointing the WABA's callback at the connection's
   URL with its verify token; an admin may also set those at Meta by hand.
 
+## Tefway WhatsApp (QR-paired numbers)
+
+A connection is either Meta's Cloud API (`provider: "meta"`, every existing connection) or a
+**Tefway WhatsApp** session (`provider: "tefway"`): a phone paired by QR code through a Tefway
+WhatsApp instance, the WuzAPI-based provider (`Tefway-WhatsApp`, whatsmeow). It shares the
+connection, delivery, ticket, contact and message models and the engine's workers; only the
+protocol differs. The provider owns WhatsApp connectivity, the session and its protocol
+identifiers; opendesk owns customers, tickets, messages, authorization and the audit trail.
+
+The provider is off unless the operator sets `TEFWAY_WHATSAPP_URL` (one approved origin: https,
+or a loopback, private or single-label host; no credentials, path or query) and
+`TEFWAY_WHATSAPP_ADMIN_TOKEN`. A workspace never supplies a URL. The client sends credentials
+in headers only, never follows a redirect, bounds every answer, times every call out and honors
+the request's context. The browser never talks to the provider.
+
+```ts
+type WhatsAppProvider = "meta" | "tefway";
+type WhatsAppSessionState = "starting" | "awaiting_qr" | "connected" | "reconnecting" | "disconnected"
+  | "revoked" | "failed" | "stopped" | "unknown";
+type WhatsAppCapabilities = { media: boolean; templates: boolean; groups: boolean; history_sync: boolean;
+  reactions: boolean; edits: boolean; echoes_correlation: boolean; stable_event_ids: boolean;
+  signed_webhooks: boolean; reply_window: boolean };
+// WhatsAppConnection gains: provider, session_state, session_state_reason, session_state_at,
+// reconcile_status ("" | "running" | "complete" | "partial" | "failed"), reconciled_at, capabilities.
+// A Tefway connection has no phone_number_id, waba_id, api_version or webhook_url.
+type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?: string;
+  provider_reachable: boolean; qr_available: boolean };
+```
+
+| Method | Path | Auth | Result |
+| --- | --- | --- | --- |
+| GET | `/v1/whatsapp/providers` | admin user | `{meta: true, tefway: boolean}` |
+| POST | `/v1/whatsapp/tefway/connections` | admin user | `{name?, brand_id?}` creates the provider session and its connection, stopped. `201` the connection; `503 whatsapp_provider_off` or `whatsapp_provider_unavailable`; `409` when the session is already connected elsewhere |
+| GET | `/v1/whatsapp/connections/{id}/session` | admin user | reads the provider's state and stores it; an unreachable provider answers the last known state with `provider_reachable: false`. `Cache-Control: no-store` |
+| POST | `.../session/start` | admin user | configures and starts the session; starting a started one is a no-op |
+| GET | `.../session/qr` | admin user | `{qr}` (a PNG data URL) only while the session awaits a scan; `409 whatsapp_qr_unavailable` otherwise; `no-store`, never stored or logged |
+| POST | `.../session/stop` | admin user | disconnects, keeps the pairing; idempotent |
+| POST | `.../session/logout` | admin user | needs `{confirm: true}`; ends the pairing; audited |
+| POST | `.../reconcile` | admin user | `202`: queues a history reconciliation |
+| DELETE | `/v1/whatsapp/connections/{id}?delete_session=true` | admin user | the existing disconnect; the provider's session is deleted only with `delete_session=true`. Unresolved deliveries refuse it (`409`) as for Meta |
+| POST | `/v1/whatsapp/tefway/hooks/{connection}` | provider (public, signed) | one event; `401` bad signature, `404` unknown connection, a Meta connection or another session's event, `413` too large, `400` not JSON, `200` after the event is stored |
+
+Every route is for an admin signed in as a person; another workspace's connection is a `404`.
+A Meta-only route (`test`, `subscribe`, templates) answers `501 unsupported` for a Tefway
+connection, and the Meta webhook routes answer `404` for one.
+
+**States.** The adapter maps only what the provider exposes: paired and connected is
+`connected`; connected and waiting for a scan is `awaiting_qr`; paired but not connected is
+`unknown` (the provider cannot tell a reconnecting session from a dropped one); a stopped
+client with no pairing is `stopped`. `revoked` comes only from the provider's logout event and
+holds until the provider's own status says otherwise. An unreachable provider is never a state.
+
+**Inbound.** The provider signs the exact body (hex HMAC-SHA256, `x-hmac-signature`) with a
+secret that belongs to one connection. The provider's `WEBHOOK_FORMAT` must be `json`. A message
+or receipt event is rewritten into the Meta payload shape and stored, with its River job, in one
+transaction before the `2xx`; a failed commit is a `5xx` and the provider retries. The dedup
+identity is `sha256(provider, connection, session, event type, chat, sender, id)`, and a
+receipt adds its kind and time, so a read does not collapse into its delivery. The workspace
+comes from the connection, never from the body. Applying an event is the Meta path: one ticket
+per open conversation, contacts keyed by the phone number, receipts only moving forward.
+
+**Identity.** A phone JID becomes a contact by its number (device suffix dropped). Numbers
+with and without the Brazilian ninth digit are different identifiers. A `@lid` chat is that
+phone's conversation only when the stanza carries the phone JID WhatsApp supplied; otherwise
+the event is stored `failed` with a reason, visible in the delivery list, and no contact is
+guessed. Group messages and the session's own messages are acknowledged and not stored. Media
+arrives as its caption or a placeholder (`[image]`, `[audio]`, ...); other kinds as
+`[unsupported]`. No file is fetched.
+
+**Outbound.** Text only, no window and no templates. Each message goes out with the id
+`OD` + the message's uuid in hex, which the provider keeps as the WhatsApp message id and
+echoes in every receipt. Outcomes: `accepted` (`sent`), `rejected` (a 4xx: `failed`),
+`retryable` (provably not sent: no connection, or no running session: River retries) and
+`unknown` (a timeout, a reset, a 5xx, an unreadable answer: `failed` with
+`provider_status: "unknown"`, never sent again on its own; a later receipt for its id resolves
+it, and otherwise an agent's explicit new reply is the resend). A file or a template answers
+`failed` or `501 unsupported` with a plain reason. There is no exactly-once delivery.
+
+**Reconciliation.** The provider keeps a bounded history per chat (500 messages here, 100 a
+page). A run lists the session's chats, reads each chat newest first through the provider's
+cursor, and stores the customer messages opendesk lacks through the inbound path with the same
+dedup identity, so nothing is applied twice. It is `partial` when a chat holds more than one
+run reads or a cursor was pruned, never silently complete. It recovers customer messages only:
+not receipts, not files, not anything older than the provider's retention. It runs when asked
+and when a session reconnects (once per quarter hour).
+
+**Security.** The session token and webhook secret are sealed with `d.Box` in
+`credentials_enc`; the provider's administrator credential is the instance's configuration and
+is never stored per workspace. The QR is read from the provider on each call and is never
+stored, logged or cached.
+
+Not available on a Tefway connection: files, templates, groups, reactions, edits.
+
 ## Not yet
 
 Creating, editing or approving templates in opendesk, quoted replies and message context,

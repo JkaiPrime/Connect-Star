@@ -693,6 +693,8 @@
     "whatsappWindowOpen": "WhatsApp window open. {{left}} left to reply.",
     "whatsappWindowClosed": "The 24 hour window is closed, so only a template can go out.",
     "whatsappDisconnected": "This WhatsApp number is not connected. An admin can connect it again in Settings > WhatsApp.",
+    "whatsappQr": "Connected by QR code. There is no reply window, and templates and files are not available.",
+    "whatsappQrNoFiles": "This WhatsApp connection sends text only. Files are not available.",
     "whatsappTemplate": "Send template",
     "whatsappOneFile": "WhatsApp takes one file per message. Remove the file to attach another."
   },

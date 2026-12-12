@@ -557,6 +557,20 @@ export const api = {
     /** Points the Meta app's webhook at this connection. */
     subscribe: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/subscribe`),
     disconnect: (id: string) => http.del(`/v1/whatsapp/connections/${id}`),
+    /** Which providers this instance offers (Meta always; Tefway WhatsApp when the operator configured it). */
+    providers: () => http.get<T.WhatsAppProviders>("/v1/whatsapp/providers"),
+    /** Adds a QR-paired connection; the session stays stopped until it is started. */
+    connectTefway: (b: { name?: string; brand_id?: string }) => http.create<T.WhatsAppConnection>("/v1/whatsapp/tefway/connections", b),
+    session: (id: string) => http.get<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session`),
+    startSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/start`),
+    stopSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/stop`),
+    /** Ends the pairing; the server refuses it without the explicit confirmation. */
+    logoutSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/logout`, { confirm: true }),
+    /** The pairing QR, read on demand and never cached. */
+    qr: (id: string) => http.get<T.WhatsAppQR>(`/v1/whatsapp/connections/${id}/session/qr`),
+    reconcile: (id: string) => http.post<void>(`/v1/whatsapp/connections/${id}/reconcile`),
+    /** Disconnects a QR-paired connection and deletes its session at the provider. */
+    deleteSession: (id: string) => http.del(`/v1/whatsapp/connections/${id}?delete_session=true`),
     /** Synced templates; every connection's when none is named. */
     templates: (connectionId?: string) =>
       http.get<{ data: T.WhatsAppTemplate[] }>("/v1/whatsapp/templates", { query: connectionId ? { connection_id: connectionId } : undefined }),

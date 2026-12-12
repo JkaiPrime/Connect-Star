@@ -1,0 +1,6 @@
+{
+  "composer": {
+    "whatsappQr": "Conectado por QR code. Não há janela de resposta, e modelos e arquivos não estão disponíveis.",
+    "whatsappQrNoFiles": "Esta conexão de WhatsApp envia só texto. Arquivos não estão disponíveis."
+  }
+}
