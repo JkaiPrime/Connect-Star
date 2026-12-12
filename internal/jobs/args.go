@@ -581,6 +581,15 @@ type WhatsAppSendArgs struct {
 
 func (WhatsAppSendArgs) Kind() string { return "whatsapp.send" }
 
+// WhatsAppReconcileArgs reads a Tefway WhatsApp session's message history and applies what its
+// webhooks never delivered. Owner: whatsapp.
+type WhatsAppReconcileArgs struct {
+	WorkspaceID  uuid.UUID `json:"workspace_id"`
+	ConnectionID uuid.UUID `json:"connection_id"`
+}
+
+func (WhatsAppReconcileArgs) Kind() string { return "whatsapp.reconcile" }
+
 // WhatsAppPruneArgs removes applied Meta deliveries older than the channel's retention.
 // Owner: whatsapp.
 type WhatsAppPruneArgs struct{}
