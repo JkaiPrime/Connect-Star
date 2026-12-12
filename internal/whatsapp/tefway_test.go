@@ -40,6 +40,7 @@ const (
 type tfSession struct {
 	id, token, secret, webhook string
 	connected, loggedIn        bool
+	held                       int // undelivered events the fake provider claims to hold
 	jid                        string
 	qr                         string
 	chats                      []string
@@ -129,6 +130,14 @@ func (f *fakeTefway) handler() http.Handler {
 				s := f.byID[id]
 				if s == nil {
 					tfErr(w, 404, "no user found")
+					return
+				}
+				if r.URL.Query().Get("check_only") == "true" {
+					tfOK(w, 200, map[string]any{"unresolved_events": s.held, "unresolved_media": 0})
+					return
+				}
+				if s.held > 0 && r.URL.Query().Get("discard_unresolved") != "true" { // SYNTHETIC_PROVIDER: it refuses to drop undelivered events
+					tfErr(w, 409, "session has unresolved events")
 					return
 				}
 				delete(f.sessions, s.token)

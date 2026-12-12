@@ -562,6 +562,11 @@ func (s *svc) deleteWorkspace(ctx context.Context, tx pgx.Tx, wid uuid.UUID) ([]
 			return nil, nil, err
 		}
 	}
+	// Deleting the workspace is the owner's authorized erasure: its WhatsApp provider sessions are
+	// destroyed with whatever they still hold (whatsapp_queue_session_cleanup).
+	if _, err := tx.Exec(ctx, `SELECT set_config('opendesk.discard_unresolved', 'on', true)`); err != nil {
+		return nil, nil, err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM workspaces WHERE id = $1`, wid); err != nil {
 		return nil, nil, err
 	}

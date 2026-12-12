@@ -183,7 +183,8 @@ func (s *Service) runSessionCleanups(ctx context.Context) {
 }
 
 // destroySession deletes one provider session and its queue row; it reports whether the
-// session is gone.
+// session is gone. The provider keeps a session that still holds undelivered events (a conflict,
+// so the row stays queued) unless the row carries an explicit, audited discard_unresolved.
 func (s *Service) destroySession(ctx context.Context, sessionID, instance string) bool {
 	inst := instance
 	if inst == "" {
@@ -194,7 +195,9 @@ func (s *Service) destroySession(ctx context.Context, sessionID, instance string
 	if cl == nil {
 		err = errors.New("provider instance not configured")
 	} else {
-		err = cl.DeleteSession(context.WithoutCancel(ctx), sessionID)
+		var discard bool
+		_ = s.d.DB.Pool.QueryRow(ctx, `SELECT discard_unresolved FROM whatsapp_session_cleanups WHERE session_id = $1`, sessionID).Scan(&discard)
+		err = cl.DeleteSessionAt(context.WithoutCancel(ctx), sessionID, discard)
 	}
 	if err != nil {
 		s.d.Log.Error("whatsapp: provider session not destroyed, kept queued", "instance", inst, "err", err)

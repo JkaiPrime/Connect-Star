@@ -354,7 +354,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 
 	huma.Register(api, huma.Operation{OperationID: "delete-whatsapp-connection", Method: http.MethodDelete,
 		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
-		Description: "Removes the connection. Tickets its messages opened stay. A QR-paired connection's provider session is destroyed with it, retried until the provider confirms. A number with pending or failed " +
+		Description: "Removes the connection. Tickets its messages opened stay. A QR-paired connection's provider session is destroyed with it, retried until the provider confirms; a provider that still holds undelivered events refuses (409) unless discard_unresolved=true. A number with pending or failed " +
 			"deliveries is refused (409) until they are applied or dropped, unless discard_unresolved=true: an " +
 			"audited choice that needs a recent sign-in and the second factor that erases those deliveries, which Meta will not send again.",
 		DefaultStatus: http.StatusNoContent},
@@ -369,6 +369,21 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
+			}
+			// The provider holds events it has not delivered yet: they are kept, like the pending ones
+			// above, until they are applied or the owner explicitly erases them. A provider that cannot
+			// answer does not block; it refuses the destruction itself while it holds any.
+			providerHeld := 0
+			if c.provider() == ProviderTefway {
+				if cl := s.tefwayClientFor(c.instance()); cl != nil {
+					if n, perr := cl.UnresolvedEvents(ctx, c.SessionID); perr == nil && n > 0 {
+						providerHeld = n
+						if !in.DiscardUnresolved {
+							return nil, httpx.E(http.StatusConflict, "whatsapp_provider_unresolved_events", fmt.Sprintf(
+								"The WhatsApp provider still holds %d messages or files it has not delivered. They are kept until they arrive or are dropped.", n))
+						}
+					}
+				}
 			}
 			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 				// The row lock waits for a delivery being stored (its foreign key shares the row) and
@@ -390,7 +405,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 					return err
 				}
 				var discarded map[string]any
-				if pending+failed > 0 {
+				if pending+failed+int64(providerHeld) > 0 {
 					if !in.DiscardUnresolved {
 						return httpx.E(http.StatusConflict, "whatsapp_unresolved_deliveries", fmt.Sprintf(
 							"This number has %d pending and %d failed deliveries that were accepted but not applied. "+
@@ -405,7 +420,13 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 						return httpx.E(http.StatusForbidden, "reauth_required",
 							"Sign in again with your second factor, if enabled, to erase these deliveries.")
 					}
-					discarded = map[string]any{"discarded_pending": pending, "discarded_failed": failed}
+					discarded = map[string]any{"discarded_pending": pending, "discarded_failed": failed, "discarded_provider": providerHeld}
+				}
+				if discarded != nil {
+					// The trigger queues the provider session's destruction with this choice.
+					if _, err := tx.Exec(ctx, `SELECT set_config('opendesk.discard_unresolved', 'on', true)`); err != nil {
+						return err
+					}
 				}
 				if err := deleteConnection(ctx, tx, p.WorkspaceID, cur.ID); err != nil {
 					return err

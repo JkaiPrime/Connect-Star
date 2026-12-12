@@ -349,14 +349,47 @@ func (c *TefwayClient) idempotent(_ *envelope, err error) error {
 
 // DeleteSession removes the session and its data from the provider.
 func (c *TefwayClient) DeleteSession(ctx context.Context, sessionID string) error {
+	return c.DeleteSessionAt(ctx, sessionID, false)
+}
+
+// DeleteSessionAt deletes a session. The provider refuses (ProviderConflict) while it holds events
+// it has not delivered, unless discard is true: the caller's explicit, audited choice to erase them.
+func (c *TefwayClient) DeleteSessionAt(ctx context.Context, sessionID string, discard bool) error {
 	if !sessionIDPattern.MatchString(sessionID) {
 		return &ProviderError{Kind: ProviderRejected, Msg: "invalid session id"}
 	}
-	_, err := c.do(ctx, http.MethodDelete, "/admin/users/"+sessionID+"/full", nil, authAdmin, c.admin, nil, tefwayCallTimeout)
+	var q url.Values
+	if discard {
+		q = url.Values{"discard_unresolved": {"true"}}
+	}
+	_, err := c.do(ctx, http.MethodDelete, "/admin/users/"+sessionID+"/full", q, authAdmin, c.admin, nil, tefwayCallTimeout)
 	if IsProviderKind(err, ProviderNotFound) {
 		return nil
 	}
 	return err
+}
+
+// UnresolvedEvents asks how many undelivered events and unfinished media a session still holds,
+// changing nothing. A session the provider does not know holds none.
+func (c *TefwayClient) UnresolvedEvents(ctx context.Context, sessionID string) (int, error) {
+	if !sessionIDPattern.MatchString(sessionID) {
+		return 0, &ProviderError{Kind: ProviderRejected, Msg: "invalid session id"}
+	}
+	env, err := c.do(ctx, http.MethodDelete, "/admin/users/"+sessionID+"/full", url.Values{"check_only": {"true"}}, authAdmin, c.admin, nil, tefwayCallTimeout)
+	if IsProviderKind(err, ProviderNotFound) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	var out struct {
+		Events int `json:"unresolved_events"`
+		Media  int `json:"unresolved_media"`
+	}
+	if err := decodeData(env, &out); err != nil {
+		return 0, &ProviderError{Kind: ProviderUnknown, Msg: "unreadable provider answer"}
+	}
+	return out.Events + out.Media, nil
 }
 
 // SendText sends one text with the client's message id, which the provider keeps as the
