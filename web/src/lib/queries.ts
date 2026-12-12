@@ -187,6 +187,8 @@ export const qk = {
     return w(["whatsapp", "providers"] as const);
   },
   whatsappSession: (id: string) => w(["whatsapp", "session", id] as const),
+  /** The pairing QR; its query is never cached (gcTime 0). */
+  whatsappQr: (id: string) => w(["whatsapp", "qr", id] as const),
   get whatsappConnections() {
     return w(["whatsapp", "connections"] as const);
   },

@@ -501,7 +501,7 @@ function QrDialog({ c, onClose }: { c: WhatsAppConnection; onClose: () => void }
   const { t } = useTranslation("settingsWhatsapp");
   const qc = useQueryClient();
   const { data, error, isLoading } = useQuery({
-    queryKey: ["whatsapp", "qr", c.id],
+    queryKey: qk.whatsappQr(c.id),
     queryFn: () => api.whatsapp.qr(c.id),
     staleTime: 0,
     gcTime: 0,
