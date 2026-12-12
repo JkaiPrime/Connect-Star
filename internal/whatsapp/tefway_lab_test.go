@@ -7,7 +7,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+
+	"github.com/useopendesk/opendesk/internal/deps"
+	"github.com/useopendesk/opendesk/internal/helpdesk/brands"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
+	"github.com/useopendesk/opendesk/internal/helpdesk/resources"
+	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
 
 	"github.com/useopendesk/opendesk/internal/whatsapp"
 )
@@ -106,4 +114,47 @@ func TestTefwayActualProviderOffline(t *testing.T) {
 	if err != nil || len(page.Messages) != 0 || page.HasMore {
 		t.Errorf("messages: %+v %v", page, err)
 	}
+}
+
+// ACTUAL_PROVIDER_OFFLINE, through the product: the settings API of a workspace driving the real
+// provider instance (isolated, no egress, no paired account): create, status, start, QR refusal,
+// stop, logout and delete, then the provider no longer knows the session.
+func TestTefwayProductAPIAgainstActualProviderOffline(t *testing.T) {
+	url, admin := os.Getenv("TEFWAY_LAB_URL"), os.Getenv("TEFWAY_LAB_ADMIN")
+	if url == "" || admin == "" {
+		t.Skip("no lab provider (TEFWAY_LAB_URL, TEFWAY_LAB_ADMIN)")
+	}
+	var s *whatsapp.Service
+	e := hdtest.New(t, tickets.Register, resources.Register, brands.Register, func(d *deps.Deps, api huma.API, r chi.Router) {
+		s = whatsapp.New(d)
+		whatsapp.Install(d, s)
+		s.Register(api, r)
+	})
+	cl, err := whatsapp.NewTestTefwayClient(url, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetTefwayClient(cl)
+	ws := e.NewWorkspace()
+	a := ws.Admin.As(ws)
+	var c whatsapp.ConnectionView
+	e.Do("POST", "/v1/whatsapp/tefway/connections", a, map[string]any{"name": "Lab QR"}).Want(t, 201).JSON(t, &c)
+	base := "/v1/whatsapp/connections/" + c.ID.String()
+	var sv whatsapp.SessionView
+	e.Do("GET", base+"/session", a, nil).Want(t, 200).JSON(t, &sv)
+	if sv.State != whatsapp.StateStopped || !sv.ProviderReachable {
+		t.Fatalf("fresh: %+v", sv)
+	}
+	e.Do("POST", base+"/session/start", a, nil).Want(t, 200)
+	time.Sleep(2 * time.Second)
+	e.Do("GET", base+"/session/qr", a, nil).Want(t, 409) // no egress: no QR is ever produced
+	e.Do("POST", base+"/session/stop", a, nil).Want(t, 200)
+	e.Do("POST", base+"/session/logout", a, map[string]any{"confirm": true}).Want(t, 200)
+	var raw []byte
+	e.Scalar(`SELECT credentials_enc FROM whatsapp_connections WHERE id = $1`, &raw, c.ID)
+	if len(raw) == 0 {
+		t.Fatal("no sealed credentials")
+	}
+	e.Do("DELETE", base+"?delete_session=true", a, nil).Want(t, 204)
+	e.Do("GET", base+"/session", a, nil).Want(t, 404)
 }
