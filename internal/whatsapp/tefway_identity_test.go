@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/useopendesk/opendesk/internal/jobs"
+	"github.com/useopendesk/opendesk/internal/whatsapp"
 )
 
 const (
@@ -160,8 +161,31 @@ func TestTefwayLIDIdentitiesAreScopedByWorkspaceAndSession(t *testing.T) {
 	if n := h.count(`SELECT count(*) FROM whatsapp_tickets WHERE workspace_id = $1 AND phone_number_id = $2 AND wa_id = $3`, h.ws.ID, "tw:"+s2.id, lidA); n != 1 {
 		t.Fatalf("the other session did not keep the LID as its own conversation (%d)", n)
 	}
-	// Another workspace has no link at all.
+	// Another workspace, with its own session, receives the same LID without the phone: it stays the
+	// LID's own customer there and never resolves to the phone workspace one learned.
 	ws2 := h.e.NewWorkspace()
+	var pv whatsapp.ProvidersView
+	h.e.Do("GET", "/v1/whatsapp/providers", ws2.Admin.As(ws2), nil).Want(t, 200).JSON(t, &pv)
+	var c3 whatsapp.ConnectionView
+	h.e.Do("POST", "/v1/whatsapp/tefway/connections", ws2.Admin.As(ws2), map[string]any{"name": "Other", "instance": pv.TefwayInstances[0]}).Want(t, 201).JSON(t, &c3)
+	s3 := h.f.byID[h.sessionID(t, c3.ID)]
+	body3 := envelope("Message", s3.id, lidMsg(lidA, "S3", "other workspace", "", "Bia"))
+	if got := h.post(t, c3.ID, tfHook, body3, tfSign(body3, s3.secret)); got != 200 {
+		t.Fatal(got)
+	}
+	for _, raw := range h.e.Jobs(jobs.WhatsAppInboundArgs{}.Kind(), ws2.ID) {
+		var a jobs.WhatsAppInboundArgs
+		_ = json.Unmarshal(raw, &a)
+		if err := h.s.ProcessInbound(h.e.Ctx, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := h.count(`SELECT count(*) FROM whatsapp_tickets WHERE workspace_id = $1 AND wa_id = $2`, ws2.ID, lidA); n != 1 {
+		t.Fatalf("the other workspace did not keep the LID as its own conversation (%d)", n)
+	}
+	if n := h.count(`SELECT count(*) FROM whatsapp_tickets WHERE workspace_id = $1 AND wa_id = $2`, ws2.ID, tfPhone); n != 0 {
+		t.Fatal("a LID resolved to another workspace's phone")
+	}
 	if n := h.count(`SELECT count(*) FROM whatsapp_identity_links WHERE workspace_id = $1`, ws2.ID); n != 0 {
 		t.Fatal("links leaked across workspaces")
 	}

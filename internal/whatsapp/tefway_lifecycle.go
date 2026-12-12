@@ -48,6 +48,12 @@ func (s *Service) tefwayClientFor(instance string) *TefwayClient {
 	return s.tefway[instance]
 }
 
+// tefwayConfigured reports whether the operator approved any provider instance.
+func (s *Service) tefwayConfigured() bool {
+	s.tefwayClientFor(defaultInstance)
+	return len(s.tefway) > 0
+}
+
 // instanceOf is the instance a connection runs on; a row that predates the column ran on the
 // one global endpoint.
 func (c connection) instance() string {
@@ -95,7 +101,7 @@ func (s *Service) instancesFor(ctx context.Context, wid uuid.UUID) ([]string, er
 }
 
 // chooseInstance validates the instance a workspace asks for; with none named, "default" if
-// it is free, else the only free one.
+// it is free, else the first free one this workspace may take.
 func (s *Service) chooseInstance(ctx context.Context, wid uuid.UUID, asked string) (string, error) {
 	free, err := s.instancesFor(ctx, wid)
 	if err != nil {
@@ -109,12 +115,12 @@ func (s *Service) chooseInstance(ctx context.Context, wid uuid.UUID, asked strin
 		return "", httpx.E(http.StatusUnprocessableEntity, "whatsapp_instance_unavailable", "That WhatsApp provider instance is not available to this workspace.")
 	case slices.Contains(free, defaultInstance):
 		return defaultInstance, nil
-	case len(free) == 1:
-		return free[0], nil
 	case len(free) == 0:
 		return "", httpx.E(http.StatusConflict, "whatsapp_instance_unavailable", "Every WhatsApp provider instance is in use. Ask your administrator to add one.")
 	}
-	return "", httpx.Validation("Choose a WhatsApp provider instance.")
+	// Free instances are interchangeable: the paired phone decides the number. The operator's
+	// workspaces list is the authorization, so the first one this workspace may take will do.
+	return free[0], nil
 }
 
 // withLease runs one lifecycle operation of a session alone. A second one, while the first

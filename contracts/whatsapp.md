@@ -616,8 +616,8 @@ type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?
 
 | Method | Path | Auth | Result |
 | --- | --- | --- | --- |
-| GET | `/v1/whatsapp/providers` | admin user | `{meta: true, tefway: boolean, tefway_instances: string[]}`: the instances this workspace may assign |
-| POST | `/v1/whatsapp/tefway/connections` | admin user | `{name?, brand_id?, instance?}` creates the provider session and its connection, stopped. `201` the connection; `503 whatsapp_provider_off` or `whatsapp_provider_unavailable`; `409` when the session is already connected elsewhere |
+| GET | `/v1/whatsapp/providers` | admin user | `{meta: true, tefway: boolean (provider configured), tefway_instances: string[]}`: the free instances this workspace may assign |
+| POST | `/v1/whatsapp/tefway/connections` | admin user | `{name?, brand_id?, instance?}` (no instance: `default`, else the first free one the workspace may take) creates the provider session and its connection, stopped. `201` the connection; `503 whatsapp_provider_off` or `whatsapp_provider_unavailable`; `409` when the session is already connected elsewhere |
 | GET | `/v1/whatsapp/connections/{id}/session` | admin user | reads the provider's state and stores it; an unreachable provider answers the last known state with `provider_reachable: false`. `Cache-Control: no-store` |
 | POST | `.../session/start` | admin user | configures and starts the session; starting a started one is a no-op |
 | GET | `.../session/qr` | admin user | `{qr}` (a PNG data URL) only while the session awaits a scan; `409 whatsapp_qr_unavailable` otherwise; `no-store`, never stored or logged |

@@ -110,7 +110,6 @@
     "reconcileLabel": "Check {{name}} for missed messages",
     "reconcileQueued": "Checking the provider's history for missed messages.",
     "reconcileError": "Couldn't start the check",
-    "disconnectBody": "{{name}} stops opening tickets here. Its tickets stay, and the paired session is kept at the provider.",
     "deleteLabel": "Disconnect {{name}} and delete its session",
     "deleteTitle": "Delete the session at the provider?",
     "deleteBody": "{{name}} is disconnected and its session, pairing and message history are deleted at the provider. This cannot be undone. Tickets here stay.",

@@ -434,14 +434,6 @@ function TefwayControls({ c }: { c: WhatsAppConnection }) {
     },
     onError: (e) => toast.error(e, t("session.reconcileError")),
   });
-  const disconnect = useMutation({
-    mutationFn: () => api.whatsapp.disconnect(c.id),
-    onSuccess: () => {
-      removeFromList(qc, qk.whatsappConnections, c.id);
-      toast.success(t("connections.disconnected"));
-    },
-    onError: (e) => toast.error(e, t("connections.disconnectError")),
-  });
   const deleteSession = useMutation({
     mutationFn: () => api.whatsapp.deleteSession(c.id),
     onSuccess: () => {
@@ -474,13 +466,6 @@ function TefwayControls({ c }: { c: WhatsAppConnection }) {
         icon={<LogOut />}
         aria-label={t("session.logoutLabel", { name: c.name })}
         onClick={() => confirm.show(t("session.logoutBody", { name: c.name }), () => logout.mutateAsync(), { title: t("session.logoutTitle"), confirmLabel: t("session.logout"), danger: true })}
-      />
-      <Button
-        variant="danger"
-        square
-        icon={<Trash2 />}
-        aria-label={t("connections.disconnectLabel", { name: c.name })}
-        onClick={() => confirm.show(t("session.disconnectBody", { name: c.name }), () => disconnect.mutateAsync(), { title: t("connections.disconnectTitle"), confirmLabel: t("connections.disconnect"), danger: true })}
       />
       <Button
         variant="danger"

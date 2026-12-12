@@ -33,7 +33,8 @@ import (
 type ProvidersView struct {
 	Meta   bool `json:"meta"`
 	Tefway bool `json:"tefway"`
-	// TefwayInstances are the provider instances this workspace may assign a new session to.
+	// Tefway says the provider is configured on this instance; TefwayInstances are the free
+	// instances this workspace may assign a new session to.
 	TefwayInstances []string `json:"tefway_instances"`
 }
 
@@ -145,7 +146,7 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 			if free == nil {
 				free = []string{}
 			}
-			return &struct{ Body ProvidersView }{ProvidersView{Meta: true, Tefway: len(free) > 0, TefwayInstances: free}}, nil
+			return &struct{ Body ProvidersView }{ProvidersView{Meta: true, Tefway: s.tefwayConfigured(), TefwayInstances: free}}, nil
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "create-whatsapp-tefway-connection", Method: http.MethodPost,
@@ -156,14 +157,14 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 			Body struct {
 				Name     string `json:"name,omitempty" maxLength:"80" doc:"The connection's name in settings"`
 				BrandID  string `json:"brand_id,omitempty" doc:"The brand its tickets belong to; the default brand when empty"`
-				Instance string `json:"instance,omitempty" maxLength:"32" doc:"The provider instance the operator approved for this number; the default or the only free one when empty"`
+				Instance string `json:"instance,omitempty" maxLength:"32" doc:"The provider instance the operator approved for this number; the default, else the first free one, when empty"`
 			}
 		}) (*struct{ Body ConnectionView }, error) {
 			p, err := requireAdminUser(ctx)
 			if err != nil {
 				return nil, err
 			}
-			if s.tefwayClientFor(defaultInstance); len(s.tefway) == 0 {
+			if !s.tefwayConfigured() {
 				return nil, httpx.E(http.StatusServiceUnavailable, "whatsapp_provider_off", "The Tefway WhatsApp provider is not configured on this instance.")
 			}
 			instance, err := s.chooseInstance(ctx, p.WorkspaceID, in.Body.Instance)

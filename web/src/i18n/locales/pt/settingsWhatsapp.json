@@ -91,7 +91,6 @@
     "reconcileLabel": "Procurar mensagens perdidas em {{name}}",
     "reconcileQueued": "Procurando mensagens perdidas no histórico do provedor.",
     "reconcileError": "Não foi possível iniciar a verificação",
-    "disconnectBody": "{{name}} deixa de abrir tickets aqui. Os tickets ficam, e a sessão pareada é mantida no provedor.",
     "deleteLabel": "Desconectar {{name}} e excluir a sessão",
     "deleteTitle": "Excluir a sessão no provedor?",
     "deleteBody": "{{name}} é desconectado e a sessão, o pareamento e o histórico de mensagens são excluídos no provedor. Isso não pode ser desfeito. Os tickets daqui ficam.",

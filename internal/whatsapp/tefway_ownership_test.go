@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/useopendesk/opendesk/internal/config"
+	"github.com/useopendesk/opendesk/internal/whatsapp"
 )
 
 func (h *tfHarness) lifecycle(t *testing.T, conn uuid.UUID, action string) int {
@@ -118,5 +119,21 @@ func TestTefwayProviderInstanceIsOperatorAssignedAndExclusive(t *testing.T) {
 		if id == "reserved" || id == taken {
 			t.Fatalf("offered %q", id)
 		}
+	}
+}
+
+func TestTefwayConnectWithNoInstanceNamedTakesAFreeOneWhenSeveralAreConfigured(t *testing.T) {
+	h := newTfHarness(t) // several free instances, no "default": the UI never names one
+	var c whatsapp.ConnectionView
+	h.e.Do("POST", "/v1/whatsapp/tefway/connections", h.ws.Admin.As(h.ws), map[string]any{"name": "No instance named"}).Want(t, 201).JSON(t, &c)
+	var inst string
+	h.e.Scalar(`SELECT provider_instance FROM whatsapp_connections WHERE id = $1`, &inst, c.ID)
+	if inst == "" || inst == "default" {
+		t.Fatalf("instance %q", inst)
+	}
+	var pv whatsapp.ProvidersView
+	h.e.Do("GET", "/v1/whatsapp/providers", h.ws.Admin.As(h.ws), nil).Want(t, 200).JSON(t, &pv)
+	if !pv.Tefway {
+		t.Fatal("the provider reads as off while connections hold every free instance")
 	}
 }
