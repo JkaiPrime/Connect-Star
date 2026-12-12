@@ -186,6 +186,11 @@ func (f *fakeTefway) handler() http.Handler {
 				tfErr(w, 500, "error sending message: write: broken pipe")
 			case "nosession":
 				tfErr(w, 500, "no session")
+			case "slow":
+				f.mu.Unlock()
+				time.Sleep(600 * time.Millisecond)
+				f.mu.Lock()
+				tfOK(w, 200, map[string]any{"Details": "Sent", "Id": b["Id"]})
 			case "reset":
 				hj, _ := w.(http.Hijacker)
 				c, _, _ := hj.Hijack()
@@ -385,3 +390,14 @@ func hdtestBearer(token string, ws hdtest.WS) hdtest.Auth {
 	return hdtest.Auth{Bearer: token, Workspace: ws.ID}
 }
 func hdtestAnon() hdtest.Auth { return hdtest.Auth{} }
+
+func (f *fakeTefway) setMode(m string) { f.mu.Lock(); f.sendMode = m; f.mu.Unlock() }
+func (f *fakeTefway) sendCount() int   { f.mu.Lock(); defer f.mu.Unlock(); return len(f.sends) }
+func (f *fakeTefway) firstSend() map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.sends) == 0 {
+		return nil
+	}
+	return f.sends[0]
+}

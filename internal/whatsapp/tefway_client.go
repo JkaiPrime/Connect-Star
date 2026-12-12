@@ -22,9 +22,12 @@ import (
 const (
 	tefwayMaxResponse   = 2 << 20
 	tefwayCallTimeout   = 15 * time.Second
-	tefwaySendTimeout   = 30 * time.Second
 	tefwayHistoryRetain = 500 // messages kept per chat by the provider for this session
 )
+
+// tefwaySendTimeout bounds one send; it is a variable so a test can prove a timeout ends in an
+// unconfirmed outcome.
+var tefwaySendTimeout = 30 * time.Second
 
 // tefwayEvents are the provider events a session subscribes to: messages and receipts to
 // apply, session events to track state. Nothing else (no QR event: a QR never leaves the

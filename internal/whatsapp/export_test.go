@@ -96,3 +96,10 @@ func (s *Service) SendOnce(ctx context.Context, a jobs.WhatsAppSendArgs) error {
 	job.JobRow = &rivertype.JobRow{Attempt: 1, MaxAttempts: jobs.WhatsAppSendAttempts}
 	return (&sendWorker{s: s}).Work(ctx, job)
 }
+
+// SetTefwaySendTimeout shortens the send timeout and returns a function that restores it.
+func SetTefwaySendTimeout(d time.Duration) func() {
+	old := tefwaySendTimeout
+	tefwaySendTimeout = d
+	return func() { tefwaySendTimeout = old }
+}

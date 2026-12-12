@@ -368,7 +368,7 @@ func TestTefwayWebhookAuthentication(t *testing.T) {
 	}
 	// Oversized bodies are refused.
 	huge := append([]byte(`{"type":"Message","pad":"`), bytes.Repeat([]byte("a"), 3<<20)...)
-	if got := h.post(t, h.conn.ID, tfHook, huge, tfSign(huge, h.sess.secret)); got != 413 && got != 401 {
+	if got := h.post(t, h.conn.ID, tfHook, huge, tfSign(huge, h.sess.secret)); got != 413 {
 		t.Fatalf("oversized body: %d", got)
 	}
 }
@@ -528,8 +528,8 @@ func TestTefwayUnsupportedAndUnlinkedInboundStayVisible(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("unsupported kind stored %d times", n)
 	}
-	// A LID identity is never merged into a phone contact: the event is stored failed, visible
-	// and recoverable, and opens no ticket.
+	// A LID identity with no phone JID supplied by WhatsApp is never merged into a phone contact:
+	// the event is stored failed and visible, and opens no ticket (linking it is not built yet).
 	var before int
 	h.e.Scalar(`SELECT count(*) FROM tickets WHERE workspace_id = $1`, &before, h.ws.ID)
 	lid := msgEvent("123456789012345@lid", "LID1", "who am i", now)
@@ -589,13 +589,26 @@ func TestTefwaySessionEventsDoNotLoseData(t *testing.T) {
 	if n != 2 {
 		t.Fatalf("%d messages after the session was revoked, want 2", n)
 	}
-	// Connected clears the revocation and queues one reconciliation, not one per event.
+	// A delayed or replayed Connected does not undo the revocation and queues nothing.
 	for i := 0; i < 3; i++ {
 		h.hook(t, envelope("Connected", h.sess.id, map[string]any{}))
 	}
 	h.e.Scalar(`SELECT session_state FROM whatsapp_connections WHERE id = $1`, &state, h.conn.ID)
-	if state != whatsapp.StateConnected {
-		t.Fatalf("state %s", state)
+	if state != whatsapp.StateRevoked || len(h.e.Jobs(jobs.WhatsAppReconcileArgs{}.Kind(), h.ws.ID)) != 0 {
+		t.Fatalf("state %s after a replayed Connected", state)
+	}
+	// The provider's own status is what clears it: the admin starts the session and it reports connected.
+	base := "/v1/whatsapp/connections/" + h.conn.ID.String()
+	h.sess.connected, h.sess.loggedIn, h.sess.jid = true, true, tfPhone+"@s.whatsapp.net"
+	var sv whatsapp.SessionView
+	h.e.Do("GET", base+"/session", h.ws.Admin.As(h.ws), nil).Want(t, 200).JSON(t, &sv)
+	if sv.State != whatsapp.StateConnected {
+		t.Fatalf("after the provider reported connected: %+v", sv)
+	}
+	// Now a Connected event is a real reconnection: one reconciliation, not one per event.
+	h.hook(t, envelope("Disconnected", h.sess.id, map[string]any{}))
+	for i := 0; i < 3; i++ {
+		h.hook(t, envelope("Connected", h.sess.id, map[string]any{}))
 	}
 	if jobsN := len(h.e.Jobs(jobs.WhatsAppReconcileArgs{}.Kind(), h.ws.ID)); jobsN != 1 {
 		t.Fatalf("%d reconciliation jobs queued", jobsN)
@@ -614,8 +627,8 @@ func TestTefwayOutboundAccepted(t *testing.T) {
 	if st != "sent" || ps != "sent" || pid != whatsapp.TefwayClientID(mid) {
 		t.Fatalf("%s %s %s", st, ps, pid)
 	}
-	if len(h.f.sends) != 1 || h.f.sends[0]["Id"] != pid || h.f.sends[0]["Phone"] != tfPhone || h.f.sends[0]["Body"] != "Hi Ana" {
-		t.Fatalf("provider request %+v", h.f.sends)
+	if h.f.sendCount() != 1 || h.f.firstSend()["Id"] != pid || h.f.firstSend()["Phone"] != tfPhone || h.f.firstSend()["Body"] != "Hi Ana" {
+		t.Fatalf("provider request %+v", h.f.firstSend())
 	}
 	// Free-form: no 24-hour window on a QR connection, even with an old customer message.
 	h.e.Exec(`UPDATE whatsapp_contacts SET last_inbound_at = now() - interval '5 days' WHERE workspace_id = $1`, h.ws.ID)
@@ -641,7 +654,7 @@ func TestTefwayOutboundOutcomes(t *testing.T) {
 			h := newTfHarness(t)
 			h.inbound(t, "AC1", "hello")
 			tid := h.ticket(t)
-			h.f.sendMode = c.mode
+			h.f.setMode(c.mode)
 			mid := h.reply(t, tid, "answer")
 			// One run of the worker: as River would, a retryable error leaves the message pending.
 			for _, raw := range h.e.Jobs(jobs.WhatsAppSendArgs{}.Kind(), h.ws.ID) {
@@ -659,8 +672,8 @@ func TestTefwayOutboundOutcomes(t *testing.T) {
 			// Whatever happened, nothing sends it again on its own: a second pass finds no job
 			// and a repeated drain adds no request.
 			h.drain(t)
-			if len(h.f.sends) != c.sends {
-				t.Fatalf("%s: %d provider requests", c.mode, len(h.f.sends))
+			if h.f.sendCount() != c.sends {
+				t.Fatalf("%s: %d provider requests", c.mode, h.f.sendCount())
 			}
 		})
 	}
@@ -670,16 +683,16 @@ func TestTefwayUnknownOutcomeResolvesByLateReceiptAndNeedsAnAgentToResend(t *tes
 	h := newTfHarness(t)
 	h.inbound(t, "AC1", "hello")
 	tid := h.ticket(t)
-	h.f.sendMode = "reset"
+	h.f.setMode("reset")
 	mid := h.reply(t, tid, "was it sent?")
 	h.drain(t)
 	if st, ps, pid := h.deliveryOf(t, mid); st != "failed" || ps != "unknown" || pid != "" {
 		t.Fatalf("%s %s %q", st, ps, pid)
 	}
-	h.f.sendMode = "ok"
+	h.f.setMode("ok")
 	h.drain(t)
-	if len(h.f.sends) != 1 {
-		t.Fatalf("the unknown message was sent again on its own (%d requests)", len(h.f.sends))
+	if h.f.sendCount() != 1 {
+		t.Fatalf("the unknown message was sent again on its own (%d requests)", h.f.sendCount())
 	}
 	// The provider echoes our id in the receipt: the late delivery resolves the message.
 	chat := tfPhone + "@s.whatsapp.net"
@@ -695,17 +708,20 @@ func TestTefwayUnknownOutcomeResolvesByLateReceiptAndNeedsAnAgentToResend(t *tes
 	other := newTfHarness(t)
 	other.inbound(t, "ZZ1", "x")
 	otherMsg := other.reply(t, other.ticket(t), "theirs")
-	other.f.sendMode = "reset"
-	_ = otherMsg
+	other.drain(t)
+	_, _, otherBefore := other.deliveryOf(t, otherMsg)
 	if got := h.hook(t, envelope("ReadReceipt", h.sess.id, rcptEvent(chat, "read", time.Now(), whatsapp.TefwayClientID(otherMsg)))); got != 200 {
 		t.Fatal(got)
 	}
 	h.drain(t)
+	if st, ps, pid := other.deliveryOf(t, otherMsg); pid != otherBefore || ps != "sent" || st != "sent" {
+		t.Fatalf("another workspace's message changed: %s %s %s", st, ps, pid)
+	}
 	// An agent's explicit reply is a new message with a new provider id.
 	mid2 := h.reply(t, tid, "sending again, confirmed")
 	h.drain(t)
-	if _, _, pid2 := h.deliveryOf(t, mid2); pid2 == whatsapp.TefwayClientID(mid) || pid2 == "" || len(h.f.sends) != 2 {
-		t.Fatalf("manual resend: %q, %d requests", pid2, len(h.f.sends))
+	if _, _, pid2 := h.deliveryOf(t, mid2); pid2 == whatsapp.TefwayClientID(mid) || pid2 == "" || h.f.sendCount() != 2 {
+		t.Fatalf("manual resend: %q, %d requests", pid2, h.f.sendCount())
 	}
 }
 
@@ -722,7 +738,7 @@ func TestTefwayUnsupportedOperationsAreTyped(t *testing.T) {
 	wantCode(t, r, "unsupported")
 	// Template sync skips QR connections instead of calling Meta with a session token.
 	h.e.Do("POST", "/v1/whatsapp/templates/sync", h.ws.Admin.As(h.ws), map[string]any{"connection_id": h.conn.ID.String()}).Want(t, 501)
-	if len(h.f.sends) != 0 {
+	if h.f.sendCount() != 0 {
 		t.Fatal("a template reached the provider")
 	}
 	// A file: the reply is accepted into the timeline, then fails with a clear reason; nothing
@@ -743,8 +759,8 @@ func TestTefwayUnsupportedOperationsAreTyped(t *testing.T) {
 	st, ps, _ := h.deliveryOf(t, m.ID)
 	var reason string
 	h.e.Scalar(`SELECT delivery_error FROM messages WHERE id = $1`, &reason, m.ID)
-	if st != "failed" || ps != "failed" || !strings.Contains(reason, "Files cannot be sent") || len(h.f.sends) != 0 {
-		t.Fatalf("file reply: %s/%s %q, %d requests", st, ps, reason, len(h.f.sends))
+	if st != "failed" || ps != "failed" || !strings.Contains(reason, "Files cannot be sent") || h.f.sendCount() != 0 {
+		t.Fatalf("file reply: %s/%s %q, %d requests", st, ps, reason, h.f.sendCount())
 	}
 	if !whatsapp.IsUnsupported(&whatsapp.UnsupportedError{Op: "media", Provider: "tefway"}) || whatsapp.IsUnsupported(errors.New("x")) {
 		t.Fatal("IsUnsupported")
@@ -964,8 +980,9 @@ func TestTefwayProviderNativeFixtures(t *testing.T) {
 	}
 	var state string
 	h.e.Scalar(`SELECT session_state FROM whatsapp_connections WHERE id = $1`, &state, h.conn.ID)
-	if state != whatsapp.StateDisconnected && state != whatsapp.StateRevoked && state != whatsapp.StateConnected {
-		t.Fatalf("session state %s", state)
+	// The fixtures end LoggedOut, Connected, Disconnected: a revocation survives both later events.
+	if state != whatsapp.StateRevoked {
+		t.Fatalf("session state %s, want revoked", state)
 	}
 }
 
@@ -987,4 +1004,40 @@ func bodyFor(path string) any {
 		return map[string]any{}
 	}
 	return nil
+}
+
+func TestTefwayLIDChatWithProviderSuppliedPhoneIsThatPhonesConversation(t *testing.T) {
+	h := newTfHarness(t)
+	e := msgEvent("123456789012345@lid", "LIDOK", "from a LID chat", time.Now())
+	e["Info"].(map[string]any)["SenderAlt"] = tfPhone + "@s.whatsapp.net"
+	if got := h.hook(t, envelope("Message", h.sess.id, e)); got != 200 {
+		t.Fatal(got)
+	}
+	h.drain(t)
+	var n int
+	h.e.Scalar(`SELECT count(*) FROM messages WHERE ticket_id = $1 AND body_text = 'from a LID chat'`, &n, h.ticket(t))
+	var failed int
+	h.e.Scalar(`SELECT count(*) FROM whatsapp_inbound_events WHERE workspace_id = $1 AND status = 'failed'`, &failed, h.ws.ID)
+	if n != 1 || failed != 0 {
+		t.Fatalf("messages %d, failed events %d", n, failed)
+	}
+}
+
+func TestTefwayOutboundTimeoutIsUnconfirmedAndNeverResent(t *testing.T) {
+	defer whatsapp.SetTefwaySendTimeout(150 * time.Millisecond)()
+	h := newTfHarness(t)
+	h.inbound(t, "AC1", "hello")
+	tid := h.ticket(t)
+	h.f.setMode("slow")
+	mid := h.reply(t, tid, "slow answer")
+	h.drain(t)
+	st, ps, pid := h.deliveryOf(t, mid)
+	if st != "failed" || ps != "unknown" || pid != "" {
+		t.Fatalf("after a timeout: %s %s %q", st, ps, pid)
+	}
+	h.f.setMode("ok")
+	h.drain(t)
+	if h.f.sendCount() != 1 {
+		t.Fatalf("a timed-out send was repeated (%d requests)", h.f.sendCount())
+	}
 }

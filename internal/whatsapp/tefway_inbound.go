@@ -80,6 +80,7 @@ type tefwayMessageEvent struct {
 	Info struct {
 		Chat      string    `json:"Chat"`
 		Sender    string    `json:"Sender"`
+		SenderAlt string    `json:"SenderAlt"`
 		IsFromMe  bool      `json:"IsFromMe"`
 		IsGroup   bool      `json:"IsGroup"`
 		ID        string    `json:"ID"`
@@ -192,6 +193,14 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 		if kind == identityOther {
 			return tefwayOutcome{skip: "unsupported chat kind"}, nil
 		}
+		// A LID chat whose stanza carries the phone JID WhatsApp itself supplied (SenderAlt, the
+		// provider library's own LID-to-phone map entry) is that phone's conversation: a link the
+		// provider verified, not one we guessed. Without it the identity stays unlinked.
+		if kind == identityLID {
+			if alt, altKind := normalizeJID(e.Info.SenderAlt); altKind == identityPhone {
+				from, kind = alt, identityPhone
+			}
+		}
 		msg := map[string]any{"from": from, "id": e.Info.ID, "timestamp": strconv.FormatInt(e.Info.Timestamp.Unix(), 10)}
 		switch m := e.Message; {
 		case m.Conversation != "":
@@ -273,7 +282,9 @@ func wrapMetaPayload(c connection, value map[string]any) ([]byte, error) {
 // in one transaction, and only then acknowledged. A failed commit is a 5xx: the provider
 // retries.
 func (s *Service) tefwayWebhook(w http.ResponseWriter, r *http.Request) {
-	bad := "whatsapp-hook-bad:" + httpx.ClientIP(s.d.Cfg.TrustProxy, s.d.Cfg.ProxyHops)(r)
+	// Every session posts from the provider's one address: the refusal budget is per connection
+	// too, so one session with a stale secret cannot lock out the others.
+	bad := "whatsapp-hook-bad:" + httpx.ClientIP(s.d.Cfg.TrustProxy, s.d.Cfg.ProxyHops)(r) + ":" + chi.URLParam(r, "connection")
 	if s.d.Limiter.Over(bad, badHooksPerMinute, time.Minute) {
 		w.WriteHeader(http.StatusTooManyRequests)
 		return
@@ -403,10 +414,19 @@ func (s *Service) openTefwayCredentials(c connection) (TefwayCredentials, error)
 // queues a history reconciliation, once per quarter hour, for what its webhooks missed.
 func (s *Service) applySessionEvent(ctx context.Context, c connection, state, reason string) error {
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		if err := s.setSessionState(ctx, tx, c.WorkspaceID, c.ID, state, reason); err != nil {
+		if err := s.setSessionState(ctx, tx, c.WorkspaceID, c.ID, state, reason, true); err != nil {
 			return err
 		}
 		if state != StateConnected {
+			return nil
+		}
+		// A signed event carries no time, so a delayed or replayed Connected must not undo a
+		// revocation: only the provider's own current status (a settings read or a start) does.
+		var now string
+		if err := tx.QueryRow(ctx, `SELECT session_state FROM whatsapp_connections WHERE workspace_id = $1 AND id = $2`, c.WorkspaceID, c.ID).Scan(&now); err != nil {
+			return err
+		}
+		if now != StateConnected {
 			return nil
 		}
 		_, err := s.d.Jobs.InsertTx(ctx, tx, jobs.WhatsAppReconcileArgs{WorkspaceID: c.WorkspaceID, ConnectionID: c.ID},
@@ -417,13 +437,15 @@ func (s *Service) applySessionEvent(ctx context.Context, c connection, state, re
 
 // setSessionState records the state the provider reported. A revoked session stays revoked
 // until the session reports connected or waiting for a QR again.
-func (s *Service) setSessionState(ctx context.Context, q db.Querier, wid, id uuid.UUID, state, reason string) error {
+func (s *Service) setSessionState(ctx context.Context, q db.Querier, wid, id uuid.UUID, state, reason string, fromEvent ...bool) error {
+	fromEvent = append(fromEvent, false)
 	_, err := q.Exec(ctx, `UPDATE whatsapp_connections SET session_state = $3, session_state_reason = $4, session_state_at = now(),
 			status = CASE WHEN $3 IN ('connected', 'awaiting_qr', 'starting') THEN 'connected' WHEN $3 IN ('revoked', 'failed') THEN 'error' ELSE status END,
 			last_error = CASE WHEN $3 IN ('connected', 'awaiting_qr', 'starting') THEN '' WHEN $3 = 'revoked' THEN 'The WhatsApp session was logged out. Scan a new QR code to reconnect.'
 				WHEN $3 = 'failed' THEN 'The WhatsApp session failed to connect.' ELSE last_error END,
 			updated_at = now()
 		WHERE workspace_id = $1 AND id = $2 AND provider = 'tefway'
-			AND NOT (session_state = 'revoked' AND $3 IN ('disconnected', 'unknown', 'stopped'))`, wid, id, state, truncate(reason, 100))
+			AND NOT (session_state = 'revoked' AND $3 IN ('disconnected', 'unknown', 'stopped'))
+			AND NOT (session_state = 'revoked' AND $5 AND $3 <> 'revoked')`, wid, id, state, truncate(reason, 100), fromEvent[0])
 	return err
 }

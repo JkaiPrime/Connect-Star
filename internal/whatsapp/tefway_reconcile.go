@@ -172,6 +172,15 @@ func (s *Service) reconcileMessage(ctx context.Context, c connection, chat, chat
 	case "audio":
 		ev["Message"] = map[string]any{"audioMessage": map[string]any{}}
 		rep.Unsupported++
+	case "sticker":
+		ev["Message"] = map[string]any{"stickerMessage": map[string]any{}}
+		rep.Unsupported++
+	case "location":
+		ev["Message"] = map[string]any{"locationMessage": map[string]any{"name": m.TextContent}}
+		rep.Unsupported++
+	case "reaction", "delete", "edit", "protocol":
+		rep.Skipped++ // not a customer message
+		return nil
 	default:
 		ev["Message"] = map[string]any{}
 		rep.Unsupported++
