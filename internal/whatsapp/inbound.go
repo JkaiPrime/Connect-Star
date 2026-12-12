@@ -178,7 +178,7 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 	}
 	linked := false
 	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		id, err := resolveIdentity(ctx, tx, c, m)
+		id, err := resolveIdentity(ctx, s.d.Log, tx, c, m)
 		if err != nil {
 			return err
 		}

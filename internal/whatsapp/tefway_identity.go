@@ -3,12 +3,15 @@ package whatsapp
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/httpx"
 )
 
 // A Tefway customer is a phone number or a WhatsApp @lid identity. A LID writes as a contact
@@ -31,7 +34,7 @@ func isLID(from string) bool { return strings.HasSuffix(from, "@lid") }
 // resolveIdentity returns where a message from m.From belongs. A phone sender is the usual
 // phone contact. A LID sender is serialized per LID so concurrent messages create one
 // provisional contact and one link.
-func resolveIdentity(ctx context.Context, tx pgx.Tx, c connection, m ParsedMessage) (resolvedIdentity, error) {
+func resolveIdentity(ctx context.Context, log *slog.Logger, tx pgx.Tx, c connection, m ParsedMessage) (resolvedIdentity, error) {
 	if !isLID(m.From) || c.provider() != ProviderTefway {
 		pc, err := domain.ContactByPhone(ctx, tx, c.WorkspaceID, m.From, m.ContactName)
 		return resolvedIdentity{WaID: m.From, Contact: pc}, err
@@ -47,7 +50,7 @@ func resolveIdentity(ctx context.Context, tx pgx.Tx, c connection, m ParsedMessa
 	if m.FromAlt != "" && strings.Trim(m.FromAlt, "0123456789") == "" {
 		switch {
 		case state == "":
-			if err := adoptLink(ctx, tx, c, lid, m.FromAlt, m.ContactName); err != nil {
+			if err := adoptLink(ctx, log, tx, c, lid, m.FromAlt, m.ContactName); err != nil {
 				return resolvedIdentity{}, err
 			}
 			phone, state, err = linkedPhone(ctx, tx, c.WorkspaceID, ref, lid)
@@ -97,7 +100,7 @@ func linkedPhone(ctx context.Context, tx pgx.Tx, wid uuid.UUID, ref, lid string)
 // conversation key and its provisional contact, folded into the phone's contact. A fold the
 // contacts refuse (blocked against not blocked, two external ids) leaves both contacts alone
 // and the LID unlinked, so nothing is merged against the product's own rules.
-func adoptLink(ctx context.Context, tx pgx.Tx, c connection, lid, phone, name string) error {
+func adoptLink(ctx context.Context, log *slog.Logger, tx pgx.Tx, c connection, lid, phone, name string) error {
 	ref := c.PhoneNumberID
 	var prov uuid.UUID
 	hasProv := true
@@ -119,8 +122,14 @@ func adoptLink(ctx context.Context, tx pgx.Tx, c connection, lid, phone, name st
 	if hasProv && prov != dst.ID {
 		if _, err := domain.MergeContacts(ctx, sp, c.WorkspaceID, prov, dst.ID); err != nil {
 			_ = sp.Rollback(ctx)
-			// Refused by the contacts' own rules: leave the LID unlinked and its own customer.
-			return nil
+			// Only the contacts' own rules (409/422) leave the LID unlinked and its own customer; anything else,
+			// a lock or a lost row included, is returned so the delivery is tried again, never skipped.
+			var he *httpx.Error
+			if errors.As(err, &he) && (he.Status == http.StatusConflict || he.Status == http.StatusUnprocessableEntity) {
+				log.Warn("whatsapp identity link refused by the contacts' rules", "connection_id", c.ID, "code", he.Code)
+				return nil
+			}
+			return err
 		}
 	}
 	if _, err := sp.Exec(ctx, `UPDATE whatsapp_tickets SET wa_id = $4 WHERE workspace_id = $1 AND phone_number_id = $2 AND wa_id = $3`,

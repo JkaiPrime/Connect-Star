@@ -244,3 +244,23 @@ func TestTefwayEventsFailedByTheOldAdapterRecoverOnRetry(t *testing.T) {
 		t.Fatalf("%d messages", n)
 	}
 }
+
+func TestTefwayRefusedFoldLeavesBothCustomersAndNoLink(t *testing.T) {
+	h := newTfHarness(t)
+	h.lidIn(t, lidMsg(lidA, "R1", "before the block", "", "Bia"))
+	// An agent blocked the LID's customer; the phone's contact is not blocked: the contacts' rules refuse that fold.
+	h.e.Exec(`UPDATE contacts SET blocked = true WHERE id = (SELECT contact_id FROM whatsapp_contacts WHERE workspace_id = $1 AND wa_id = $2)`, h.ws.ID, lidA)
+	h.lidIn(t, lidMsg(lidA, "R2", "the phone arrives", tfPhone, "Bia"))
+	if n := h.count(`SELECT count(*) FROM whatsapp_identity_links WHERE workspace_id = $1`, h.ws.ID); n != 0 {
+		t.Fatalf("a refused fold left %d links", n)
+	}
+	if n := h.count(`SELECT count(*) FROM contacts WHERE workspace_id = $1 AND phone <> ''`, h.ws.ID); n != 0 {
+		t.Fatalf("%d phone contacts were left behind by the refused fold", n)
+	}
+	if n := h.count(`SELECT count(*) FROM whatsapp_tickets WHERE workspace_id = $1 AND wa_id = $2`, h.ws.ID, lidA); n != 1 {
+		t.Fatalf("the LID's conversation changed (%d)", n)
+	}
+	if h.failedEvents() != 0 {
+		t.Fatal("a refused fold must not fail the delivery")
+	}
+}
