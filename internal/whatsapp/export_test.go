@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
@@ -61,9 +62,15 @@ func (s *Service) SendAttempt(ctx context.Context, a jobs.WhatsAppSendArgs, n in
 func (s *Service) EvaluateAlerts(ctx context.Context) (int, error) { return s.evaluateAlerts(ctx) }
 
 // SetTefwayClient points the engine at a fake Tefway WhatsApp provider.
-func (s *Service) SetTefwayClient(c *TefwayClient) {
+func (s *Service) SetTefwayClient(c *TefwayClient, instances ...string) {
 	s.tefwayOnce.Do(func() {})
-	s.tefway = c
+	s.tefway = map[string]*TefwayClient{}
+	if len(instances) == 0 {
+		instances = []string{defaultInstance}
+	}
+	for _, id := range instances {
+		s.tefway[id] = c
+	}
 }
 
 // NewTestTefwayClient builds a client for a test server, whatever its scheme or host.
@@ -103,3 +110,11 @@ func SetTefwaySendTimeout(d time.Duration) func() {
 	tefwaySendTimeout = d
 	return func() { tefwaySendTimeout = old }
 }
+
+// SetSessionStateAt writes a session state as a lifecycle writer that read under epoch.
+func (s *Service) SetSessionStateAt(ctx context.Context, wid, id uuid.UUID, state string, epoch int64) error {
+	return s.writeSessionState(ctx, s.d.DB.Pool, wid, id, state, "", false, epoch)
+}
+
+// TestClient is the client registered for an instance.
+func (s *Service) TestClient(instance string) *TefwayClient { return s.tefway[instance] }

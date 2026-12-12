@@ -861,20 +861,46 @@ func TestTefwayReconciliationSurvivesAnUnavailableProvider(t *testing.T) {
 
 // ---- provider deletion ----
 
-func TestTefwayDeleteSessionNeedsExplicitChoice(t *testing.T) {
+func TestTefwayDeletingAConnectionDestroysItsSessionDurably(t *testing.T) {
 	h := newTfHarness(t)
 	conn2 := h.connect(t)
 	s2id := h.sessionID(t, conn2.ID)
-	// Without delete_session the provider's session is kept.
+	// The provider is down when the connection is removed: the row goes, the session is queued.
+	h.f.setDown(true)
 	h.e.Do("DELETE", "/v1/whatsapp/connections/"+conn2.ID.String(), h.ws.Admin.As(h.ws), nil).Want(t, 204)
 	if h.f.byID[s2id] == nil {
-		t.Fatal("the provider session was deleted without being asked")
+		t.Fatal("the session vanished while the provider was down")
 	}
+	var queued int
+	h.e.Scalar(`SELECT count(*) FROM whatsapp_session_cleanups WHERE session_id = $1`, &queued, s2id)
+	if queued != 1 {
+		t.Fatalf("session not queued for destruction (%d)", queued)
+	}
+	// The provider is back: the sweep (after its claim window) destroys it, once, and clears the queue.
+	h.f.setDown(false)
+	h.e.Exec(`UPDATE whatsapp_session_cleanups SET next_try_at = now() WHERE session_id = $1`, s2id)
+	if err := h.s.Prune(h.e.Ctx); err != nil {
+		t.Fatal(err)
+	}
+	if h.f.byID[s2id] != nil {
+		t.Fatal("the provider session was kept")
+	}
+	h.e.Scalar(`SELECT count(*) FROM whatsapp_session_cleanups WHERE session_id = $1`, &queued, s2id)
+	if queued != 0 {
+		t.Fatal("a destroyed session is still queued")
+	}
+	// Workspace deletion removes connections by cascade: the same trigger queues them.
 	conn3 := h.connect(t)
 	s3id := h.sessionID(t, conn3.ID)
-	h.e.Do("DELETE", "/v1/whatsapp/connections/"+conn3.ID.String()+"?delete_session=true", h.ws.Admin.As(h.ws), nil).Want(t, 204)
+	h.e.Exec(`DELETE FROM workspaces WHERE id = $1`, h.ws.ID)
+	h.e.Scalar(`SELECT count(*) FROM whatsapp_session_cleanups WHERE session_id = $1`, &queued, s3id)
+	if queued != 1 {
+		t.Fatalf("a deleted workspace's session was not queued (%d)", queued)
+	}
+	h.e.Exec(`UPDATE whatsapp_session_cleanups SET next_try_at = now()`)
+	_ = h.s.Prune(h.e.Ctx)
 	if h.f.byID[s3id] != nil {
-		t.Fatal("the provider session was kept")
+		t.Fatal("a deleted workspace left its provider session running")
 	}
 }
 

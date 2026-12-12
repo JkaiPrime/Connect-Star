@@ -11,22 +11,6 @@ import (
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 )
 
-// tefwayClient is the instance's approved provider client, nil when the provider is off.
-func (s *Service) tefwayClient() *TefwayClient {
-	s.tefwayOnce.Do(func() {
-		if s.d.Cfg.TefwayWhatsAppURL == "" {
-			return
-		}
-		c, err := NewTefwayClient(s.d.Cfg.TefwayWhatsAppURL, s.d.Cfg.TefwayWhatsAppAdminToken, nil)
-		if err != nil {
-			s.d.Log.Error("tefway whatsapp provider disabled", "err", err)
-			return
-		}
-		s.tefway = c
-	})
-	return s.tefway
-}
-
 // sendTefway delivers one text reply through a Tefway WhatsApp session. The message's own id
 // goes out as the provider message id and is written, with the in-flight mark, before the
 // call: a receipt then finds the message even when the answer is lost. An accepted answer
@@ -51,7 +35,7 @@ func (s *Service) sendTefway(ctx context.Context, c connection, out outboundMess
 	if err != nil {
 		return s.failMessage(ctx, wid, out.ID, "This WhatsApp connection's credentials could not be read.")
 	}
-	cl := s.tefwayClient()
+	cl := s.tefwayClientFor(c.instance())
 	if cl == nil {
 		// The provider is not configured on this instance: nothing was sent, try again later.
 		if lastTry {

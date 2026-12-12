@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -150,6 +151,11 @@ type Config struct {
 	// see Meta's Cloud API. Only the operator sets them; a workspace never supplies a URL.
 	TefwayWhatsAppURL        string
 	TefwayWhatsAppAdminToken string
+	// TefwayWhatsAppInstances are the provider instances the operator approved, one per
+	// number (TEFWAY_WHATSAPP_INSTANCES, a JSON list of {id, url, admin_token, workspaces}).
+	// A workspace picks an instance by id and never supplies a URL; an instance with
+	// workspaces can be assigned only to those. The pair above is the instance "default".
+	TefwayWhatsAppInstances []TefwayInstance
 	// MailboxIMAP lets mailboxes receive over IMAP (MAILBOX_IMAP, default on): generic
 	// IMAP, and Google and Microsoft mailboxes connected to read the inbox. Off, every
 	// mailbox receives by forwarding and Google and Microsoft connect send-only; existing
@@ -682,6 +688,11 @@ func Load() (*Config, error) {
 	c.MailhostISPDB = envBool("MAILHOST_ISPDB", c.BillingEnabled())
 	c.TefwayWhatsAppURL = strings.TrimSpace(env("TEFWAY_WHATSAPP_URL", ""))
 	c.TefwayWhatsAppAdminToken = strings.TrimSpace(env("TEFWAY_WHATSAPP_ADMIN_TOKEN", ""))
+	insts, err := parseTefwayInstances(env("TEFWAY_WHATSAPP_INSTANCES", ""))
+	if err != nil {
+		return nil, err
+	}
+	c.TefwayWhatsAppInstances = insts
 	c.MailboxIMAP = envBool("MAILBOX_IMAP", true)
 	c.MailboxSystemSend = envBool("MAILBOX_SYSTEM_SEND", true)
 	c.Collab = envBool("COLLAB", true)
@@ -966,4 +977,32 @@ func envList(k string) []string {
 		}
 	}
 	return out
+}
+
+// TefwayInstance is one approved Tefway WhatsApp provider instance.
+type TefwayInstance struct {
+	ID         string   `json:"id"`
+	URL        string   `json:"url"`
+	AdminToken string   `json:"admin_token"`
+	Workspaces []string `json:"workspaces,omitempty"`
+}
+
+var tefwayInstanceID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
+
+func parseTefwayInstances(raw string) ([]TefwayInstance, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var out []TefwayInstance
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return nil, fmt.Errorf("TEFWAY_WHATSAPP_INSTANCES is not a valid JSON list")
+	}
+	seen := map[string]bool{}
+	for _, in := range out {
+		if !tefwayInstanceID.MatchString(in.ID) || in.ID == "default" || seen[in.ID] || in.URL == "" || in.AdminToken == "" {
+			return nil, fmt.Errorf("TEFWAY_WHATSAPP_INSTANCES: every instance needs a unique id (not \"default\"), url and admin_token")
+		}
+		seen[in.ID] = true
+	}
+	return out, nil
 }

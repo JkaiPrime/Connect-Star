@@ -56,6 +56,7 @@ type fakeTefway struct {
 	calls    []string
 	sends    []map[string]any
 	sendMode string // ok | 400 | reset | 500 | slow
+	down     bool   // every call answers 503
 	sendStat int
 	badAuth  int
 	queryTok int
@@ -82,6 +83,10 @@ func (f *fakeTefway) handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		if f.down {
+			tfErr(w, 503, "provider down")
+			return
+		}
 		f.calls = append(f.calls, r.Method+" "+r.URL.Path)
 		if r.URL.Query().Has("token") || r.URL.Query().Has("Authorization") {
 			f.queryTok++
@@ -255,7 +260,9 @@ func newTfHarness(t *testing.T) *tfHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.SetTefwayClient(cl)
+	// One instance per connection, and the test database is shared: ids no other test uses.
+	pfx := "t" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
+	s.SetTefwayClient(cl, pfx+"a", pfx+"b", pfx+"c", pfx+"d", pfx+"e", pfx+"f")
 	ws := e.NewWorkspace()
 	h := &tfHarness{e: e, ws: ws, s: s, f: f, srv: srv}
 	t.Cleanup(func() { e.Exec(`DELETE FROM whatsapp_inbound_events WHERE workspace_id = $1`, ws.ID) })
@@ -272,8 +279,10 @@ func (h *tfHarness) sessionID(t *testing.T, conn uuid.UUID) string {
 
 func (h *tfHarness) connect(t *testing.T) whatsapp.ConnectionView {
 	t.Helper()
+	var pv whatsapp.ProvidersView
+	h.e.Do("GET", "/v1/whatsapp/providers", h.ws.Admin.As(h.ws), nil).Want(t, 200).JSON(t, &pv)
 	var c whatsapp.ConnectionView
-	h.e.Do("POST", "/v1/whatsapp/tefway/connections", h.ws.Admin.As(h.ws), map[string]any{"name": "Suporte QR"}).Want(t, 201).JSON(t, &c)
+	h.e.Do("POST", "/v1/whatsapp/tefway/connections", h.ws.Admin.As(h.ws), map[string]any{"name": "Suporte QR", "instance": pv.TefwayInstances[0]}).Want(t, 201).JSON(t, &c)
 	return c
 }
 
@@ -391,6 +400,7 @@ func hdtestBearer(token string, ws hdtest.WS) hdtest.Auth {
 }
 func hdtestAnon() hdtest.Auth { return hdtest.Auth{} }
 
+func (f *fakeTefway) setDown(d bool)   { f.mu.Lock(); f.down = d; f.mu.Unlock() }
 func (f *fakeTefway) setMode(m string) { f.mu.Lock(); f.sendMode = m; f.mu.Unlock() }
 func (f *fakeTefway) sendCount() int   { f.mu.Lock(); defer f.mu.Unlock(); return len(f.sends) }
 func (f *fakeTefway) firstSend() map[string]any {

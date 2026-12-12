@@ -48,7 +48,7 @@ func (w *reconcileWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsApp
 	} else if suspended {
 		return nil
 	}
-	cl := s.tefwayClient()
+	cl := s.tefwayClientFor(c.instance())
 	creds, cerr := s.openTefwayCredentials(c)
 	if cl == nil || cerr != nil {
 		return s.finishReconcile(ctx, c, "failed")

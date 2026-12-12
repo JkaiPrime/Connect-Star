@@ -47,8 +47,9 @@ type Service struct {
 	http *http.Client
 	// graphURL replaces the Graph API host in tests; empty is Meta's.
 	graphURL string
-	// tefway is the approved Tefway WhatsApp provider client; nil when the instance has none.
-	tefway     *TefwayClient
+	// tefway holds the approved Tefway WhatsApp provider clients by instance id, built from
+	// the operator's configuration on first use.
+	tefway     map[string]*TefwayClient
 	tefwayOnce sync.Once
 }
 
@@ -163,6 +164,11 @@ type connection struct {
 	SessionStateAt     *time.Time
 	ReconciledAt       *time.Time
 	ReconcileStatus    string
+	// ProviderInstance is the operator-approved provider instance the session runs on.
+	ProviderInstance string
+	// LifecycleEpoch counts the lifecycle operations taken on the session: a write made under
+	// an older epoch is stale and changes nothing.
+	LifecycleEpoch int64
 }
 
 // provider is the connection's provider, "meta" for a row that predates the column.
@@ -288,6 +294,9 @@ func (w *pruneWorker) Work(ctx context.Context, _ *river.Job[jobs.WhatsAppPruneA
 	if err := pruneEvents(ctx, w.s.d.DB.Pool); err != nil {
 		return err
 	}
+	// A provider session whose connection is gone is destroyed here when the request that
+	// removed it could not (provider down, process restarted).
+	w.s.runSessionCleanups(ctx)
 	n, err := w.s.recoverPending(ctx, recoverAfter)
 	if err != nil {
 		return err

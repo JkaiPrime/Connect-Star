@@ -430,6 +430,11 @@ func (s *Service) applySessionEvent(ctx context.Context, c connection, state, re
 // until the session reports connected or waiting for a QR again.
 func (s *Service) setSessionState(ctx context.Context, q db.Querier, wid, id uuid.UUID, state, reason string, fromEvent ...bool) error {
 	fromEvent = append(fromEvent, false)
+	return s.writeSessionState(ctx, q, wid, id, state, reason, fromEvent[0], -1)
+}
+
+// writeSessionState stores the state; epoch >= 0 limits it to a session still at that epoch.
+func (s *Service) writeSessionState(ctx context.Context, q db.Querier, wid, id uuid.UUID, state, reason string, fromEvent bool, epoch int64) error {
 	_, err := q.Exec(ctx, `UPDATE whatsapp_connections SET session_state = $3, session_state_reason = $4, session_state_at = now(),
 			status = CASE WHEN $3 IN ('connected', 'awaiting_qr', 'starting') THEN 'connected' WHEN $3 IN ('revoked', 'failed') THEN 'error' ELSE status END,
 			last_error = CASE WHEN $3 IN ('connected', 'awaiting_qr', 'starting') THEN '' WHEN $3 = 'revoked' THEN 'The WhatsApp session was logged out. Scan a new QR code to reconnect.'
@@ -437,6 +442,7 @@ func (s *Service) setSessionState(ctx context.Context, q db.Querier, wid, id uui
 			updated_at = now()
 		WHERE workspace_id = $1 AND id = $2 AND provider = 'tefway'
 			AND NOT (session_state = 'revoked' AND $3 IN ('disconnected', 'unknown', 'stopped'))
-			AND NOT (session_state = 'revoked' AND $5 AND $3 <> 'revoked')`, wid, id, state, truncate(reason, 100), fromEvent[0])
+			AND NOT (session_state = 'revoked' AND $5 AND $3 <> 'revoked')
+			AND ($6::bigint < 0 OR lifecycle_epoch = $6)`, wid, id, state, truncate(reason, 100), fromEvent, epoch)
 	return err
 }

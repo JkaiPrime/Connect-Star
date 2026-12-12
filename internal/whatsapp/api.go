@@ -354,14 +354,13 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 
 	huma.Register(api, huma.Operation{OperationID: "delete-whatsapp-connection", Method: http.MethodDelete,
 		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
-		Description: "Removes the connection. Tickets its messages opened stay. A number with pending or failed " +
+		Description: "Removes the connection. Tickets its messages opened stay. A QR-paired connection's provider session is destroyed with it, retried until the provider confirms. A number with pending or failed " +
 			"deliveries is refused (409) until they are applied or dropped, unless discard_unresolved=true: an " +
 			"audited choice that needs a recent sign-in and the second factor that erases those deliveries, which Meta will not send again.",
 		DefaultStatus: http.StatusNoContent},
 		func(ctx context.Context, in *struct {
 			ID                string `path:"id"`
 			DiscardUnresolved bool   `query:"discard_unresolved" doc:"Erase the number's pending and failed deliveries with it."`
-			DeleteSession     bool   `query:"delete_session" doc:"A QR-paired connection: also delete the session and its data at the provider. Without it the session is kept there."`
 		}) (*struct{}, error) {
 			p, err := requireAdminUser(ctx)
 			if err != nil {
@@ -380,6 +379,11 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 				cur, err := loadConnection(ctx, tx, p.WorkspaceID, c.ID)
 				if err != nil {
 					return err
+				}
+				if held, err := leaseHeld(ctx, tx, p.WorkspaceID, cur.ID); err != nil {
+					return err
+				} else if held {
+					return httpx.E(http.StatusConflict, "whatsapp_session_busy", "Another operation on this session is running. Try again in a moment.")
 				}
 				pending, failed, err := countUnresolved(ctx, tx, cur.ID)
 				if err != nil {
@@ -420,14 +424,10 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			if c.provider() == ProviderTefway && in.DeleteSession {
-				if cl := s.tefwayClient(); cl != nil {
-					if err := cl.DeleteSession(context.WithoutCancel(ctx), c.SessionID); err != nil {
-						s.d.Log.Error("whatsapp: provider session not deleted", "connection_id", c.ID, "err", err)
-						return nil, httpx.E(http.StatusBadGateway, "whatsapp_session_not_deleted",
-							"The connection was removed but the provider's session could not be deleted. Delete it at the provider.")
-					}
-				}
+			// The connection's removal queued its provider session for destruction in the same
+			// transaction (a trigger, so no path forgets); try it now, the sweep retries a failure.
+			if c.provider() == ProviderTefway {
+				s.destroySession(ctx, c.SessionID, c.instance())
 			}
 			return &struct{}{}, nil
 		})

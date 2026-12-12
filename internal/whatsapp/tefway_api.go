@@ -33,6 +33,8 @@ import (
 type ProvidersView struct {
 	Meta   bool `json:"meta"`
 	Tefway bool `json:"tefway"`
+	// TefwayInstances are the provider instances this workspace may assign a new session to.
+	TefwayInstances []string `json:"tefway_instances"`
 }
 
 // SessionView is a Tefway session as the settings screen shows it. ProviderReachable false
@@ -90,7 +92,7 @@ func (s *Service) tefwayFor(ctx context.Context, wid uuid.UUID, rawID string) (c
 	if c.provider() != ProviderTefway {
 		return c, TefwayCredentials{}, nil, unsupportedHTTP("session", c.provider())
 	}
-	cl := s.tefwayClient()
+	cl := s.tefwayClientFor(c.instance())
 	if cl == nil {
 		return c, TefwayCredentials{}, nil, httpx.E(http.StatusServiceUnavailable, "whatsapp_provider_off", "The Tefway WhatsApp provider is not configured on this instance.")
 	}
@@ -112,7 +114,7 @@ func (s *Service) refreshSession(ctx context.Context, c connection, creds Tefway
 		return SessionView{}, err
 	}
 	state, reason := mapSessionStatus(info.Connected, info.LoggedIn, info.JID, info.QRWaiting)
-	if err := s.setSessionState(ctx, s.d.DB.Pool, c.WorkspaceID, c.ID, state, reason); err != nil {
+	if err := s.setSessionStateAt(ctx, s.d.DB.Pool, c, state, reason, c.LifecycleEpoch); err != nil {
 		return SessionView{}, err
 	}
 	if phone, kind := normalizeJID(info.JID); kind == identityPhone && phone != c.DisplayPhone {
@@ -132,10 +134,18 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 	huma.Register(api, huma.Operation{OperationID: "list-whatsapp-providers", Method: http.MethodGet,
 		Path: "/v1/whatsapp/providers", Tags: tags, Summary: "The WhatsApp providers this instance offers"},
 		func(ctx context.Context, _ *struct{}) (*struct{ Body ProvidersView }, error) {
-			if _, err := requireAdminUser(ctx); err != nil {
+			p, err := requireAdminUser(ctx)
+			if err != nil {
 				return nil, err
 			}
-			return &struct{ Body ProvidersView }{ProvidersView{Meta: true, Tefway: s.tefwayClient() != nil}}, nil
+			free, err := s.instancesFor(ctx, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if free == nil {
+				free = []string{}
+			}
+			return &struct{ Body ProvidersView }{ProvidersView{Meta: true, Tefway: len(free) > 0, TefwayInstances: free}}, nil
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "create-whatsapp-tefway-connection", Method: http.MethodPost,
@@ -144,18 +154,23 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 		DefaultStatus: http.StatusCreated},
 		func(ctx context.Context, in *struct {
 			Body struct {
-				Name    string `json:"name,omitempty" maxLength:"80" doc:"The connection's name in settings"`
-				BrandID string `json:"brand_id,omitempty" doc:"The brand its tickets belong to; the default brand when empty"`
+				Name     string `json:"name,omitempty" maxLength:"80" doc:"The connection's name in settings"`
+				BrandID  string `json:"brand_id,omitempty" doc:"The brand its tickets belong to; the default brand when empty"`
+				Instance string `json:"instance,omitempty" maxLength:"32" doc:"The provider instance the operator approved for this number; the default or the only free one when empty"`
 			}
 		}) (*struct{ Body ConnectionView }, error) {
 			p, err := requireAdminUser(ctx)
 			if err != nil {
 				return nil, err
 			}
-			cl := s.tefwayClient()
-			if cl == nil {
+			if s.tefwayClientFor(defaultInstance); len(s.tefway) == 0 {
 				return nil, httpx.E(http.StatusServiceUnavailable, "whatsapp_provider_off", "The Tefway WhatsApp provider is not configured on this instance.")
 			}
+			instance, err := s.chooseInstance(ctx, p.WorkspaceID, in.Body.Instance)
+			if err != nil {
+				return nil, err
+			}
+			cl := s.tefwayClientFor(instance)
 			var brandID *uuid.UUID
 			if raw := strings.TrimSpace(in.Body.BrandID); raw != "" {
 				id, err := uuid.Parse(raw)
@@ -194,7 +209,7 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 			}
 			now := time.Now().UTC()
 			c := connection{ID: connID, WorkspaceID: p.WorkspaceID, Name: name, Provider: ProviderTefway,
-				SessionID: sessionID, PhoneNumberID: tefwayPhoneRef(sessionID), Status: "connected", SessionState: StateStopped,
+				SessionID: sessionID, ProviderInstance: instance, PhoneNumberID: tefwayPhoneRef(sessionID), Status: "connected", SessionState: StateStopped,
 				CreatedBy: &p.UserID, CreatedAt: now, UpdatedAt: now, credentialsEnc: sealed}
 			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 				brand, err := domain.ResolveBrand(ctx, tx, p.WorkspaceID, brandID, nil, nil)
@@ -211,6 +226,11 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.connected", whatsappConnectionType, &c.ID, map[string]any{"provider": ProviderTefway})
 			})
+			if db.IsUniqueViolation(err, "whatsapp_connections_instance_uq") {
+				// Another connection took the instance meanwhile; the session just made is ours to remove.
+				_ = cl.DeleteSession(context.WithoutCancel(ctx), sessionID)
+				return nil, httpx.Conflict("This WhatsApp provider instance is already in use.")
+			}
 			if db.IsUniqueViolation(err, "whatsapp_connections_session_uq") {
 				// Another connection already holds this session: it is not ours to delete.
 				return nil, httpx.Conflict("This WhatsApp provider session is already connected.")
@@ -265,16 +285,24 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 				return nil, err
 			}
 			hook := strings.TrimRight(s.d.Cfg.APIURL, "/") + "/v1/whatsapp/tefway/hooks/" + c.ID.String()
-			if err := cl.Configure(ctx, creds.SessionToken, hook, creds.WebhookSecret); err != nil {
-				return nil, providerHTTP(err)
-			}
-			if err := cl.Start(ctx, creds.SessionToken); err != nil {
-				return nil, providerHTTP(err)
-			}
-			_ = s.setSessionState(ctx, s.d.DB.Pool, c.WorkspaceID, c.ID, StateStarting, "")
-			v, err := s.refreshSession(ctx, c, creds, cl)
+			var v SessionView
+			err = s.withLease(ctx, c, "start", func(epoch int64) error {
+				if err := cl.Configure(ctx, creds.SessionToken, hook, creds.WebhookSecret); err != nil {
+					return providerHTTP(err)
+				}
+				if err := cl.Start(ctx, creds.SessionToken); err != nil {
+					return providerHTTP(err)
+				}
+				_ = s.setSessionStateAt(ctx, s.d.DB.Pool, c, StateStarting, "", epoch)
+				c.LifecycleEpoch = epoch
+				var rerr error
+				if v, rerr = s.refreshSession(ctx, c, creds, cl); rerr != nil {
+					return providerHTTP(rerr)
+				}
+				return nil
+			})
 			if err != nil {
-				return nil, providerHTTP(err)
+				return nil, err
 			}
 			return &struct{ Body SessionView }{v}, nil
 		})
@@ -326,11 +354,14 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			if err := cl.Disconnect(ctx, creds.SessionToken); err != nil {
-				return nil, providerHTTP(err)
-			}
-			if err := s.setSessionState(ctx, s.d.DB.Pool, c.WorkspaceID, c.ID, StateStopped, "stopped_by_admin"); err != nil {
-				return nil, httpx.Wrap(err)
+			err = s.withLease(ctx, c, "stop", func(epoch int64) error {
+				if err := cl.Disconnect(ctx, creds.SessionToken); err != nil {
+					return providerHTTP(err)
+				}
+				return s.setSessionStateAt(ctx, s.d.DB.Pool, c, StateStopped, "stopped_by_admin", epoch)
+			})
+			if err != nil {
+				return nil, err
 			}
 			cur, err := loadConnection(ctx, s.d.DB.Pool, c.WorkspaceID, c.ID)
 			if err != nil {
@@ -359,17 +390,19 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			if err := cl.Logout(ctx, creds.SessionToken); err != nil {
-				return nil, providerHTTP(err)
-			}
-			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-				if err := s.setSessionState(ctx, tx, c.WorkspaceID, c.ID, StateStopped, "logged_out_by_admin"); err != nil {
-					return err
+			err = s.withLease(ctx, c, "logout", func(epoch int64) error {
+				if err := cl.Logout(ctx, creds.SessionToken); err != nil {
+					return providerHTTP(err)
 				}
-				return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.session_logout", whatsappConnectionType, &c.ID, map[string]any{"provider": ProviderTefway})
+				return httpx.Wrap(s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+					if err := s.setSessionStateAt(ctx, tx, c, StateStopped, "logged_out_by_admin", epoch); err != nil {
+						return err
+					}
+					return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.session_logout", whatsappConnectionType, &c.ID, map[string]any{"provider": ProviderTefway})
+				}))
 			})
 			if err != nil {
-				return nil, httpx.Wrap(err)
+				return nil, err
 			}
 			now := time.Now().UTC()
 			return &struct{ Body SessionView }{SessionView{State: StateStopped, Reason: "logged_out_by_admin", StateAt: &now, ProviderReachable: true}}, nil

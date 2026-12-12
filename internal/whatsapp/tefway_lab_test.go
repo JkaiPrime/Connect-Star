@@ -155,6 +155,6 @@ func TestTefwayProductAPIAgainstActualProviderOffline(t *testing.T) {
 	if len(raw) == 0 {
 		t.Fatal("no sealed credentials")
 	}
-	e.Do("DELETE", base+"?delete_session=true", a, nil).Want(t, 204)
+	e.Do("DELETE", base, a, nil).Want(t, 204)
 	e.Do("GET", base+"/session", a, nil).Want(t, 404)
 }
