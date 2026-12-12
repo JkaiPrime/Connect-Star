@@ -1,0 +1,35 @@
+{
+  "everywhere": {
+    "title": "Em todo lugar",
+    "mine": "Meus tickets",
+    "mail": "Todos os e-mails",
+    "mineTitle": "Meus tickets em todo lugar",
+    "mailTitle": "Todos os e-mails em todo lugar",
+    "mineHint": "Tickets atribuídos a você em todos os espaços de trabalho, com a atividade mais recente primeiro.",
+    "emptyMine": "Nada atribuído a você",
+    "emptyMineHint": "Os tickets atribuídos a você em qualquer espaço de trabalho aparecem aqui.",
+    "failed": "{{name}} não carregou",
+    "retry": "Tentar novamente",
+    "openIn": "Abre em {{name}}",
+    "workspaces": "Espaços de trabalho nesta lista",
+    "allWorkspaces": "Todos os espaços de trabalho",
+    "more": "Os mais antigos estão na lista de cada espaço de trabalho."
+  },
+  "customize": {
+    "arrange": "Organizar espaços de trabalho",
+    "title": "Espaços de trabalho",
+    "failed": "Não foi possível salvar. Sua alteração foi desfeita.",
+    "single": "Você pertence a um espaço de trabalho",
+    "moved": "{{name}} agora é o número {{n}}",
+    "hiddenNow": "Oculto",
+    "current": "Aberto agora"
+  },
+  "badge": {
+    "in": "Em {{name}}"
+  },
+  "switcher": {
+    "hidden_one": "{{count}} espaço de trabalho oculto",
+    "hidden_many": "{{count}} de espaços de trabalho ocultos",
+    "hidden_other": "{{count}} espaços de trabalho ocultos"
+  }
+}

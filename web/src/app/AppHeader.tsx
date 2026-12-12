@@ -89,7 +89,7 @@ export function AppHeader() {
       <Link
         to="/inbox/$folder/{-$ticketId}"
         params={{ folder: "unassigned", ticketId: undefined }}
-        aria-label="opendesk"
+        aria-label="Tefway Atendimento"
         className={cn(
           "group flex h-full shrink-0 items-center gap-2 pl-2 pr-3 outline-none md:transition-[width,padding] md:duration-200 md:ease-out",
           collapsed ? "md:w-14 md:justify-center md:px-0" : "md:w-[var(--pane-nav-live,var(--pane-nav,15rem))] md:px-[18px]",
@@ -97,7 +97,7 @@ export function AppHeader() {
         )}
       >
         <Mark turn className="size-[18px] text-fg" />
-        <span className={cn("text-[15px] font-semibold tracking-[-0.035em] text-fg", collapsed ? "hidden" : "hidden md:inline")}>opendesk</span>
+        <span className={cn("text-[15px] font-semibold tracking-[-0.035em] text-fg", collapsed ? "hidden" : "hidden md:inline")}>Tefway Atendimento</span>
       </Link>
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-2">

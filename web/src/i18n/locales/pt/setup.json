@@ -1,0 +1,30 @@
+{
+  "upload": {
+    "change": "Alterar foto",
+    "upload": "Enviar foto",
+    "remove": "Remover",
+    "cancel": "Cancelar",
+    "save": "Salvar foto",
+    "uploaded": "Foto atualizada"
+  },
+  "checklist": {
+    "title": "Configure sua conta",
+    "progress": "{{done}} de {{total}}",
+    "progress_label": "{{done}} de {{total}} etapas concluídas",
+    "dismiss": "Dispensar",
+    "done_title": "Tudo pronto",
+    "done_body": "Seu espaço de trabalho está pronto para a equipe.",
+    "open": "Abrir a lista de configuração",
+    "step_done": "Concluído",
+    "step_todo": "A fazer",
+    "needs_admin": "Um administrador configura isto"
+  },
+  "availability": {
+    "label": "Disponibilidade",
+    "online": "Online",
+    "away": "Ausente",
+    "offline": "Offline",
+    "capacity": "{{open}} de {{max}} tickets abertos",
+    "capacity_none": "{{open}} tickets abertos"
+  }
+}

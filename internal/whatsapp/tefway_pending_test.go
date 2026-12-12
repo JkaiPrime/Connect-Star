@@ -60,3 +60,18 @@ func TestTefwayCleanupRowKeepsRefusedSessionAndRetriesSafely(t *testing.T) {
 		t.Fatal("a drained session was not destroyed")
 	}
 }
+
+// A WhatsApp request enters the department the workspace's own routing rules choose (channel
+// whatsapp), like email and the portal: no WhatsApp-specific routing exists.
+func TestTefwayMessageIsRoutedToADepartmentByTheNativeChannelRule(t *testing.T) {
+	h := newTfHarness(t)
+	var team string
+	h.e.Scalar(`INSERT INTO teams (workspace_id, name) VALUES ($1, 'Atendimento') RETURNING id::text`, &team, h.ws.ID)
+	h.e.Exec(`INSERT INTO routing_rules (workspace_id, name, conditions, team_id, position) VALUES ($1, 'WhatsApp', '[{"field":"channel","op":"equals","value":"whatsapp"}]', $2, 0)`, h.ws.ID, team)
+	h.inbound(t, "wamid.route1", "oi, preciso de ajuda")
+	var got string
+	h.e.Scalar(`SELECT COALESCE(team_id::text, '') FROM tickets WHERE id = $1`, &got, h.ticket(t))
+	if got != team {
+		t.Fatalf("the WhatsApp ticket was not routed to the department: %q", got)
+	}
+}

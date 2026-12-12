@@ -2,7 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Lockup, Mark } from "@/components/brand";
+import { Mark } from "@/components/brand";
 import { PriorityIcon, SlaPill, StatusIcon } from "@/components/indicators";
 import { Avatar } from "@/components/ui/avatar";
 import { TagChip } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ export function AuthLayout() {
       {/* In the desktop app this strip is the title bar: it drags the window and clears its controls. */}
       <header className="window-drag relative flex h-14 items-center px-6 desktop-glass:h-12 desktop-mac:pl-(--window-inset-left) desktop-win:pr-[max(1.5rem,var(--window-inset-right))]">
         <Link to="/" aria-label={a("opendeskHome")} className="text-fg">
-          <Lockup className="h-[18px]" />
+          <span className="text-[17px] font-semibold tracking-[-0.035em] text-fg">Tefway Atendimento</span>
         </Link>
       </header>
       <main className="relative flex flex-1 items-start justify-center px-4 pb-12 pt-[5vh] md:items-center md:pt-0">
