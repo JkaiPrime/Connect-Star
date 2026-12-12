@@ -1,6 +1,6 @@
 {
-  "name": "opendesk",
-  "short_name": "opendesk",
+  "name": "Tefway Atendimento",
+  "short_name": "Tefway",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

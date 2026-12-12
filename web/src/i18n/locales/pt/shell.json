@@ -1,0 +1,200 @@
+{
+  "nav": {
+    "main": "Principal",
+    "inbox": "Caixa de entrada",
+    "tickets": "Tickets",
+    "views": "Visões",
+    "workspace": "Espaço de trabalho",
+    "contacts": "Contatos",
+    "kb": "Base de conhecimento",
+    "wiki": "Wiki",
+    "reports": "Relatórios",
+    "settings": "Configurações",
+    "manageViews": "Gerenciar visões",
+    "createView": "Criar uma visão",
+    "duplicateView": "Duplicar",
+    "viewSection": "Visões em {{name}}",
+    "viewSectionCurrent": "contém a visão aberta",
+    "collapse": "Recolher",
+    "expand": "Expandir a barra lateral",
+    "open": "Abrir navegação",
+    "waiting_one": "{{count}} cliente aguardando no chat ao vivo, há {{time}}. Abrir a conversa.",
+    "waiting_many": "{{count}} de clientes aguardando no chat ao vivo, o mais antigo há {{time}}. Abrir a espera mais longa.",
+    "waiting_other": "{{count}} clientes aguardando no chat ao vivo, o mais antigo há {{time}}. Abrir a espera mais longa.",
+    "waitingShort_one": "{{count}} aguardando no chat",
+    "waitingShort_many": "{{count}} de aguardando no chat",
+    "waitingShort_other": "{{count}} aguardando no chat",
+    "waitingCount_one": "{{count}} chat ao vivo aguardando resposta",
+    "waitingCount_many": "{{count}} de chats ao vivo aguardando resposta",
+    "waitingCount_other": "{{count}} chats ao vivo aguardando resposta",
+    "teams": "Departamentos",
+    "myTeams": "Meus departamentos",
+    "yourTeams": "Seus departamentos",
+    "otherTeams": "Outros departamentos",
+    "privateTeam": "Departamento privado",
+    "teamCounts": "{{unassigned}} sem responsável, {{open}} abertos",
+    "manageTeams": "Gerenciar departamentos",
+    "switchTeam": "Trocar de departamento",
+    "teamHint": "Departamento",
+    "pages": "Páginas",
+    "newTeam": "Novo departamento",
+    "newView": "Nova visão",
+    "editView": "Editar visão"
+  },
+  "workspaces": {
+    "title": "Espaços de trabalho",
+    "create": "Criar espaço de trabalho",
+    "settings": "Configurações do espaço de trabalho",
+    "current": "Espaço de trabalho atual",
+    "noneYet": "Nenhum espaço de trabalho ainda",
+    "addAccount": "Adicionar uma conta"
+  },
+  "suspended": {
+    "title": "Este espaço de trabalho está suspenso",
+    "body": "Um administrador desta instância do Tefway Atendimento suspendeu {{name}}. A caixa de entrada, o chat ao vivo e a central de ajuda estão pausados, e nada foi excluído.",
+    "contact": "Fale com o suporte para restaurá-lo.",
+    "open": "Abrir {{name}}",
+    "signOut": "Sair"
+  },
+  "theme": {
+    "title": "Tema",
+    "light": "Claro",
+    "dark": "Escuro",
+    "system": "Sistema"
+  },
+  "account": {
+    "menu": "Menu da conta",
+    "profile": "Perfil",
+    "shortcuts": "Atalhos de teclado",
+    "logout": "Sair",
+    "logoutAll": "Sair de todas as contas"
+  },
+  "breadcrumb": "Trilha de navegação",
+  "crumbs": {
+    "more_one": "Mais {{count}} página no caminho",
+    "more_many": "Mais {{count}} de páginas no caminho",
+    "more_other": "Mais {{count}} páginas no caminho"
+  },
+  "search": {
+    "open": "Busca e comandos",
+    "label": "Buscar"
+  },
+  "newTicket": "Novo ticket",
+  "compose": "Escrever",
+  "chatPopup": {
+    "title": "Novo chat",
+    "open": "Abrir",
+    "close": "Fechar"
+  },
+  "notifications": {
+    "allow": {
+      "title": "Seja avisado sobre novos tickets e respostas.",
+      "titleMail": "Seja avisado sobre novos e-mails e respostas.",
+      "titleBoth": "Seja avisado sobre novos tickets, e-mails e respostas.",
+      "hint": "Permita notificações para recebê-las quando o Tefway Atendimento estiver em segundo plano.",
+      "allow": "Permitir notificações",
+      "later": "Agora não"
+    },
+    "title": "Notificações",
+    "unread": "Notificações, {{count}} não lidas",
+    "markAll": "Marcar tudo como lido",
+    "settings": "Configurações de notificações",
+    "empty": "Tudo em dia",
+    "emptyHint": "Atribuições, menções e respostas aparecem aqui.",
+    "all": "Todas",
+    "unreadTab": "Não lidas",
+    "filter": "Filtrar notificações",
+    "unreadDot": "Não lida",
+    "noneUnread": "Nada não lido",
+    "noneUnreadHint": "Você viu tudo. As mais antigas ficam em Todas.",
+    "type": {
+      "assigned": "{{who}} atribuiu um ticket a você",
+      "assignedAnon": "Um ticket foi atribuído a você",
+      "newTicket": "Novo ticket de {{who}}",
+      "newTicketAnon": "Chegou um novo ticket",
+      "mentioned": "{{who}} mencionou você",
+      "mentionedAnon": "Você foi mencionado em uma nota",
+      "replied": "{{who}} respondeu",
+      "repliedAnon": "O cliente respondeu",
+      "threadReplied": "{{who}} respondeu à sua conversa lateral",
+      "threadRepliedAnon": "Alguém respondeu à sua conversa lateral",
+      "sla": "SLA estourado",
+      "scheduledReplyFailed": "Sua resposta agendada não foi enviada",
+      "handoff": "{{who}} pediu uma pessoa",
+      "handoffAnon": "Um cliente pediu uma pessoa",
+      "other": "Notificação",
+      "someone": "Alguém",
+      "teamJoined": "{{who}} entrou em {{team}}",
+      "teamJoinedPrivate": "{{who}} entrou no departamento privado {{team}} e agora pode ver os tickets dele",
+      "teamJoinedAnon": "{{who}} entrou em um departamento que você lidera",
+      "supportChannel": "Canal de suporte",
+      "supportChannelUnhealthy": "{{name}} precisa de atenção",
+      "whatsappDeliveryAlert": "{{name}} tem entregas que precisam de atenção",
+      "whatsappNumber": "Número de WhatsApp",
+      "wikiMention": "{{who}} mencionou você em uma página da wiki",
+      "wikiMentionAnon": "Você foi mencionado em uma página da wiki",
+      "wikiMentionComment": "{{who}} mencionou você em um comentário da wiki",
+      "wikiMentionCommentAnon": "Você foi mencionado em um comentário da wiki",
+      "wikiComment": "{{who}} comentou em uma página da wiki",
+      "wikiCommentAnon": "Novo comentário em uma página da wiki",
+      "wikiReminder": "Lembrete: {{label}}",
+      "wikiReminderAnon": "Seu lembrete da wiki venceu"
+    },
+    "hold": {
+      "paused": "Pausadas até {{when}}: nada chega ao seu e-mail, celular ou desktop",
+      "unsubscribed": "Os e-mails de notificação estão desativados aqui: você cancelou a inscrição",
+      "emailOff": "Os e-mails de notificação estão desativados",
+      "turnOn": "Ativar"
+    }
+  },
+  "shortcuts": {
+    "toggleSidebar": "Alternar barra lateral",
+    "goMine": "Ir para meus tickets",
+    "goReports": "Ir para relatórios",
+    "goWiki": "Ir para a wiki",
+    "switchWorkspace": "Abrir espaço de trabalho 1 a 9",
+    "editSidebar": "Editar barra lateral"
+  },
+  "route": {
+    "loading": "Carregando",
+    "notFoundTitle": "Não encontrado",
+    "notFoundBody": "Pode ter sido excluído, ou você não tem acesso.",
+    "errorTitle": "Não foi possível carregar esta página",
+    "chunkBody": "Parte do aplicativo não foi baixada, geralmente porque uma nova versão foi publicada. Recarregue para obtê-la.",
+    "reload": "Recarregar",
+    "retry": "Tentar novamente",
+    "toInbox": "Ir para a caixa de entrada",
+    "pageNotFound": "Página não encontrada",
+    "pageNotFoundBody": "O link pode estar quebrado ou a página pode ter sido movida.",
+    "home": "Ir para o início"
+  },
+  "connection": {
+    "lost": "Conexão perdida. Reconectando; as alterações serão sincronizadas quando voltar."
+  },
+  "desktop": {
+    "switchServer": "Trocar de servidor",
+    "changeServer": "Alterar"
+  },
+  "accounts": {
+    "ended": "Sua sessão de {{email}} terminou. Adicione a conta novamente para voltar a ela.",
+    "addTitle": "Adicionar uma conta",
+    "addSubtitle": "Entre em outra conta do Tefway Atendimento. Você continua conectado como {{email}}.",
+    "addSubtitleMany": "Entre em outra conta do Tefway Atendimento. Você continua conectado nas suas {{count}} contas aqui.",
+    "back": "Voltar para {{name}}",
+    "backPlain": "Voltar ao Tefway Atendimento",
+    "switching": "Trocando para {{email}}",
+    "paletteSwitch": "Trocar para {{workspace}} como {{email}}",
+    "paletteAdd": "Adicionar uma conta",
+    "paletteLogoutAll": "Sair de todas as contas",
+    "reauthAs": "Entrar como {{email}}"
+  },
+  "signIn": {
+    "changePassword": "Sua senha está em uma lista de senhas vazadas ou é menor do que exigimos agora. Escolha uma nova."
+  },
+  "wikiPresence": {
+    "editing": "{{name}} está editando"
+  },
+  "newMore": "Mais para criar",
+  "newPage": "Nova página",
+  "importPages": "Importar páginas"
+}
