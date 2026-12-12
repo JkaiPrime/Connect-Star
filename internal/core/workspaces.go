@@ -587,6 +587,9 @@ func (s *svc) registerWorkspaces(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
+			if s.d.Cfg.WorkspaceCreationClosed {
+				return nil, httpx.E(403, "workspace_creation_disabled", "Workspaces are created by the instance operator on this instance.")
+			}
 			if err := s.limit("workspace:create:"+p.UserID.String(), 10, time.Hour); err != nil {
 				return nil, err
 			}
