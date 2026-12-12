@@ -251,6 +251,8 @@ func (s *service) registerTickets(api huma.API) {
 		ID   string `path:"id"`
 		Body struct {
 			Body string `json:"body" minLength:"1" maxLength:"10000"`
+			// AttachmentIDs are this customer's own uploads (POST /v1/customer/portal/attachments).
+			AttachmentIDs []string `json:"attachment_ids,omitempty" maxItems:"20" doc:"Files from POST /v1/customer/portal/attachments, at most 5"`
 		}
 	}) (*struct{ Body customerMessage }, error) {
 		p, err := auth.RequireCustomer(ctx)
@@ -268,14 +270,27 @@ func (s *service) registerTickets(api huma.API) {
 			if err != nil {
 				return err
 			}
+			files, err := s.requestFiles(ctx, tx, p, in.Body.AttachmentIDs)
+			if err != nil {
+				return err
+			}
 			m, err := domain.AddMessage(ctx, tx, s.d.Jobs, domain.NewMessage{
 				WorkspaceID: p.WorkspaceID, TicketID: t.ID, Kind: "reply", Direction: "inbound",
 				AuthorType: "contact", AuthorContactID: &p.ContactID, BodyHTML: hd.TextToHTML(text), BodyText: text,
+				AttachmentIDs: files,
 			})
 			if err != nil {
 				return err
 			}
-			message = customerMessage{m.ID, m.Direction, m.BodyText, m.CreatedAt, []customerAttachment{}}
+			atts, err := attachmentsOf(ctx, tx, p.WorkspaceID, []uuid.UUID{m.ID})
+			if err != nil {
+				return err
+			}
+			list := atts[m.ID]
+			if list == nil {
+				list = []customerAttachment{}
+			}
+			message = customerMessage{m.ID, m.Direction, m.BodyText, m.CreatedAt, list}
 			return nil
 		})
 		if err != nil {

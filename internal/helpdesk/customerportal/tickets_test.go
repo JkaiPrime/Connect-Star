@@ -558,3 +558,25 @@ func TestPortalUploadRefusals(t *testing.T) {
 	// The same upload goes through once the request is valid.
 	post(mine.ID.String()).Want(t, 201)
 }
+
+// TestPortalReplyWithFiles: a reply carries the customer's own uploads, reads them back, and a file
+// belongs to one message; an id that is not the customer's upload is refused.
+func TestPortalReplyWithFiles(t *testing.T) {
+	e, ws, cid, customer := ticketSession(t)
+	tk := portalTicket(t, e, ws, cid, domain.StatusOpen)
+	var up domain.Attachment
+	e.Upload(portalUploads, customer, "notes.txt", []byte("what I did")).Want(t, 201).JSON(t, &up)
+	path := portalTickets + "/" + tk.ID.String() + "/messages"
+	var reply map[string]any
+	e.Do("POST", path, customer, map[string]any{"body": "Here", "attachment_ids": []string{up.ID.String()}}).Want(t, 201).JSON(t, &reply)
+	if a, _ := reply["attachments"].([]any); len(a) != 1 || a[0].(map[string]any)["filename"] != "notes.txt" {
+		t.Fatalf("reply attachments %v", reply["attachments"])
+	}
+	e.Do("POST", path, customer, map[string]any{"body": "Again", "attachment_ids": []string{up.ID.String()}}).Want(t, 422)
+	e.Do("POST", path, customer, map[string]any{"body": "Stranger", "attachment_ids": []string{uuid.NewString()}}).Want(t, 422)
+	var n int
+	e.Scalar(`SELECT count(*) FROM messages WHERE ticket_id=$1 AND direction='inbound'`, &n, tk.ID)
+	if n != 1 { // only the accepted reply; refused ones leave nothing behind
+		t.Fatalf("messages %d", n)
+	}
+}
