@@ -267,7 +267,7 @@ func (s *Service) assignInstance(ctx context.Context, p *auth.Principal, rawID, 
 		return ConnectionView{}, httpx.E(http.StatusUnprocessableEntity, "whatsapp_instance_mismatch", "No available provider instance holds this session.")
 	}
 	err = s.withLease(ctx, c, "assign", func(epoch int64) error {
-		return httpx.Wrap(s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+		return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 			tag, err := tx.Exec(ctx, `UPDATE whatsapp_connections SET provider_instance = $3, updated_at = now()
 				WHERE workspace_id = $1 AND id = $2 AND provider_instance = $4 AND lifecycle_epoch = $5`,
 				c.WorkspaceID, c.ID, instance, c.ProviderInstance, epoch)
@@ -279,13 +279,13 @@ func (s *Service) assignInstance(ctx context.Context, p *auth.Principal, rawID, 
 			}
 			c.ProviderInstance = instance
 			return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.instance_assigned", whatsappConnectionType, &c.ID, map[string]any{"provider": ProviderTefway, "instance": instance})
-		}))
+		})
 	})
 	if db.IsUniqueViolation(err, "whatsapp_connections_instance_uq") {
 		return ConnectionView{}, httpx.Conflict("This WhatsApp provider instance is already in use.")
 	}
 	if err != nil {
-		return ConnectionView{}, err
+		return ConnectionView{}, httpx.Wrap(err)
 	}
 	return s.view(c, false), nil
 }

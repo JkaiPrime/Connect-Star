@@ -198,13 +198,13 @@ func (s *Service) storeTefwayMedia(ctx context.Context, c connection, a jobs.Wha
 	}
 	linked := false
 	err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		var body, html string
-		err := tx.QueryRow(ctx, `SELECT body_text, body_html FROM messages WHERE workspace_id = $1 AND id = $2 AND direction = 'inbound' FOR UPDATE`,
-			a.WorkspaceID, a.MessageID).Scan(&body, &html)
+		var body, html, state string
+		err := tx.QueryRow(ctx, `SELECT body_text, body_html, COALESCE(delivery_meta->'media'->>'state', '') FROM messages WHERE workspace_id = $1 AND id = $2 AND direction = 'inbound' FOR UPDATE`,
+			a.WorkspaceID, a.MessageID).Scan(&body, &html, &state)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
-		if err != nil {
+		if err != nil || state == mediaStored { // a concurrent pull already linked the file
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO attachments (id, workspace_id, message_id, filename, content_type, size_bytes, storage_key, inline)
@@ -337,7 +337,7 @@ func (s *Service) retryTefwayMedia(ctx context.Context, p *auth.Principal, messa
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		patch, _ := json.Marshal(map[string]any{"state": mediaPending, "reason": ""})
 		if _, err := tx.Exec(ctx, `UPDATE messages SET delivery_meta = jsonb_set(delivery_meta, '{media}', delivery_meta->'media' || $3::jsonb)
-			WHERE workspace_id = $1 AND id = $2`, p.WorkspaceID, messageID, patch); err != nil {
+			WHERE workspace_id = $1 AND id = $2 AND delivery_meta->'media'->>'state' = 'failed'`, p.WorkspaceID, messageID, patch); err != nil {
 			return err
 		}
 		if _, err := s.d.Jobs.InsertTx(ctx, tx, args, &river.InsertOpts{MaxAttempts: jobs.WhatsAppMediaAttempts}); err != nil {

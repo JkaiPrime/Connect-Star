@@ -96,6 +96,7 @@ func NewTefwayClient(rawURL, adminToken string, hc *http.Client) (*TefwayClient,
 		tr := http.DefaultTransport.(*http.Transport).Clone()
 		tr.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12} // verified, system roots
 		tr.Proxy = nil
+		tr.DisableCompression = true // a media body keeps its Content-Length
 		hc = &http.Client{Transport: tr}
 	}
 	c := *hc

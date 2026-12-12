@@ -131,7 +131,7 @@ func (c *TefwayClient) SendMedia(ctx context.Context, token, phone, kind, conten
 			_, err = bw.WriteString(`,"FileName":` + str(fileName))
 		}
 		if err == nil {
-			_, err = bw.WriteString(`,"` + field + `":"data:` + contentType + `;base64,`)
+			_, err = bw.WriteString(`,"` + field + `":"data:` + strings.Trim(str(contentType), `"`) + `;base64,`)
 		}
 		if err == nil {
 			enc := base64.NewEncoder(base64.StdEncoding, bw)
