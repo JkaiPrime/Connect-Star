@@ -7,3 +7,9 @@ export type CustomerUpload = CustomerAttachment & { inline: boolean };
 export type Page<T> = { data: T[]; next_cursor: string | null };
 export type CustomerToken = { access_token: string; expires_at: string };
 export type CustomerLogin = (CustomerToken & { change_password?: false }) | { change_password: true };
+/** The public help center's home (GET /v1/public/help/{slug}): the topics and featured articles the portal's home shows. */
+export type HelpHome = {
+  title: string;
+  collections: { id: string; name: string; slug: string; description: string; article_count: number }[];
+  featured: { id: string; title: string; slug: string; excerpt: string; path: string }[];
+};

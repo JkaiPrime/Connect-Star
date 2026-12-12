@@ -161,6 +161,48 @@
       "upload_failed": "{{name}} をアップロードできませんでした。",
       "uploading": "アップロード中…"
     },
-    "attachments": "添付ファイル"
+    "attachments": "添付ファイル",
+    "powered_by": "Powered by ConnectStar",
+    "theme": {
+      "label": "Theme: {{value}}",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "nav": {
+      "label": "Help center",
+      "home": "Home",
+      "help": "Knowledge base",
+      "tickets": "My requests",
+      "new": "New request",
+      "sign_in": "Sign in"
+    },
+    "home": {
+      "title": "How can we help?",
+      "subtitle": "Search the knowledge base, browse a topic, or open a request.",
+      "search": "Search the knowledge base",
+      "topics": "Topics",
+      "featured": "Featured articles",
+      "recent": "Your recent requests",
+      "recent_hint": "Follow up on what you already asked.",
+      "cant_find": "Cannot find an answer?",
+      "cant_find_hint": "Open a request and the team will reply.",
+      "articles_other": "{{count}} articles"
+    },
+    "list": {
+      "search": "Search by subject or number",
+      "filter": "Filter by status",
+      "all": "All",
+      "no_match": "No request matches your search.",
+      "updated": "Updated {{when}}"
+    },
+    "reply_files": {
+      "attach": "Attach files",
+      "limit": "You can attach up to {{count}} files.",
+      "too_big": "A file is larger than 10 MB.",
+      "failed": "A file could not be uploaded.",
+      "uploading": "Uploading",
+      "remove": "Remove {{name}}"
+    }
   }
 }

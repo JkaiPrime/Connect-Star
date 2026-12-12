@@ -165,6 +165,50 @@
       "upload_failed": "Não foi possível carregar {{name}}.",
       "uploading": "A carregar…"
     },
-    "attachments": "Anexos"
+    "attachments": "Anexos",
+    "powered_by": "Powered by ConnectStar",
+    "theme": {
+      "label": "Tema: {{value}}",
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Sistema"
+    },
+    "nav": {
+      "label": "Central de ajuda",
+      "home": "Início",
+      "help": "Base de conhecimento",
+      "tickets": "Meus tickets",
+      "new": "Novo ticket",
+      "sign_in": "Entrar"
+    },
+    "home": {
+      "title": "Como podemos ajudar?",
+      "subtitle": "Pesquise na base de conhecimento, escolha um assunto ou abra um ticket.",
+      "search": "Pesquisar na base de conhecimento",
+      "topics": "Assuntos",
+      "featured": "Artigos em destaque",
+      "recent": "Seus tickets recentes",
+      "recent_hint": "Acompanhe o que você já solicitou.",
+      "cant_find": "Não encontrou a resposta?",
+      "cant_find_hint": "Abra um ticket e a equipe responderá.",
+      "articles_one": "{{count}} artigo",
+      "articles_many": "{{count}} artigos",
+      "articles_other": "{{count}} artigos"
+    },
+    "list": {
+      "search": "Buscar por assunto ou número",
+      "filter": "Filtrar por status",
+      "all": "Todos",
+      "no_match": "Nenhum ticket corresponde à busca.",
+      "updated": "Atualizado {{when}}"
+    },
+    "reply_files": {
+      "attach": "Anexar arquivos",
+      "limit": "Você pode anexar até {{count}} arquivos.",
+      "too_big": "Um arquivo tem mais de 10 MB.",
+      "failed": "Não foi possível enviar um arquivo.",
+      "uploading": "Enviando",
+      "remove": "Remover {{name}}"
+    }
   }
 }

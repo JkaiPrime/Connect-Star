@@ -1,7 +1,7 @@
 import { ApiError, send } from "@/lib/api/client";
 import { config } from "@/lib/config";
 import { queryClient } from "@/lib/queryClient";
-import type { CustomerToken, CustomerLogin, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page } from "./types";
+import type { CustomerToken, CustomerLogin, HelpHome, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page } from "./types";
 
 let accessToken: string | null = null;
 let activeSlug: string | null = null;
@@ -93,6 +93,8 @@ async function uploadFile(slug: string, file: File): Promise<CustomerUpload> {
 }
 export const customerPortal = {
   config: (slug: string) => request<PortalConfig>(`${publicPath(slug)}/config`),
+  /** The help center's topics and featured articles; public, so the home shows them before sign-in. */
+  help: (slug: string) => request<HelpHome>(`/v1/public/help/${encodeURIComponent(slug)}`),
   login: async (slug: string, email: string, password: string, turnstile_token?: string) => {
     clearCustomer();
     const result = await request<CustomerLogin>(`${publicPath(slug)}/auth/login`, { email, password, turnstile_token });
@@ -114,5 +116,6 @@ export const customerPortal = {
     authed<CustomerTicket>(slug, "/v1/customer/portal/tickets", { workspace_slug: slug, subject, body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),
   /** Uploads one file for a request; the answer's id goes in the request's attachment ids. */
   upload: (slug: string, file: File) => uploadFile(slug, file),
-  reply: (slug: string, id: string, body: string) => authed<CustomerMessage>(slug, `/v1/customer/portal/tickets/${encodeURIComponent(id)}/messages`, { body }),
+  reply: (slug: string, id: string, body: string, attachmentIds: string[] = []) =>
+    authed<CustomerMessage>(slug, `/v1/customer/portal/tickets/${encodeURIComponent(id)}/messages`, { body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),
 };
