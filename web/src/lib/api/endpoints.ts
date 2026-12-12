@@ -567,6 +567,8 @@ export const api = {
     /** Ends the pairing; the server refuses it without the explicit confirmation. */
     logoutSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/logout`, { confirm: true }),
     /** The pairing QR, read on demand and never cached. */
+    assignInstance: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/instance`, {}),
+    retryMedia: (messageId: string) => http.post<{ queued: boolean }>(`/v1/whatsapp/messages/${messageId}/media/retry`),
     qr: (id: string) => http.get<T.WhatsAppQR>(`/v1/whatsapp/connections/${id}/session/qr`),
     reconcile: (id: string) => http.post<void>(`/v1/whatsapp/connections/${id}/reconcile`),
     /** Disconnects a QR-paired connection; its session at the provider is destroyed with it. */

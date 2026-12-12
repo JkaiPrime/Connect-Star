@@ -158,3 +158,6 @@ func NormalizeTefwayForTest(connID uuid.UUID, sessionID string, typ string, even
 	out, err := normalizeTefwayEvent(connection{ID: connID, SessionID: sessionID, Provider: ProviderTefway}, env)
 	return out.payload, out.externalID, out.skip, err
 }
+
+// SetTefwayInstanceClient registers a provider client for one more instance id.
+func (s *Service) SetTefwayInstanceClient(instance string, c *TefwayClient) { s.tefway[instance] = c }

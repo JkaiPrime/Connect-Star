@@ -96,7 +96,11 @@
     "deleteBody": "{{name}} é desconectado e a sessão, o pareamento e o histórico de mensagens são excluídos no provedor. Isso não pode ser desfeito. Os tickets daqui ficam.",
     "delete": "Excluir sessão",
     "deleted": "A conexão e a sessão foram excluídas.",
-    "deleteError": "Não foi possível excluir a sessão"
+    "deleteError": "Não foi possível excluir a sessão",
+    "assigned": "Instância do provedor atribuída.",
+    "assignError": "Não foi possível atribuir uma instância do provedor",
+    "needsInstance": "Esta sessão não está ligada a uma instância do provedor. Atribua uma para usá-la.",
+    "assign": "Atribuir instância"
   },
   "qr": {
     "title": "Leia o QR code",

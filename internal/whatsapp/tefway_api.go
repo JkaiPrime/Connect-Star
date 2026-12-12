@@ -244,6 +244,26 @@ func (s *Service) registerTefwayAPI(api huma.API) {
 			return &struct{ Body ConnectionView }{s.view(c, false)}, nil
 		})
 
+	huma.Register(api, huma.Operation{OperationID: "assign-whatsapp-instance", Method: http.MethodPost,
+		Path: "/v1/whatsapp/connections/{id}/instance", Tags: tags, Summary: "Give a parked QR session its provider instance",
+		Description: "Assigns one of the free instances the operator configured to a session that has none. The instance must hold the session. Leave instance empty to take the first free one."},
+		func(ctx context.Context, in *struct {
+			ID   string `path:"id"`
+			Body struct {
+				Instance string `json:"instance,omitempty" maxLength:"64" doc:"An instance id from the providers list; empty takes the first free one"`
+			}
+		}) (*struct{ Body ConnectionView }, error) {
+			p, err := requireAdminUser(ctx)
+			if err != nil {
+				return nil, err
+			}
+			v, err := s.assignInstance(ctx, p, in.ID, in.Body.Instance)
+			if err != nil {
+				return nil, err
+			}
+			return &struct{ Body ConnectionView }{v}, nil
+		})
+
 	huma.Register(api, huma.Operation{OperationID: "get-whatsapp-session", Method: http.MethodGet,
 		Path: "/v1/whatsapp/connections/{id}/session", Tags: tags, Summary: "A QR-paired connection's session state",
 		Description: "Reads the provider's state and stores it. An unreachable provider answers the last known state with provider_reachable false."},

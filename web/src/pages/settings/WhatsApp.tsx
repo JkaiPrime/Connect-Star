@@ -442,7 +442,25 @@ function TefwayControls({ c }: { c: WhatsAppConnection }) {
     },
     onError: (e) => toast.error(e, t("session.deleteError")),
   });
+  const assign = useMutation({
+    mutationFn: () => api.whatsapp.assignInstance(c.id),
+    onSuccess: () => {
+      refresh();
+      toast.success(t("session.assigned"));
+    },
+    onError: (e) => toast.error(e, t("session.assignError")),
+  });
   const running = state === "connected" || state === "awaiting_qr" || state === "starting" || state === "reconnecting";
+  // A parked session has no provider instance yet: nothing else works until an admin assigns one.
+  if (c.needs_instance)
+    return (
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <span className="max-w-[260px] text-right text-[12px] text-fg-3">{t("session.needsInstance")}</span>
+        <Button loading={assign.isPending} onClick={() => assign.mutate()}>
+          {t("session.assign")}
+        </Button>
+      </div>
+    );
   return (
     <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
       {!running && (

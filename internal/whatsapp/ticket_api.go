@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -32,6 +33,8 @@ type TicketState struct {
 	// Provider is the connection's provider ("meta" or "tefway"); a Tefway WhatsApp session
 	// has no reply window and no templates, so the composer hides them.
 	Provider string `json:"provider,omitempty"`
+	// IsGroup: the conversation is a WhatsApp group (Tefway provider), not one customer.
+	IsGroup bool `json:"is_group,omitempty"`
 }
 
 // registerTicketAPI mounts a ticket's WhatsApp state.
@@ -75,6 +78,7 @@ func (s *Service) registerTicketAPI(api huma.API) {
 				out.Body.WindowOpen = th.Open(time.Now())
 				out.Body.Provider = c.provider()
 			}
+			out.Body.IsGroup = strings.HasSuffix(th.WaID, "@g.us")
 			out.Body.WindowClosesAt = th.ClosesAt()
 			return out, nil
 		})

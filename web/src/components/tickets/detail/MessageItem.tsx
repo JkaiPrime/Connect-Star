@@ -28,6 +28,7 @@ import { mentionExtension, useSuggest } from "./suggestions";
 import { useConfirm } from "@/components/ui/confirm";
 import { SourceDialog } from "@/components/messages/SourceDialog";
 import { AttachmentList } from "@/components/messages/Attachments";
+import { WhatsAppInbound } from "./WhatsAppInbound";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
 import { useNow } from "@/lib/useNow";
@@ -761,6 +762,7 @@ export const MessageItem = memo(function MessageItem({
             )}
           </div>
         )}
+        <WhatsAppInbound m={m} />
         <TranslatedNote tr={tr} />
         {body.held > 0 && <HeldImages onLoad={setRemote} />}
         {editing ? <NoteEditor m={m} onDone={() => setEditing(false)} /> : <Body body={body} />}

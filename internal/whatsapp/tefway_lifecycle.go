@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/useopendesk/opendesk/internal/audit"
+	"github.com/useopendesk/opendesk/internal/auth"
 	"github.com/useopendesk/opendesk/internal/config"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/httpx"
@@ -207,4 +209,83 @@ func (s *Service) destroySession(ctx context.Context, sessionID, instance string
 // lifecycle operation makes it a no-op.
 func (s *Service) setSessionStateAt(ctx context.Context, q db.Querier, c connection, state, reason string, epoch int64) error {
 	return s.writeSessionState(ctx, q, c.WorkspaceID, c.ID, state, reason, false, epoch)
+}
+
+// unassignedPrefix starts the provider_instance of a session parked without an instance.
+const unassignedPrefix = "unassigned-"
+
+// assignInstance gives a parked session one of the free instances the operator configured, only
+// when that instance's provider itself holds the session's token: the choice is the operator's
+// list (never a URL a workspace typed) and the session must really be there. The lease and its
+// epoch order it against any other lifecycle operation; the change is audited.
+func (s *Service) assignInstance(ctx context.Context, p *auth.Principal, rawID, asked string) (ConnectionView, error) {
+	c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, rawID)
+	if err != nil {
+		return ConnectionView{}, err
+	}
+	if c.provider() != ProviderTefway {
+		return ConnectionView{}, unsupportedHTTP("session", c.provider())
+	}
+	if !strings.HasPrefix(c.ProviderInstance, unassignedPrefix) {
+		return ConnectionView{}, httpx.E(http.StatusConflict, "whatsapp_instance_assigned", "This session already has a provider instance.")
+	}
+	// Named: that instance alone. Not named: the free instances this workspace may take, and the one
+	// whose provider holds this session is the answer.
+	var candidates []string
+	if strings.TrimSpace(asked) != "" {
+		instance, err := s.chooseInstance(ctx, p.WorkspaceID, asked)
+		if err != nil {
+			return ConnectionView{}, err
+		}
+		candidates = []string{instance}
+	} else if candidates, err = s.instancesFor(ctx, p.WorkspaceID); err != nil {
+		return ConnectionView{}, httpx.Wrap(err)
+	}
+	if len(candidates) == 0 {
+		return ConnectionView{}, httpx.E(http.StatusConflict, "whatsapp_instance_unavailable", "Every WhatsApp provider instance is in use. Ask your administrator to add one.")
+	}
+	creds, err := s.openTefwayCredentials(c)
+	if err != nil {
+		return ConnectionView{}, httpx.Wrap(err)
+	}
+	instance := ""
+	for _, id := range candidates {
+		cl := s.tefwayClientFor(id)
+		if cl == nil {
+			continue
+		}
+		_, err := cl.Status(ctx, creds.SessionToken)
+		if err == nil {
+			instance = id
+			break
+		}
+		if !IsProviderKind(err, ProviderUnauthorized) && !IsProviderKind(err, ProviderNotFound) {
+			return ConnectionView{}, providerHTTP(err)
+		}
+	}
+	if instance == "" {
+		return ConnectionView{}, httpx.E(http.StatusUnprocessableEntity, "whatsapp_instance_mismatch", "No available provider instance holds this session.")
+	}
+	err = s.withLease(ctx, c, "assign", func(epoch int64) error {
+		return httpx.Wrap(s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+			tag, err := tx.Exec(ctx, `UPDATE whatsapp_connections SET provider_instance = $3, updated_at = now()
+				WHERE workspace_id = $1 AND id = $2 AND provider_instance = $4 AND lifecycle_epoch = $5`,
+				c.WorkspaceID, c.ID, instance, c.ProviderInstance, epoch)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() == 0 {
+				return httpx.Conflict("This session changed while it was being assigned. Try again.")
+			}
+			c.ProviderInstance = instance
+			return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.instance_assigned", whatsappConnectionType, &c.ID, map[string]any{"provider": ProviderTefway, "instance": instance})
+		}))
+	})
+	if db.IsUniqueViolation(err, "whatsapp_connections_instance_uq") {
+		return ConnectionView{}, httpx.Conflict("This WhatsApp provider instance is already in use.")
+	}
+	if err != nil {
+		return ConnectionView{}, err
+	}
+	return s.view(c, false), nil
 }

@@ -681,7 +681,63 @@ and when a session reconnects (once per quarter hour).
 is never stored per workspace. The QR is read from the provider on each call and is never
 stored, logged or cached.
 
-Not available on a Tefway connection: files, templates, groups, reactions, edits.
+### Tefway media
+
+The provider (durable ingest profile) acknowledges an incoming media message to WhatsApp only after
+it committed the message event, carrying an attachment descriptor (`attachment`: a 32-hex id, kind,
+declared mime type, size, state `pending`; never a path or URL), and a recovery record. The adapter
+stores the message at once with its caption or placeholder (`[image]`) and queues `whatsapp.media`
+(`WhatsAppMediaArgs`) in the same transaction. The job pulls the bytes with the session token
+(`GET /chat/media/{id}`; another session's id is not found): `pending` snoozes (30 s, up to 24 h),
+`failed` records the provider's reason, a transient error retries (8 attempts, then `unavailable`),
+`stored` streams the file into `d.Storage` under `min(hd.MaxAttachmentBytes, 16 MB)` (documents:
+`hd.MaxAttachmentBytes`) after `hd.IsExecutable`, `hd.DetectType`, `hd.CleanFilename` and a SHA-256
+check against the header, links one `attachments` row to the existing message and publishes
+`message.updated`. The state is `messages.delivery_meta.media`
+(`{state: pending|stored|failed, attachment, kind, filename, reason}`); a message is never removed
+by a file failure. An agent retries a failed file with
+`POST /v1/whatsapp/messages/{id}/media/retry` (agent role, ticket visibility applies): it asks the
+provider to requeue its download (`POST /chat/media/{id}/retry`), sets `pending` and queues the job
+again. Reasons: `expired`, `integrity`, `too_large`, `disk_full`, `unavailable`, `unsupported`,
+`refused`; no retry is offered for `too_large` and `refused`. Without a descriptor (a provider outside
+the durable profile) a media message arrives as its caption or placeholder, as before. Albums are
+separate WhatsApp messages and arrive as separate messages.
+
+Outgoing: one file per reply (images, documents, audio, video; the caption is the reply's text, audio
+takes none and a reply with both is refused with a reason). The file is streamed from storage to the
+provider as a data URL (never an HTTP URL) with `Id = OD<message uuid>`, so every receipt echoes it.
+The outcome contract is the text send's: a refusal fails the message, a failure that proves nothing
+was sent retries, anything else (timeout, reset after the write) is `unknown` and only an agent's
+confirmed resend sends it again; a late receipt naming the id resolves it.
+
+### Tefway groups
+
+A group message (`@g.us` chat) opens or continues the conversation of that group: `wa_id` is the
+group JID and a contact named by the group's subject (read best effort from the provider once, then
+`ContactWithoutPhone`) stands for it. A participant never becomes a contact: the author is
+`delivery_meta.group` (`{jid, participant, participant_lid?, name?}`), the participant's phone when
+WhatsApp supplied it with the message or this session already linked the LID (read only; a group
+never creates or changes a link), else the LID as itself; the name is `displayname.Clean`ed and for
+display only, nothing is matched by it. A group message's `provider_message_id` is
+`grp:<connection id>:<group jid>:<id>`, so connections in the same group keep their own copy; a
+replayed or duplicated id is one message. A reply in the group goes to the group JID under the
+client id; receipts of group sends are not applied. `GET /v1/tickets/{id}/whatsapp` adds
+`is_group`. Group administration, broadcasts and mass messages are not available.
+
+A reply's context (`contextInfo.stanzaID` on text, media) shows as `delivery_meta.reply_to`
+(`{message_id, direction, excerpt}`) when the message it answers is in the same ticket.
+
+### Assigning an instance
+
+A session parked as `unassigned-<id>` (migration 792) reports `needs_instance`. A workspace admin
+assigns it with `POST /v1/whatsapp/connections/{id}/instance` (`instance` optional, only a name from
+the operator's list, never a URL). The chosen instance must be free, allowed for the workspace and
+its provider must authenticate the session's token; with no name, the free instance whose provider
+holds the session is used. It runs under the lifecycle lease (the epoch moves), is a compare and
+set against the parked value and is audited (`whatsapp.instance_assigned`).
+
+Not available on a Tefway connection: templates, reactions, edits, outgoing quoted replies,
+receipts of group sends.
 
 ## Not yet
 

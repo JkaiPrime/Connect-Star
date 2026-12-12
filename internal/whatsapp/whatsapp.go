@@ -205,6 +205,9 @@ type ConnectionView struct {
 	ReconciledAt       *time.Time `json:"reconciled_at,omitempty"`
 	ReconcileStatus    string     `json:"reconcile_status,omitempty"`
 	Capabilities       *Caps      `json:"capabilities,omitempty"`
+	// NeedsInstance: a session parked without a provider instance (several sessions once shared the
+	// one endpoint); an admin assigns it one of the free instances the operator configured.
+	NeedsInstance bool `json:"needs_instance,omitempty"`
 	// WebhookURL is only set for admins: it is the URL Meta's app points at this connection.
 	WebhookURL string `json:"webhook_url,omitempty"`
 }
@@ -221,6 +224,7 @@ func (s *Service) view(c connection, showWebhook bool) ConnectionView {
 		v.SessionState, v.SessionStateReason, v.SessionStateAt = c.SessionState, c.SessionStateReason, c.SessionStateAt
 		v.ReconciledAt, v.ReconcileStatus, v.Capabilities = c.ReconciledAt, c.ReconcileStatus, &caps
 		v.APIVersion, v.PhoneNumberID, v.WABAID = "", "", ""
+		v.NeedsInstance = strings.HasPrefix(c.ProviderInstance, unassignedPrefix)
 		showWebhook = false // a QR session's webhook is internal: the provider is configured, never the admin
 	}
 	if showWebhook {

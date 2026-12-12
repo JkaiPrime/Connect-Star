@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightLeft, ChevronDown, Eye, Lock, MessagesSquare, Paperclip, TriangleAlert, X } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Eye, Lock, MessagesSquare, Paperclip, TriangleAlert, Users, X } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -469,10 +469,6 @@ export const Composer = forwardRef<
   const whatsappReply = ticket.channel === "whatsapp" && mode === "reply";
   const upload = (files: FileList | File[]) => {
     const list = Array.from(files);
-    if (whatsappReply && whatsapp?.provider === "tefway") {
-      toast.error(t("composer.whatsappQrNoFiles")); // a QR-paired session sends text only
-      return;
-    }
     if (!whatsappReply) {
       uploadFiles(list, setUploads);
       return;
@@ -725,6 +721,11 @@ export const Composer = forwardRef<
         {mode === "reply" && <ScheduledReplyControls ticketId={ticket.id} draft={ownDraft.draft} onSent={() => { if (modeRef.current === "reply") { setDraft({ html: "" }); editor.current?.clear(); setUploads([]); } }} />}
         <ScheduleReplyDialog open={scheduleOpen} onOpenChange={setScheduleOpen} busy={scheduleReply.isPending} onSchedule={(at) => submit(undefined, { sendAt: at })} />
         {ticket.channel === "whatsapp" && mode === "reply" && whatsapp && <WhatsAppWindow state={whatsapp} onTemplates={() => setTemplatesOpen(true)} />}
+        {ticket.channel === "whatsapp" && mode === "reply" && whatsapp?.is_group && (
+          <p role="note" className="flex items-center gap-1.5 px-1 text-[11.5px] text-fg-3">
+            <Users className="size-3 shrink-0 text-fg-4" /> {t("composer.whatsappGroup")}
+          </p>
+        )}
         <AnimatePresence initial={false}>
           {others.length > 0 && mode === "reply" && (
             <motion.div

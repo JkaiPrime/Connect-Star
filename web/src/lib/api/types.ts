@@ -1340,6 +1340,8 @@ export type WhatsAppConnection = {
   reconciled_at?: string | null;
   /** What the connection's provider can do; absent for Meta. */
   capabilities?: WhatsAppCapabilities;
+  /** A QR session parked without a provider instance: an admin assigns one. */
+  needs_instance?: boolean;
   /** Where Meta delivers this number's messages: admins only. */
   webhook_url?: string;
   created_at: string;
@@ -1377,6 +1379,8 @@ export type WhatsAppTicketState = {
   window_closes_at: string | null;
   /** The connection's provider; a QR-paired session has no reply window and no templates. */
   provider?: WhatsAppProvider;
+  /** The conversation is a WhatsApp group, not one customer. */
+  is_group?: boolean;
 };
 /** A template approved at Meta and synced into the workspace (contracts/whatsapp.md "Templates"). */
 export type WhatsAppTemplate = {
@@ -1411,6 +1415,12 @@ export type WhatsAppDeliveryMeta = {
   provider_error?: string;
   /** Meta's numeric error code, e.g. 131047 for a closed window. */
   provider_error_code?: number;
+  /** An incoming Tefway attachment's state: the message is stored first, the file is pulled after it. */
+  media?: { state: "pending" | "stored" | "failed"; attachment: string; kind: string; filename?: string; reason?: "expired" | "integrity" | "too_large" | "disk_full" | "unavailable" | "unsupported" | "refused" };
+  /** A group message's author inside the group; names are display only. */
+  group?: { jid: string; participant: string; participant_lid?: string; name?: string };
+  /** The message of the same ticket this one answers. */
+  reply_to?: { message_id: string; direction: "inbound" | "outbound"; excerpt: string };
   whatsapp_template?: {
     id?: string;
     name?: string;

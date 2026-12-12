@@ -115,7 +115,11 @@
     "deleteBody": "{{name}} is disconnected and its session, pairing and message history are deleted at the provider. This cannot be undone. Tickets here stay.",
     "delete": "Delete session",
     "deleted": "The connection and its session were deleted.",
-    "deleteError": "Couldn't delete the session"
+    "deleteError": "Couldn't delete the session",
+    "assigned": "Provider instance assigned.",
+    "assignError": "Could not assign a provider instance",
+    "needsInstance": "This session is not attached to a provider instance. Assign one to use it.",
+    "assign": "Assign instance"
   },
   "qr": {
     "title": "Scan the QR code",

@@ -1,12 +1,12 @@
 {
   "composer": {
     "whatsappQr": "Conectado por QR code. Não há janela de resposta, e modelos e arquivos não estão disponíveis.",
-    "whatsappQrNoFiles": "Esta conexão de WhatsApp envia só texto. Arquivos não estão disponíveis.",
     "whatsappWindowOpen": "Janela do WhatsApp aberta. Restam {{left}} para responder.",
     "whatsappWindowClosed": "A janela de 24 horas está fechada, então só um modelo pode ser enviado.",
     "whatsappDisconnected": "Este número de WhatsApp não está conectado. Um administrador pode conectá-lo de novo em Configurações > WhatsApp.",
     "whatsappTemplate": "Enviar modelo",
-    "whatsappOneFile": "O WhatsApp aceita um arquivo por mensagem. Remova o arquivo para anexar outro."
+    "whatsappOneFile": "O WhatsApp aceita um arquivo por mensagem. Remova o arquivo para anexar outro.",
+    "whatsappGroup": "Este é um grupo do WhatsApp. Sua resposta vai para todos os participantes."
   },
   "waiting": {
     "whatsapp": "WhatsApp",
@@ -54,6 +54,25 @@
       "delivered": "Entregue",
       "read": "Lida",
       "failed": "Não entregue"
+    },
+    "media": {
+      "pending": "Recebendo o arquivo…",
+      "failed": "Arquivo não recebido",
+      "retrying": "Tentando obter o arquivo de novo.",
+      "retry": "Tentar de novo",
+      "reason": {
+        "expired": "O WhatsApp não tem mais este arquivo. Peça ao cliente para enviá-lo de novo.",
+        "integrity": "O arquivo chegou corrompido e não foi guardado.",
+        "too_large": "O arquivo é maior do que esta caixa de entrada aceita.",
+        "disk_full": "O provedor ficou sem espaço de armazenamento. Avise o administrador.",
+        "unavailable": "O provedor ainda não conseguiu entregar o arquivo.",
+        "unsupported": "Este tipo de arquivo não é suportado.",
+        "refused": "O tipo do arquivo não é permitido e ele não foi guardado."
+      }
+    },
+    "replyContext": {
+      "team": "Nossa resposta",
+      "customer": "Cliente"
     }
   }
 }
