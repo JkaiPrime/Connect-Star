@@ -590,6 +590,20 @@ type WhatsAppReconcileArgs struct {
 
 func (WhatsAppReconcileArgs) Kind() string { return "whatsapp.reconcile" }
 
+// WhatsAppMediaArgs pulls one incoming Tefway WhatsApp attachment from the provider and links it
+// to its message. The message is already stored; a failure here never removes it. Owner: whatsapp.
+type WhatsAppMediaArgs struct {
+	WorkspaceID  uuid.UUID `json:"workspace_id"`
+	ConnectionID uuid.UUID `json:"connection_id"`
+	MessageID    uuid.UUID `json:"message_id"`
+	AttachmentID string    `json:"attachment_id"`
+}
+
+func (WhatsAppMediaArgs) Kind() string { return "whatsapp.media" }
+
+// WhatsAppMediaAttempts bounds the pull; the last failure is kept as an actionable status.
+const WhatsAppMediaAttempts = 8
+
 // WhatsAppPruneArgs removes applied Meta deliveries older than the channel's retention.
 // Owner: whatsapp.
 type WhatsAppPruneArgs struct{}

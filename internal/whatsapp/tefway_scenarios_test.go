@@ -187,7 +187,7 @@ func TestTefwayProviderSelectionAndConfiguration(t *testing.T) {
 	if !p.Meta || !p.Tefway {
 		t.Fatalf("providers %+v", p)
 	}
-	if h.conn.Provider != "tefway" || h.conn.SessionState != "stopped" || h.conn.Capabilities == nil || h.conn.Capabilities.Media || h.conn.Capabilities.Templates || !h.conn.Capabilities.EchoesCorrelation {
+	if h.conn.Provider != "tefway" || h.conn.SessionState != "stopped" || h.conn.Capabilities == nil || !h.conn.Capabilities.Media || !h.conn.Capabilities.Groups || h.conn.Capabilities.Templates || !h.conn.Capabilities.EchoesCorrelation {
 		t.Fatalf("connection %+v", h.conn)
 	}
 	if h.conn.WebhookURL != "" || h.conn.PhoneNumberID != "" {
@@ -528,22 +528,18 @@ func TestTefwayUnsupportedInboundStaysVisible(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("unsupported kind stored %d times", n)
 	}
-	// Groups, own messages and unread kinds are acknowledged and not stored.
+	// Own messages are acknowledged and not stored; a group is its own conversation (see the group tests).
 	var events0 int
 	h.e.Scalar(`SELECT count(*) FROM whatsapp_inbound_events WHERE workspace_id = $1`, &events0, h.ws.ID)
-	grp := msgEvent("120363000@g.us", "G1", "group", now)
-	grp["Info"].(map[string]any)["IsGroup"] = true
 	own := msgEvent(tfPhone+"@s.whatsapp.net", "OWN1", "mine", now)
 	own["Info"].(map[string]any)["IsFromMe"] = true
-	for _, e := range []map[string]any{grp, own} {
-		if got := h.hook(t, envelope("Message", h.sess.id, e)); got != 200 {
-			t.Fatal(got)
-		}
+	if got := h.hook(t, envelope("Message", h.sess.id, own)); got != 200 {
+		t.Fatal(got)
 	}
 	var events1 int
 	h.e.Scalar(`SELECT count(*) FROM whatsapp_inbound_events WHERE workspace_id = $1`, &events1, h.ws.ID)
 	if events1 != events0 {
-		t.Fatalf("group or own messages were stored (%d -> %d)", events0, events1)
+		t.Fatalf("own messages were stored (%d -> %d)", events0, events1)
 	}
 }
 
@@ -722,8 +718,7 @@ func TestTefwayUnsupportedOperationsAreTyped(t *testing.T) {
 	if h.f.sendCount() != 0 {
 		t.Fatal("a template reached the provider")
 	}
-	// A file: the reply is accepted into the timeline, then fails with a clear reason; nothing
-	// is silently dropped and nothing is sent without its file.
+	// A file now goes out through the provider's document route (the media tests cover every kind).
 	file := uuid.New()
 	key := "workspaces/" + h.ws.ID.String() + "/attachments/" + file.String()
 	content := []byte("%PDF-1.4 invoice")
@@ -737,11 +732,8 @@ func TestTefwayUnsupportedOperationsAreTyped(t *testing.T) {
 	}
 	h.e.Do("POST", "/v1/tickets/"+tid.String()+"/messages", h.ws.Agent.As(h.ws), map[string]any{"kind": "reply", "body_html": "<p>see attached</p>", "attachment_ids": []string{file.String()}}).Want(t, 201).JSON(t, &m)
 	h.drain(t)
-	st, ps, _ := h.deliveryOf(t, m.ID)
-	var reason string
-	h.e.Scalar(`SELECT delivery_error FROM messages WHERE id = $1`, &reason, m.ID)
-	if st != "failed" || ps != "failed" || !strings.Contains(reason, "Files cannot be sent") || h.f.sendCount() != 0 {
-		t.Fatalf("file reply: %s/%s %q, %d requests", st, ps, reason, h.f.sendCount())
+	if st, _, _ := h.deliveryOf(t, m.ID); st != "sent" || h.f.sendCount() != 0 || h.f.mediaSendCount() != 1 {
+		t.Fatalf("file reply: %s, %d text requests, %d media requests", st, h.f.sendCount(), h.f.mediaSendCount())
 	}
 	if !whatsapp.IsUnsupported(&whatsapp.UnsupportedError{Op: "media", Provider: "tefway"}) || whatsapp.IsUnsupported(errors.New("x")) {
 		t.Fatal("IsUnsupported")

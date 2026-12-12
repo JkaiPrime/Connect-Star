@@ -134,7 +134,11 @@ func (c *TefwayClient) do(ctx context.Context, method, path string, query url.Va
 	u.Path = path
 	u.RawQuery = query.Encode()
 	var rdr io.Reader
-	if body != nil {
+	switch b := body.(type) {
+	case nil:
+	case io.Reader: // a streamed body (media): the caller wrote the JSON
+		rdr = b
+	default:
 		raw, err := json.Marshal(body)
 		if err != nil {
 			return nil, &ProviderError{Kind: ProviderRejected, Msg: "request could not be encoded"}

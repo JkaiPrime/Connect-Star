@@ -164,7 +164,18 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 	// its stored copy joins the ticket. A file that will never be usable leaves the
 	// placeholder text in place; a refusal that may pass is returned for River to retry.
 	var media *inboundAttachment
-	if m.MediaID != "" {
+	// A Tefway attachment is pulled after the message is stored (tefway_media.go); only a Meta
+	// media id is fetched here.
+	attID, tefwayMedia := "", false
+	if c.provider() == ProviderTefway {
+		attID, tefwayMedia = tefwayAttachmentID(m.MediaID)
+	}
+	isGroup := c.provider() == ProviderTefway && m.Group != nil && strings.HasSuffix(m.From, "@g.us")
+	groupName := ""
+	if isGroup {
+		groupName = s.groupLabel(ctx, c, m.From)
+	}
+	if m.MediaID != "" && !tefwayMedia && c.provider() != ProviderTefway {
 		var err error
 		if media, err = s.prepareInboundMedia(ctx, c, m); err != nil {
 			return err
@@ -178,7 +189,13 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 	}
 	linked := false
 	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		id, err := resolveIdentity(ctx, s.d.Log, tx, c, m)
+		var id resolvedIdentity
+		var err error
+		if isGroup {
+			id, err = resolveGroup(ctx, tx, c, m, groupName)
+		} else {
+			id, err = resolveIdentity(ctx, s.d.Log, tx, c, m)
+		}
 		if err != nil {
 			return err
 		}
@@ -186,7 +203,11 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 		if pc.Blocked {
 			return nil
 		}
-		if err := thread.Touch(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID, pc.ID, m.ContactName, at); err != nil {
+		touchName := m.ContactName
+		if isGroup {
+			touchName = groupName
+		}
+		if err := thread.Touch(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID, pc.ID, touchName, at); err != nil {
 			return err
 		}
 		ticketID, err := thread.OpenTicket(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID)
@@ -229,10 +250,27 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE messages SET provider_message_id = $3 WHERE workspace_id = $1 AND id = $2`,
-			c.WorkspaceID, msg.ID, m.ID)
+		meta := map[string]any{}
+		if tefwayMedia {
+			meta["media"] = tefwayMediaMeta{State: mediaPending, Attachment: attID, Kind: m.Type, Filename: m.Filename}
+		}
+		if isGroup {
+			meta["group"] = groupMeta(ctx, tx, c, m)
+		}
+		if rt := replyTarget(ctx, tx, c, ticketID, m.ContextID); rt != nil {
+			meta["reply_to"] = rt
+		}
+		rawMeta, _ := json.Marshal(meta)
+		_, err = tx.Exec(ctx, `UPDATE messages SET provider_message_id = $3, delivery_meta = delivery_meta || $4::jsonb WHERE workspace_id = $1 AND id = $2`,
+			c.WorkspaceID, msg.ID, m.ID, rawMeta)
 		if err != nil {
 			return err
+		}
+		if tefwayMedia {
+			if _, err := s.d.Jobs.InsertTx(ctx, tx, jobs.WhatsAppMediaArgs{WorkspaceID: c.WorkspaceID, ConnectionID: c.ID, MessageID: msg.ID, AttachmentID: attID},
+				&river.InsertOpts{MaxAttempts: jobs.WhatsAppMediaAttempts}); err != nil {
+				return err
+			}
 		}
 		linked = true
 		return nil

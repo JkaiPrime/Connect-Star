@@ -86,11 +86,14 @@ type WebhookProfile struct {
 type WebhookMessage struct {
 	From string `json:"from"`
 	// FromAlt is the phone WhatsApp supplied for a LID sender (Tefway provider only).
-	FromAlt     string                 `json:"from_alt,omitempty"`
-	ID          string                 `json:"id"`
-	Timestamp   string                 `json:"timestamp"`
-	Type        string                 `json:"type"`
-	Context     *WebhookContext        `json:"context,omitempty"`
+	FromAlt   string          `json:"from_alt,omitempty"`
+	ID        string          `json:"id"`
+	Timestamp string          `json:"timestamp"`
+	Type      string          `json:"type"`
+	Context   *WebhookContext `json:"context,omitempty"`
+	// Group is the participant of a group message (Tefway provider only): who wrote it inside
+	// the group named by From. Names are display only.
+	Group       *WebhookGroup          `json:"group,omitempty"`
 	Text        *WebhookText           `json:"text,omitempty"`
 	Image       *WebhookMedia          `json:"image,omitempty"`
 	Video       *WebhookMedia          `json:"video,omitempty"`
@@ -104,6 +107,13 @@ type WebhookMessage struct {
 	Contacts    []WebhookSharedContact `json:"contacts,omitempty"`
 	System      *WebhookSystem         `json:"system,omitempty"`
 	Reaction    *WebhookReaction       `json:"reaction,omitempty"`
+}
+
+// WebhookGroup names the author of a group message.
+type WebhookGroup struct {
+	Participant    string `json:"participant"`
+	ParticipantAlt string `json:"participant_alt,omitempty"`
+	Name           string `json:"name,omitempty"`
 }
 
 // WebhookText is the body of a text message, or a quick reply button's text.
@@ -262,6 +272,8 @@ type ParsedMessage struct {
 	SystemType    string
 	SystemNewWAID string
 	ContextID     string
+	// Group is set for a group message: From is then the group's JID.
+	Group *WebhookGroup
 }
 
 // ParsedStatus is one delivery receipt of a message this instance sent.
@@ -319,6 +331,7 @@ func (p *WebhookPayload) ExtractMessages() []ParsedMessage {
 				if message.Context != nil {
 					parsed.ContextID = message.Context.ID
 				}
+				parsed.Group = message.Group
 				switch message.Type {
 				case "text":
 					if message.Text != nil {

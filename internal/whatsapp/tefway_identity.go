@@ -6,10 +6,12 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/useopendesk/opendesk/internal/displayname"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/httpx"
 )
@@ -141,4 +143,84 @@ func adoptLink(ctx context.Context, log *slog.Logger, tx pgx.Tx, c connection, l
 		return fail(err)
 	}
 	return sp.Commit(ctx)
+}
+
+// resolveGroup returns the conversation of a group: its JID is the wa_id and a contact of its
+// own stands for it. A participant never becomes a contact, so a group is never merged into a
+// person's conversation and no name is ever matched.
+func resolveGroup(ctx context.Context, tx pgx.Tx, c connection, m ParsedMessage, name string) (resolvedIdentity, error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "wa-group:"+c.WorkspaceID.String()+":"+c.PhoneNumberID+":"+m.From); err != nil {
+		return resolvedIdentity{}, err
+	}
+	var contactID uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT contact_id FROM whatsapp_contacts WHERE workspace_id = $1 AND phone_number_id = $2 AND wa_id = $3`,
+		c.WorkspaceID, c.PhoneNumberID, m.From).Scan(&contactID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if name == "" {
+			name = "WhatsApp group"
+		}
+		contactID, err = domain.ContactWithoutPhone(ctx, tx, c.WorkspaceID, name)
+	}
+	if err != nil {
+		return resolvedIdentity{}, err
+	}
+	var blocked bool
+	if err := tx.QueryRow(ctx, `SELECT blocked FROM contacts WHERE workspace_id = $1 AND id = $2`, c.WorkspaceID, contactID).Scan(&blocked); err != nil {
+		return resolvedIdentity{}, err
+	}
+	return resolvedIdentity{WaID: m.From, Contact: domain.PhoneContact{ID: contactID, Blocked: blocked}}, nil
+}
+
+// groupLabel is the subject to name a new group's contact with, read from the provider before
+// the transaction and only when the group has no contact yet; "" when it is known or unreadable.
+func (s *Service) groupLabel(ctx context.Context, c connection, jid string) string {
+	var known bool
+	if err := s.d.DB.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM whatsapp_contacts WHERE workspace_id = $1 AND phone_number_id = $2 AND wa_id = $3)`,
+		c.WorkspaceID, c.PhoneNumberID, jid).Scan(&known); err != nil || known {
+		return ""
+	}
+	cl := s.tefwayClientFor(c.instance())
+	creds, err := s.openTefwayCredentials(c)
+	if cl == nil || err != nil {
+		return ""
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	return cl.GroupName(ctx, creds.SessionToken, jid)
+}
+
+// groupMeta is delivery_meta.group of a group message: the participant as a phone when WhatsApp
+// supplied or this session already linked it, else the LID as itself, and the name they wrote
+// under, for display only.
+func groupMeta(ctx context.Context, tx pgx.Tx, c connection, m ParsedMessage) map[string]any {
+	g := map[string]any{"jid": m.From}
+	p := m.Group.Participant
+	if isLID(p) {
+		g["participant_lid"] = p
+		if m.Group.ParticipantAlt != "" && strings.Trim(m.Group.ParticipantAlt, "0123456789") == "" {
+			p = m.Group.ParticipantAlt
+		} else if phone, state, err := linkedPhone(ctx, tx, c.WorkspaceID, c.PhoneNumberID, p); err == nil && state == identityLinked {
+			p = phone
+		}
+	}
+	g["participant"] = p
+	if n := displayname.Clean(m.Group.Name, displayname.Person); n != "" {
+		g["name"] = n
+	}
+	return g
+}
+
+// replyTarget is the message a reply answers, when it is in the same ticket: its id, direction
+// and the start of its text. Another ticket's message is never shown.
+func replyTarget(ctx context.Context, tx pgx.Tx, c connection, ticketID uuid.UUID, providerID string) map[string]any {
+	if providerID == "" {
+		return nil
+	}
+	var id uuid.UUID
+	var dir, text string
+	if err := tx.QueryRow(ctx, `SELECT id, direction, left(body_text, 160) FROM messages WHERE workspace_id = $1 AND ticket_id = $2 AND provider_message_id = $3`,
+		c.WorkspaceID, ticketID, providerID).Scan(&id, &dir, &text); err != nil {
+		return nil
+	}
+	return map[string]any{"message_id": id, "direction": dir, "excerpt": text}
 }

@@ -44,11 +44,12 @@ type Caps struct {
 	ReplyWindow       bool `json:"reply_window"`
 }
 
-// TefwayCaps is what the pinned Tefway WhatsApp adapter supports. Media, templates and
-// groups exist in the provider's API but are not wired here: they are reported unsupported
-// instead of half done. EchoesCorrelation holds because the provider uses the client's
+// TefwayCaps is what the pinned Tefway WhatsApp adapter supports: media (images, documents,
+// audio, video; durable pull on the way in, data URL on the way out) and groups (their own
+// conversations; receipts of group sends are not applied). Templates are Meta's and are
+// reported unsupported. EchoesCorrelation holds because the provider uses the client's
 // message id as the WhatsApp message id and every receipt carries it.
-var TefwayCaps = Caps{HistorySync: true, EchoesCorrelation: true, StableEventIDs: true, SignedWebhooks: true}
+var TefwayCaps = Caps{Media: true, Groups: true, HistorySync: true, EchoesCorrelation: true, StableEventIDs: true, SignedWebhooks: true}
 
 // UnsupportedError is the typed result of an operation the connection's provider cannot do.
 type UnsupportedError struct{ Op, Provider string }

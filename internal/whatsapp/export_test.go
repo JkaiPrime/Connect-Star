@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -118,3 +119,42 @@ func (s *Service) SetSessionStateAt(ctx context.Context, wid, id uuid.UUID, stat
 
 // TestClient is the client registered for an instance.
 func (s *Service) TestClient(instance string) *TefwayClient { return s.tefway[instance] }
+
+// PullMedia runs one pull of an incoming attachment, as an early attempt.
+func (s *Service) PullMedia(ctx context.Context, a jobs.WhatsAppMediaArgs) error {
+	return s.pullTefwayMedia(ctx, a)
+}
+
+// PullMediaLastAttempt runs the pull job's work as its last attempt.
+func (s *Service) PullMediaLastAttempt(ctx context.Context, a jobs.WhatsAppMediaArgs) error {
+	job := &river.Job[jobs.WhatsAppMediaArgs]{Args: a}
+	job.JobRow = &rivertype.JobRow{Attempt: jobs.WhatsAppMediaAttempts, MaxAttempts: jobs.WhatsAppMediaAttempts}
+	return (&mediaWorker{s: s}).Work(ctx, job)
+}
+
+// SetTefwayMediaSendTimeout shortens the media send timeout and returns a function that restores it.
+func SetTefwayMediaSendTimeout(d time.Duration) func() {
+	old := tefwayMediaSendTimeout
+	tefwayMediaSendTimeout = d
+	return func() { tefwayMediaSendTimeout = old }
+}
+
+// SetMediaPendingMax changes how long a pull waits for a provider still downloading.
+func SetMediaPendingMax(d time.Duration) func() {
+	old := mediaPendingMax
+	mediaPendingMax = d
+	return func() { mediaPendingMax = old }
+}
+
+// NormalizeTefwayForTest rewrites a provider delivery for the connection and session given.
+func NormalizeTefwayForTest(connID uuid.UUID, sessionID string, typ string, event, attachment []byte) ([]byte, string, string, error) {
+	env := tefwayEnvelope{Type: typ, Event: event, UserID: sessionID}
+	if attachment != nil {
+		env.Attachment = &tefwayAttachment{}
+		if err := json.Unmarshal(attachment, env.Attachment); err != nil {
+			return nil, "", "", err
+		}
+	}
+	out, err := normalizeTefwayEvent(connection{ID: connID, SessionID: sessionID, Provider: ProviderTefway}, env)
+	return out.payload, out.externalID, out.skip, err
+}

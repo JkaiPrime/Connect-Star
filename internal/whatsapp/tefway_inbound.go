@@ -71,9 +71,32 @@ func verifyTefwaySignature(body []byte, header, secret string) bool {
 // tefwayEnvelope is the provider's delivery: the event kind, the event itself and the
 // session it belongs to.
 type tefwayEnvelope struct {
-	Type   string          `json:"type"`
-	Event  json.RawMessage `json:"event"`
-	UserID string          `json:"userID"`
+	Type       string            `json:"type"`
+	Event      json.RawMessage   `json:"event"`
+	UserID     string            `json:"userID"`
+	Attachment *tefwayAttachment `json:"attachment,omitempty"`
+}
+
+// tefwayAttachment is the provider's descriptor of a message's file: a stable id to pull the
+// bytes with, never a path or a URL. Its fields are metadata only.
+type tefwayAttachment struct {
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	MimeType string `json:"mimeType"`
+	FileName string `json:"fileName"`
+	Size     int64  `json:"size"`
+}
+
+var attachmentIDPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// tefwayContext is a message's reply context: the provider id of the message it answers.
+type tefwayContext struct {
+	StanzaID string `json:"stanzaID"`
+}
+
+type tefwayCaptioned struct {
+	Caption     string         `json:"caption"`
+	ContextInfo *tefwayContext `json:"contextInfo"`
 }
 
 type tefwayMessageEvent struct {
@@ -90,15 +113,19 @@ type tefwayMessageEvent struct {
 	Message struct {
 		Conversation        string `json:"conversation"`
 		ExtendedTextMessage *struct {
-			Text string `json:"text"`
+			Text        string         `json:"text"`
+			ContextInfo *tefwayContext `json:"contextInfo"`
 		} `json:"extendedTextMessage"`
-		ImageMessage    *struct{ Caption string } `json:"imageMessage"`
-		VideoMessage    *struct{ Caption string } `json:"videoMessage"`
+		ImageMessage    *tefwayCaptioned `json:"imageMessage"`
+		VideoMessage    *tefwayCaptioned `json:"videoMessage"`
 		DocumentMessage *struct {
-			Caption  string `json:"caption"`
-			FileName string `json:"fileName"`
+			Caption     string         `json:"caption"`
+			FileName    string         `json:"fileName"`
+			ContextInfo *tefwayContext `json:"contextInfo"`
 		} `json:"documentMessage"`
-		AudioMessage    *struct{} `json:"audioMessage"`
+		AudioMessage *struct {
+			ContextInfo *tefwayContext `json:"contextInfo"`
+		} `json:"audioMessage"`
 		StickerMessage  *struct{} `json:"stickerMessage"`
 		LocationMessage *struct {
 			Name    string  `json:"name"`
@@ -185,11 +212,17 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 		if e.Info.IsFromMe {
 			return tefwayOutcome{skip: "own message"}, nil
 		}
-		if e.Info.IsGroup || strings.HasSuffix(e.Info.Chat, "@g.us") {
-			return tefwayOutcome{skip: "group message"}, nil
-		}
+		isGroup := e.Info.IsGroup || strings.HasSuffix(e.Info.Chat, "@g.us")
 		from, kind := normalizeJID(e.Info.Chat)
-		if kind == identityOther {
+		if isGroup {
+			// A group is its own conversation, keyed by its JID; the author is the participant.
+			// Message ids are scoped to this connection and chat: the same group message reaches
+			// every connection that is a member, and each keeps its own copy.
+			if !strings.HasSuffix(e.Info.Chat, "@g.us") {
+				return tefwayOutcome{skip: "unsupported chat kind"}, nil
+			}
+			from, kind = e.Info.Chat, identityOther
+		} else if kind == identityOther {
 			return tefwayOutcome{skip: "unsupported chat kind"}, nil
 		}
 		// A LID chat keeps its LID as the sender: the phone WhatsApp itself supplied with the stanza
@@ -205,19 +238,57 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 		if alt != "" {
 			msg["from_alt"] = alt
 		}
+		scoped := func(id string) string { return id }
+		if isGroup {
+			scoped = func(id string) string { return "grp:" + c.ID.String() + ":" + e.Info.Chat + ":" + id }
+			msg["id"] = scoped(e.Info.ID)
+			part, pkind := normalizeJID(e.Info.Sender)
+			if pkind == identityOther {
+				part = ""
+			}
+			g := map[string]any{"participant": part}
+			if p, altKind := normalizeJID(e.Info.SenderAlt); altKind == identityPhone && pkind == identityLID {
+				g["participant_alt"] = p
+			}
+			if e.Info.PushName != "" {
+				g["name"] = e.Info.PushName
+			}
+			msg["group"] = g
+		}
+		var reply *tefwayContext
+		withMedia := func(typ string, body map[string]any) {
+			msg["type"] = typ
+			if att := env.Attachment; att != nil && attachmentIDPattern.MatchString(att.ID) {
+				body["id"] = tefwayMediaPrefix + att.ID
+				body["mime_type"] = att.MimeType
+				if typ == "document" && att.FileName != "" {
+					body["filename"] = att.FileName
+				}
+			}
+			msg[typ] = body
+		}
 		switch m := e.Message; {
 		case m.Conversation != "":
 			msg["type"], msg["text"] = "text", map[string]any{"body": m.Conversation}
 		case m.ExtendedTextMessage != nil && m.ExtendedTextMessage.Text != "":
 			msg["type"], msg["text"] = "text", map[string]any{"body": m.ExtendedTextMessage.Text}
+			reply = m.ExtendedTextMessage.ContextInfo
 		case m.ImageMessage != nil:
-			msg["type"], msg["image"] = "image", map[string]any{"caption": m.ImageMessage.Caption}
+			withMedia("image", map[string]any{"caption": m.ImageMessage.Caption})
+			reply = m.ImageMessage.ContextInfo
 		case m.VideoMessage != nil:
-			msg["type"], msg["video"] = "video", map[string]any{"caption": m.VideoMessage.Caption}
+			withMedia("video", map[string]any{"caption": m.VideoMessage.Caption})
+			reply = m.VideoMessage.ContextInfo
 		case m.DocumentMessage != nil:
-			msg["type"], msg["document"] = "document", map[string]any{"caption": m.DocumentMessage.Caption, "filename": m.DocumentMessage.FileName}
+			withMedia("document", map[string]any{"caption": m.DocumentMessage.Caption, "filename": m.DocumentMessage.FileName})
+			reply = m.DocumentMessage.ContextInfo
 		case m.AudioMessage != nil:
-			msg["type"], msg["audio"] = "audio", map[string]any{}
+			typ := "audio"
+			if env.Attachment != nil && env.Attachment.Kind == "voice" {
+				typ = "voice"
+			}
+			withMedia(typ, map[string]any{})
+			reply = m.AudioMessage.ContextInfo
 		case m.StickerMessage != nil:
 			msg["type"], msg["sticker"] = "sticker", map[string]any{}
 		case m.LocationMessage != nil:
@@ -229,10 +300,14 @@ func normalizeTefwayEvent(c connection, env tefwayEnvelope) (tefwayOutcome, erro
 			// visible placeholder, not dropped, so the agent knows the customer wrote.
 			msg["type"] = "unsupported"
 		}
-		// Media bytes are not fetched: an image, audio or document arrives as its caption or a
-		// placeholder (the provider's media durability is incomplete, contracts/whatsapp.md).
+		// Media bytes are never in the delivery: a stored attachment is pulled by its id after the
+		// message is applied (tefway_media.go); without an id the message arrives as its caption
+		// or a placeholder.
+		if reply != nil && reply.StanzaID != "" {
+			msg["context"] = map[string]any{"id": scoped(reply.StanzaID)}
+		}
 		value["messages"] = []any{msg}
-		if e.Info.PushName != "" {
+		if e.Info.PushName != "" && !isGroup {
 			value["contacts"] = []any{map[string]any{"wa_id": from, "profile": map[string]any{"name": e.Info.PushName}}}
 		}
 		out, err := wrapMetaPayload(c, value)

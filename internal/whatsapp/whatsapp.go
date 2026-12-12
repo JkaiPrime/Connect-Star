@@ -90,6 +90,7 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 	river.AddWorker(w, &alertWorker{s: s})
 	river.AddWorker(w, &templateSyncWorker{s: s})
 	river.AddWorker(w, &reconcileWorker{s: s})
+	river.AddWorker(w, &mediaWorker{s: s})
 }
 
 // Periodic adds the engine's periodic jobs.
@@ -117,6 +118,7 @@ func (s *Service) Register(api huma.API, r chi.Router) {
 	s.registerTemplateAPI(api, r)
 	s.registerTicketAPI(api)
 	s.registerTefwayAPI(api)
+	s.registerTefwayMediaAPI(api)
 	r.Get("/v1/whatsapp/hooks/{connection}", s.verifyWebhook)
 	r.Post("/v1/whatsapp/hooks/{connection}", s.webhook)
 	r.Post("/v1/whatsapp/tefway/hooks/{connection}", s.tefwayWebhook)

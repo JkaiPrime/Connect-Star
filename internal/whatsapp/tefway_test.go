@@ -49,18 +49,29 @@ type tfSession struct {
 // fakeTefway is the part of the Tefway WhatsApp API the adapter talks to, with the provider's
 // envelope and its 500-with-a-reason failures.
 type fakeTefway struct {
-	mu       sync.Mutex
-	sessions map[string]*tfSession // by token
-	byID     map[string]*tfSession
-	n        int
-	calls    []string
-	sends    []map[string]any
-	sendMode string // ok | 400 | reset | 500 | slow
-	down     bool   // every call answers 503
-	sendStat int
-	badAuth  int
-	queryTok int
-	redirect string
+	mu         sync.Mutex
+	sessions   map[string]*tfSession // by token
+	byID       map[string]*tfSession
+	n          int
+	calls      []string
+	sends      []map[string]any
+	sendMode   string // ok | 400 | reset | 500 | slow
+	down       bool   // every call answers 503
+	sendStat   int
+	badAuth    int
+	queryTok   int
+	redirect   string
+	media      map[string]*tfMedia // attachment id -> file (SYNTHETIC_PROVIDER)
+	mediaSends []map[string]any
+	groupName  string
+}
+
+// tfMedia is one fake provider attachment: owned by the session token that received it.
+type tfMedia struct {
+	owner, state, reason, kind, mime string
+	data                             []byte
+	sum                              string // overrides the real hash when set (integrity test)
+	pulls, retries                   int
 }
 
 func newFakeTefway() *fakeTefway {
@@ -203,6 +214,30 @@ func (f *fakeTefway) handler() http.Handler {
 			default:
 				tfOK(w, 200, map[string]any{"Details": "Sent", "Id": b["Id"], "Timestamp": time.Now().Unix()})
 			}
+		case "/chat/send/image", "/chat/send/video", "/chat/send/audio", "/chat/send/document":
+			// The body is read in full: a stream cut short is an error, as the real provider's decoder would answer.
+			var b map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
+				tfErr(w, 400, "could not decode Payload")
+				return
+			}
+			b["_path"] = r.URL.Path
+			f.mediaSends = append(f.mediaSends, b)
+			switch f.sendMode {
+			case "400":
+				tfErr(w, 400, "invalid Phone")
+			case "500":
+				tfErr(w, 500, "error sending message: write: broken pipe")
+			case "slow":
+				f.mu.Unlock()
+				time.Sleep(600 * time.Millisecond)
+				f.mu.Lock()
+				tfOK(w, 200, map[string]any{"Details": "Sent", "Id": b["Id"]})
+			default:
+				tfOK(w, 200, map[string]any{"Details": "Sent", "Id": b["Id"], "Timestamp": time.Now().Unix()})
+			}
+		case "/group/info":
+			tfOK(w, 200, map[string]any{"Name": f.groupName, "JID": r.URL.Query().Get("groupJID")})
 		case "/chat/conversations":
 			var chats []map[string]any
 			for _, c := range s.chats {
@@ -230,9 +265,52 @@ func (f *fakeTefway) handler() http.Handler {
 			}
 			tfOK(w, 200, map[string]any{"messages": page, "has_more": more, "next_before": next})
 		default:
+			if id, ok := strings.CutPrefix(r.URL.Path, "/chat/media/"); ok {
+				f.serveMedia(w, r, s, id)
+				return
+			}
 			tfErr(w, 404, "not found")
 		}
 	})
+}
+
+func (f *fakeTefway) serveMedia(w http.ResponseWriter, r *http.Request, s *tfSession, id string) {
+	retry := strings.HasSuffix(id, "/retry")
+	id = strings.TrimSuffix(id, "/retry")
+	m := f.media[id]
+	if m == nil || m.owner != s.token {
+		tfErr(w, 404, "media not found")
+		return
+	}
+	if retry {
+		n := 0
+		if m.state == "failed" {
+			m.state, m.reason, n = "pending", "", 1
+			m.retries++
+		}
+		tfOK(w, 200, map[string]any{"requeued": n})
+		return
+	}
+	switch m.state {
+	case "pending":
+		tfOK(w, 202, map[string]any{"state": "pending"})
+	case "failed":
+		tfOK(w, 409, map[string]any{"state": "failed", "reason": m.reason})
+	default:
+		m.pulls++
+		sum := m.sum
+		if sum == "" {
+			h := sha256.Sum256(m.data)
+			sum = hex.EncodeToString(h[:])
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("X-Media-Kind", m.kind)
+		w.Header().Set("X-Media-Mime", m.mime)
+		w.Header().Set("X-Media-SHA256", sum)
+		w.Header().Set("Content-Length", strconv.Itoa(len(m.data)))
+		w.WriteHeader(200)
+		_, _ = w.Write(m.data)
+	}
 }
 
 type tfHarness struct {
