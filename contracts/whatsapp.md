@@ -587,9 +587,16 @@ connection, delivery, ticket, contact and message models and the engine's worker
 protocol differs. The provider owns WhatsApp connectivity, the session and its protocol
 identifiers; opendesk owns customers, tickets, messages, authorization and the audit trail.
 
-The provider is off unless the operator sets `TEFWAY_WHATSAPP_URL` (one approved origin: https,
-or a loopback, private or single-label host; no credentials, path or query) and
-`TEFWAY_WHATSAPP_ADMIN_TOKEN`. A workspace never supplies a URL. The client sends credentials
+The provider is off unless the operator configures an instance: `TEFWAY_WHATSAPP_URL` and
+`TEFWAY_WHATSAPP_ADMIN_TOKEN` (the instance `default`, one approved origin: https, or a loopback,
+private or single-label host; no credentials, path or query), and/or `TEFWAY_WHATSAPP_INSTANCES`,
+a JSON list of `{id, url, admin_token, workspaces?}` (one instance per number; `workspaces` limits
+who may take it). An instance belongs to one connection. A workspace picks an instance by id and
+never supplies a URL; credentials go only to the URL configured for that id. A session's
+lifecycle operations (start, stop, logout, delete) hold a lease: a second one answers
+`409 whatsapp_session_busy`, and a writer that read before a newer operation cannot overwrite its
+state. A session whose connection is removed, by any path including a workspace deletion, is
+destroyed from a durable queue until the provider confirms. The client sends credentials
 in headers only, never follows a redirect, bounds every answer, times every call out and honors
 the request's context. The browser never talks to the provider.
 
@@ -609,15 +616,15 @@ type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?
 
 | Method | Path | Auth | Result |
 | --- | --- | --- | --- |
-| GET | `/v1/whatsapp/providers` | admin user | `{meta: true, tefway: boolean}` |
-| POST | `/v1/whatsapp/tefway/connections` | admin user | `{name?, brand_id?}` creates the provider session and its connection, stopped. `201` the connection; `503 whatsapp_provider_off` or `whatsapp_provider_unavailable`; `409` when the session is already connected elsewhere |
+| GET | `/v1/whatsapp/providers` | admin user | `{meta: true, tefway: boolean, tefway_instances: string[]}`: the instances this workspace may assign |
+| POST | `/v1/whatsapp/tefway/connections` | admin user | `{name?, brand_id?, instance?}` creates the provider session and its connection, stopped. `201` the connection; `503 whatsapp_provider_off` or `whatsapp_provider_unavailable`; `409` when the session is already connected elsewhere |
 | GET | `/v1/whatsapp/connections/{id}/session` | admin user | reads the provider's state and stores it; an unreachable provider answers the last known state with `provider_reachable: false`. `Cache-Control: no-store` |
 | POST | `.../session/start` | admin user | configures and starts the session; starting a started one is a no-op |
 | GET | `.../session/qr` | admin user | `{qr}` (a PNG data URL) only while the session awaits a scan; `409 whatsapp_qr_unavailable` otherwise; `no-store`, never stored or logged |
 | POST | `.../session/stop` | admin user | disconnects, keeps the pairing; idempotent |
 | POST | `.../session/logout` | admin user | needs `{confirm: true}`; ends the pairing; audited |
 | POST | `.../reconcile` | admin user | `202`: queues a history reconciliation |
-| DELETE | `/v1/whatsapp/connections/{id}?delete_session=true` | admin user | the existing disconnect; the provider's session is deleted only with `delete_session=true`. Unresolved deliveries refuse it (`409`) as for Meta |
+| DELETE | `/v1/whatsapp/connections/{id}` | admin user | the existing disconnect; a QR session's provider session is destroyed with it, retried until confirmed. Unresolved deliveries refuse it (`409`) as for Meta; so does a running lifecycle operation (`409 whatsapp_session_busy`) |
 | POST | `/v1/whatsapp/tefway/hooks/{connection}` | provider (public, signed) | one event; `401` bad signature, `404` unknown connection, a Meta connection or another session's event, `413` too large, `400` not JSON, `200` after the event is stored |
 
 Every route is for an admin signed in as a person; another workspace's connection is a `404`.
@@ -640,10 +647,15 @@ comes from the connection, never from the body. Applying an event is the Meta pa
 per open conversation, contacts keyed by the phone number, receipts only moving forward.
 
 **Identity.** A phone JID becomes a contact by its number (device suffix dropped). Numbers
-with and without the Brazilian ninth digit are different identifiers. A `@lid` chat is that
-phone's conversation only when the stanza carries the phone JID WhatsApp supplied; otherwise
-the event is stored `failed` with a reason, visible in the delivery list, and no contact is
-guessed. Group messages and the session's own messages are acknowledged and not stored. Media
+with and without the Brazilian ninth digit are different identifiers. A `@lid` sender is its own customer
+(a contact with no phone; none is ever derived from the LID) and its conversation is keyed by the
+LID, replies going to that LID. When WhatsApp supplies the phone JID with a message (`SenderAlt`),
+that provider evidence links the LID to the phone, scoped by workspace and session
+(`whatsapp_identity_links`): later messages resolve to the phone's contact, the LID's tickets move
+to the phone's conversation and its provisional contact folds into the phone's (refused folds,
+such as blocked against not blocked, leave both alone). A LID with two different phones is a
+`conflict`: nothing is merged and the LID keeps writing as itself. Display names never link
+identities. Whether WhatsApp delivers to a bare LID destination is unproven live (MVP-02). Group messages and the session's own messages are acknowledged and not stored. Media
 arrives as its caption or a placeholder (`[image]`, `[audio]`, ...); other kinds as
 `[unsupported]`. No file is fetched.
 

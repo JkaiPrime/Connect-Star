@@ -90,7 +90,7 @@ export function registerWhatsApp() {
     demoSessions.set(id, s);
     return { state: s.state, state_at: nowIso(), provider_reachable: true, qr_available: s.state === "awaiting_qr" };
   };
-  get("/v1/whatsapp/providers", () => ({ meta: true, tefway: true }));
+  get("/v1/whatsapp/providers", () => ({ meta: true, tefway: true, tefway_instances: ["default"] }));
   post("/v1/whatsapp/tefway/connections", (ctx) => {
     const b = ctx.body as { name?: string };
     const row = whatsappConnection({

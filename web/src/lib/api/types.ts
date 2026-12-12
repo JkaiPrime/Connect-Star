@@ -1360,7 +1360,7 @@ export type WhatsAppCapabilities = {
   reply_window: boolean;
 };
 /** Which WhatsApp providers this instance offers. */
-export type WhatsAppProviders = { meta: boolean; tefway: boolean };
+export type WhatsAppProviders = { meta: boolean; tefway: boolean; tefway_instances: string[] };
 /** A QR-paired session's state; provider_reachable false means state is the last one known. */
 export type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?: string | null; provider_reachable: boolean; qr_available: boolean };
 /** The pairing QR, a PNG data URL: shown once, never stored. */

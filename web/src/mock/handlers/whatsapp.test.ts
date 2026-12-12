@@ -85,7 +85,7 @@ describe("mock WhatsApp", () => {
   });
 
   it("runs a QR-paired session: stopped, then waiting for a scan with a QR, then paired; the QR is refused otherwise", async () => {
-    expect((await call("GET", "/v1/whatsapp/providers")).body).toEqual({ meta: true, tefway: true });
+    expect((await call("GET", "/v1/whatsapp/providers")).body).toEqual({ meta: true, tefway: true, tefway_instances: ["default"] });
     const made = await call("POST", "/v1/whatsapp/tefway/connections", { name: "Suporte QR" });
     expect(made.status).toBe(201);
     expect(made.body).toMatchObject({ provider: "tefway", session_state: "stopped", capabilities: { templates: false, media: false } });

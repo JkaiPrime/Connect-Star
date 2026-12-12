@@ -83,7 +83,8 @@ describe("loading", () => {
     expect(i18n.hasResourceBundle("fr", "inbox")).toBe(false);
     for (const lng of AGENT_LOCALES.filter((l) => l !== "en")) {
       await loadAgentCatalogs(lng);
-      for (const ns of NAMESPACES) expect(i18n.hasResourceBundle(lng, ns), `${lng}/${ns}`).toBe(true);
+      // A partial language (pt) ships only what it translated; the rest reads in English.
+      for (const ns of NAMESPACES.filter((n) => files[`./locales/${lng}/${n}.json`])) expect(i18n.hasResourceBundle(lng, ns), `${lng}/${ns}`).toBe(true);
     }
   });
 
@@ -237,7 +238,8 @@ describe("catalogs", () => {
     for (const ns of NAMESPACES.filter((ns) => ns !== "common" && ns !== "public")) {
       it(`${lng}/${ns}.json has only English keys, valid plurals, and keeps variables, tags and Ollie`, () => {
         const en = read("en", ns);
-        const cat = read(lng, ns);
+        // A namespace with no file is simply untranslated: it falls back to English.
+        const cat = files[`./locales/${lng}/${ns}.json`] ?? {};
         const enKeys = new Set(flatten(en));
         const enPlurals = new Set([...enKeys].filter((k) => PLURAL.test(k)).map((k) => k.replace(PLURAL, "")));
         const cats = new Intl.PluralRules(lng).resolvedOptions().pluralCategories;

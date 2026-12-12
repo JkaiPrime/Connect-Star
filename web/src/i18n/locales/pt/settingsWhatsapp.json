@@ -18,7 +18,20 @@
     "disconnectBody": "{{name}} deixa de abrir tickets aqui. Os tickets ficam.",
     "disconnectLabel": "Desconectar {{name}}",
     "disconnected": "O número foi desconectado.",
-    "disconnectError": "Não foi possível desconectar este número"
+    "disconnectError": "Não foi possível desconectar este número",
+    "title": "Números",
+    "tipChat": "A mensagem de um cliente abre um ticket",
+    "tipWindow": "Responda em até 24 horas ou envie um modelo",
+    "tipTemplates": "Aprove os modelos na Meta e sincronize-os aqui",
+    "verifiedName": "Verificado como {{name}}",
+    "webhook": "URL do webhook para o app da Meta",
+    "test": "Testar",
+    "tested": "As credenciais funcionam.",
+    "testedAttention": "A Meta não aceitou estas credenciais.",
+    "testError": "Não foi possível testar esta conexão",
+    "subscribeLabel": "Inscrever {{name}} nos webhooks da Meta",
+    "subscribed": "A Meta agora envia as mensagens deste número ao opendesk.",
+    "subscribeError": "Não foi possível inscrever o webhook"
   },
   "connect": {
     "title": "Conectar um número de WhatsApp",
@@ -36,7 +49,17 @@
     "cancel": "Cancelar",
     "submit": "Conectar",
     "connected": "{{name}} está conectado.",
-    "error": "Não foi possível conectar este número"
+    "error": "Não foi possível conectar este número",
+    "phoneNumberId": "ID do número de telefone",
+    "wabaId": "ID da conta do WhatsApp Business",
+    "accessToken": "Token de acesso",
+    "accessTokenHint": "O token de um usuário do sistema com a permissão de mensagens.",
+    "appSecret": "Segredo do app",
+    "appSecretHint": "O segredo do app da Meta que assina as chamadas do webhook.",
+    "verifyToken": "Token de verificação",
+    "verifyTokenHint": "Um é gerado quando fica em branco.",
+    "apiVersion": "Versão da Graph API",
+    "apiVersionHint": "O padrão do servidor quando fica em branco."
   },
   "session": {
     "state": {
@@ -84,5 +107,24 @@
     "loading": "Buscando o QR code…",
     "unavailable": "Nenhum QR code está aguardando. Inicie a sessão e tente de novo.",
     "close": "Fechar"
+  },
+  "templates": {
+    "title": "Modelos",
+    "description": "Modelos de mensagem que a Meta aprovou para estes números. Aprove-os na Meta e sincronize-os aqui.",
+    "sync": "Sincronizar com a Meta",
+    "synced": "Os modelos estão atualizados.",
+    "syncedCount": "{{count}} modelos sincronizados.",
+    "syncError": "Não foi possível sincronizar os modelos",
+    "emptyTitle": "Nenhum modelo sincronizado",
+    "emptyBody": "Os modelos permitem escrever a um cliente fora da janela de 24 horas. Aprove um na Meta e sincronize-o aqui.",
+    "name": "Nome",
+    "language": "Idioma",
+    "category": "Categoria",
+    "status": "Status",
+    "statusLabel": {
+      "approved": "Aprovado",
+      "pending": "Pendente",
+      "rejected": "Rejeitado"
+    }
   }
 }

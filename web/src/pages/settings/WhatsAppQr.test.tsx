@@ -54,7 +54,7 @@ vi.mock("@/lib/api/endpoints", async (orig) => ({
   api: {
     whatsapp: {
       connections: async () => ({ data: connections }),
-      providers: async () => ({ meta: true, tefway: true }),
+      providers: async () => ({ meta: true, tefway: true, tefway_instances: ["default"] }),
       templates: async () => ({ data: [] }),
       session: async () => session,
       qr: (id: string) => qrCalls(id),

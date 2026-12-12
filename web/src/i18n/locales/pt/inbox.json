@@ -1,6 +1,59 @@
 {
   "composer": {
     "whatsappQr": "Conectado por QR code. Não há janela de resposta, e modelos e arquivos não estão disponíveis.",
-    "whatsappQrNoFiles": "Esta conexão de WhatsApp envia só texto. Arquivos não estão disponíveis."
+    "whatsappQrNoFiles": "Esta conexão de WhatsApp envia só texto. Arquivos não estão disponíveis.",
+    "whatsappWindowOpen": "Janela do WhatsApp aberta. Restam {{left}} para responder.",
+    "whatsappWindowClosed": "A janela de 24 horas está fechada, então só um modelo pode ser enviado.",
+    "whatsappDisconnected": "Este número de WhatsApp não está conectado. Um administrador pode conectá-lo de novo em Configurações > WhatsApp.",
+    "whatsappTemplate": "Enviar modelo",
+    "whatsappOneFile": "O WhatsApp aceita um arquivo por mensagem. Remova o arquivo para anexar outro."
+  },
+  "waiting": {
+    "whatsapp": "WhatsApp",
+    "whatsappHint": "WhatsApp. As respostas daqui vão para o WhatsApp do cliente."
+  },
+  "whatsappTemplate": {
+    "title": "Enviar um modelo",
+    "description": "Só modelos aprovados na Meta podem ser enviados, dentro da janela de 24 horas ou depois dela.",
+    "search": "Buscar modelos",
+    "loading": "Carregando modelos",
+    "noTemplates": "Ainda não há modelo para enviar daqui. Sincronize os modelos aprovados em Configurações > WhatsApp.",
+    "emptySearch": "Nenhum modelo corresponde a essa busca.",
+    "preview": "Pré-visualização",
+    "header": "Cabeçalho",
+    "headerMedia": "Cabeçalho de {{kind}}",
+    "kind": {
+      "image": "imagem",
+      "video": "vídeo",
+      "document": "documento"
+    },
+    "headerChoose": "Escolher um arquivo",
+    "headerFileHint": "Até {{size}}.",
+    "headerUploading": "Enviando",
+    "headerRemove": "Remover o arquivo do cabeçalho",
+    "headerTooLarge": "{{name}} é maior que {{size}}.",
+    "headerUploadFailed": "Não foi possível enviar {{name}}",
+    "headerValue": "Cabeçalho: {{name}}",
+    "headerValueHint": "Até 60 caracteres.",
+    "params": "Preencha os campos variáveis",
+    "paramHint": "Entra neste campo variável da mensagem.",
+    "buttons": "Links dos botões",
+    "buttonValue": "Botão: {{text}}",
+    "buttonNumber": "Botão {{number}}",
+    "buttonHint": "Entra no link deste botão.",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "send": "Enviar modelo",
+    "sent": "Modelo enviado.",
+    "error": "Não foi possível enviar este modelo"
+  },
+  "message": {
+    "resendConfirm": "O WhatsApp pode já ter entregue esta mensagem. Envie de novo só se o cliente não a recebeu.",
+    "whatsapp": {
+      "sent": "Enviada",
+      "delivered": "Entregue",
+      "read": "Lida",
+      "failed": "Não entregue"
+    }
   }
 }

@@ -569,8 +569,8 @@ export const api = {
     /** The pairing QR, read on demand and never cached. */
     qr: (id: string) => http.get<T.WhatsAppQR>(`/v1/whatsapp/connections/${id}/session/qr`),
     reconcile: (id: string) => http.post<void>(`/v1/whatsapp/connections/${id}/reconcile`),
-    /** Disconnects a QR-paired connection and deletes its session at the provider. */
-    deleteSession: (id: string) => http.del(`/v1/whatsapp/connections/${id}?delete_session=true`),
+    /** Disconnects a QR-paired connection; its session at the provider is destroyed with it. */
+    deleteSession: (id: string) => http.del(`/v1/whatsapp/connections/${id}`),
     /** Synced templates; every connection's when none is named. */
     templates: (connectionId?: string) =>
       http.get<{ data: T.WhatsAppTemplate[] }>("/v1/whatsapp/templates", { query: connectionId ? { connection_id: connectionId } : undefined }),
