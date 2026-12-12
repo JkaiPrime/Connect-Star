@@ -34,6 +34,16 @@ const (
 // classifySend sorts the error of a message-creating call. Only a failure to connect proves
 // nothing was transmitted; anything else that is not Meta's own refusal is uncertain.
 func classifySend(err error) sendOutcome {
+	var pe *ProviderError
+	if errors.As(err, &pe) {
+		switch pe.Kind {
+		case ProviderUnavailable, ProviderConflict:
+			return sendRetry // nothing reached the provider, or it said it had no running session
+		case ProviderUnknown:
+			return sendUncertain
+		}
+		return sendPermanent
+	}
 	var me *MetaAPIError
 	if errors.As(err, &me) {
 		switch {

@@ -59,3 +59,40 @@ func (s *Service) SendAttempt(ctx context.Context, a jobs.WhatsAppSendArgs, n in
 
 // EvaluateAlerts runs one operational alert sweep and returns how many alerts it raised.
 func (s *Service) EvaluateAlerts(ctx context.Context) (int, error) { return s.evaluateAlerts(ctx) }
+
+// SetTefwayClient points the engine at a fake Tefway WhatsApp provider.
+func (s *Service) SetTefwayClient(c *TefwayClient) {
+	s.tefwayOnce.Do(func() {})
+	s.tefway = c
+}
+
+// NewTestTefwayClient builds a client for a test server, whatever its scheme or host.
+func NewTestTefwayClient(rawURL, admin string) (*TefwayClient, error) {
+	return NewTefwayClient(rawURL, admin, nil)
+}
+
+// Reconcile runs the reconciliation job's work as its last attempt.
+func (s *Service) Reconcile(ctx context.Context, a jobs.WhatsAppReconcileArgs) error {
+	job := &river.Job[jobs.WhatsAppReconcileArgs]{Args: a}
+	job.JobRow = &rivertype.JobRow{Attempt: 3, MaxAttempts: 3}
+	return (&reconcileWorker{s: s}).Work(ctx, job)
+}
+
+// Exported seams of the Tefway adapter's pure functions, for the table tests.
+var (
+	MapSessionStatus    = mapSessionStatus
+	NormalizeJID        = func(j string) (string, int) { n, k := normalizeJID(j); return n, int(k) }
+	VerifyTefwaySig     = verifyTefwaySignature
+	TefwayClientID      = tefwayClientID
+	MessageFromClientID = messageFromClientID
+	SessionEventState   = sessionEventState
+	ClassifySendOutcome = func(err error) int { return int(classifySend(err)) }
+)
+
+// SendOnce runs the send job's work as an early attempt: a retryable failure is returned to
+// the caller as River would see it, and the message stays pending.
+func (s *Service) SendOnce(ctx context.Context, a jobs.WhatsAppSendArgs) error {
+	job := &river.Job[jobs.WhatsAppSendArgs]{Args: a}
+	job.JobRow = &rivertype.JobRow{Attempt: 1, MaxAttempts: jobs.WhatsAppSendAttempts}
+	return (&sendWorker{s: s}).Work(ctx, job)
+}

@@ -28,7 +28,7 @@ func (s *Service) verifyWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := loadConnectionByID(r.Context(), s.d.DB.Pool, id)
-	if err != nil {
+	if err != nil || c.provider() != ProviderMeta {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
@@ -77,7 +77,7 @@ func (s *Service) webhook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
-	if db.IsNotFound(err) {
+	if db.IsNotFound(err) || c.provider() != ProviderMeta {
 		refuse(http.StatusNotFound)
 		return
 	}

@@ -19,13 +19,15 @@ import (
 // connectionColumns is the select list scanConnection reads.
 const connectionColumns = `c.id, c.workspace_id, c.brand_id, c.name, c.phone_number_id, c.waba_id,
 	c.display_phone, c.verified_name, c.api_version, c.status, c.last_error, c.last_event_at,
-	c.created_at, c.updated_at, c.credentials_enc`
+	c.created_at, c.updated_at, c.credentials_enc, c.provider, c.session_id, c.session_state,
+	c.session_state_reason, c.session_state_at, c.reconciled_at, c.reconcile_status`
 
 func scanConnection(row pgx.Row) (connection, error) {
 	var c connection
 	err := row.Scan(&c.ID, &c.WorkspaceID, &c.BrandID, &c.Name, &c.PhoneNumberID, &c.WABAID,
 		&c.DisplayPhone, &c.VerifiedName, &c.APIVersion, &c.Status, &c.LastError, &c.LastEventAt,
-		&c.CreatedAt, &c.UpdatedAt, &c.credentialsEnc)
+		&c.CreatedAt, &c.UpdatedAt, &c.credentialsEnc, &c.Provider, &c.SessionID, &c.SessionState,
+		&c.SessionStateReason, &c.SessionStateAt, &c.ReconciledAt, &c.ReconcileStatus)
 	return c, err
 }
 
@@ -70,10 +72,11 @@ func loadConnectionByPhoneNumber(ctx context.Context, q db.Querier, wid uuid.UUI
 // insertConnection stores a new connection.
 func insertConnection(ctx context.Context, q db.Querier, c connection) error {
 	_, err := q.Exec(ctx, `INSERT INTO whatsapp_connections (id, workspace_id, brand_id, name, phone_number_id,
-		waba_id, display_phone, verified_name, api_version, status, last_error, created_by, created_at, updated_at, credentials_enc)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, c.ID, c.WorkspaceID, c.BrandID, c.Name,
+		waba_id, display_phone, verified_name, api_version, status, last_error, created_by, created_at, updated_at, credentials_enc,
+		provider, session_id, session_state)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`, c.ID, c.WorkspaceID, c.BrandID, c.Name,
 		c.PhoneNumberID, c.WABAID, c.DisplayPhone, c.VerifiedName, c.APIVersion, c.Status, c.LastError,
-		c.CreatedBy, c.CreatedAt, c.UpdatedAt, c.credentialsEnc)
+		c.CreatedBy, c.CreatedAt, c.UpdatedAt, c.credentialsEnc, c.provider(), c.SessionID, c.SessionState)
 	return err
 }
 

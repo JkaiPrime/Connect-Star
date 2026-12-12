@@ -186,7 +186,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
+			c, err := s.loadMetaConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
 			}
@@ -284,7 +284,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
+			c, err := s.loadMetaConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
 			}
@@ -361,6 +361,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 		func(ctx context.Context, in *struct {
 			ID                string `path:"id"`
 			DiscardUnresolved bool   `query:"discard_unresolved" doc:"Erase the number's pending and failed deliveries with it."`
+			DeleteSession     bool   `query:"delete_session" doc:"A QR-paired connection: also delete the session and its data at the provider. Without it the session is kept there."`
 		}) (*struct{}, error) {
 			p, err := requireAdminUser(ctx)
 			if err != nil {
@@ -419,6 +420,15 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
+			if c.provider() == ProviderTefway && in.DeleteSession {
+				if cl := s.tefwayClient(); cl != nil {
+					if err := cl.DeleteSession(context.WithoutCancel(ctx), c.SessionID); err != nil {
+						s.d.Log.Error("whatsapp: provider session not deleted", "connection_id", c.ID, "err", err)
+						return nil, httpx.E(http.StatusBadGateway, "whatsapp_session_not_deleted",
+							"The connection was removed but the provider's session could not be deleted. Delete it at the provider.")
+					}
+				}
+			}
 			return &struct{}{}, nil
 		})
 
@@ -432,7 +442,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
+			c, err := s.loadMetaConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
 			}
@@ -472,6 +482,24 @@ func (s *Service) loadWorkspaceConnection(ctx context.Context, wid uuid.UUID, ra
 		return c, httpx.Wrap(err)
 	}
 	return c, nil
+}
+
+// loadMetaConnection is loadWorkspaceConnection for the routes that talk to Meta: a Tefway
+// WhatsApp connection answers a typed unsupported result instead.
+func (s *Service) loadMetaConnection(ctx context.Context, wid uuid.UUID, raw string) (connection, error) {
+	c, err := s.loadWorkspaceConnection(ctx, wid, raw)
+	if err != nil {
+		return c, err
+	}
+	if c.provider() != ProviderMeta {
+		return c, unsupportedHTTP("meta_only", c.provider())
+	}
+	return c, nil
+}
+
+// unsupportedHTTP is the typed unsupported-operation answer of a connection's provider.
+func unsupportedHTTP(op, provider string) error {
+	return httpx.E(http.StatusNotImplemented, "unsupported", (&UnsupportedError{Op: op, Provider: provider}).Error())
 }
 
 // requireWorkspaceBrand refuses a brand that is not this workspace's; the default brand is

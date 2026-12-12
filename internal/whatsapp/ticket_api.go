@@ -29,6 +29,9 @@ type TicketState struct {
 	// WindowClosesAt is when the window closes (or closed); null when the customer never wrote
 	// to this number.
 	WindowClosesAt *time.Time `json:"window_closes_at" nullable:"true"`
+	// Provider is the connection's provider ("meta" or "tefway"); a Tefway WhatsApp session
+	// has no reply window and no templates, so the composer hides them.
+	Provider string `json:"provider,omitempty"`
 }
 
 // registerTicketAPI mounts a ticket's WhatsApp state.
@@ -70,6 +73,7 @@ func (s *Service) registerTicketAPI(api huma.API) {
 				out.Body.ConnectionName = c.Name
 				out.Body.DisplayPhone = c.DisplayPhone
 				out.Body.WindowOpen = th.Open(time.Now())
+				out.Body.Provider = c.provider()
 			}
 			out.Body.WindowClosesAt = th.ClosesAt()
 			return out, nil

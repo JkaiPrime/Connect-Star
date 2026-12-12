@@ -79,6 +79,9 @@ func (w *sendWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppSendA
 	}
 	out := outboundMessage{ID: m.ID, TicketID: m.TicketID, BodyText: m.BodyText, BodyHTML: m.BodyHTML,
 		Attachments: m.Attachments, DeliveryMeta: m.DeliveryMeta}
+	if c.provider() == ProviderTefway {
+		return s.sendTefway(ctx, c, out, th.WaID, lastTry)
+	}
 	// A template may go out at any time; a free-form reply only inside the window.
 	if tmpl := whatsappTemplateFromMeta(m.DeliveryMeta); tmpl != nil {
 		return s.sendTemplateMessage(ctx, c, out, th.WaID, tmpl, lastTry)
@@ -145,6 +148,10 @@ func (s *Service) failMessage(ctx context.Context, wid, msgID uuid.UUID, reason 
 
 // whatsappSendError is the safe text of a failed send: Meta's own reason when it gave one.
 func whatsappSendError(err error) string {
+	var pe *ProviderError
+	if errors.As(err, &pe) && pe.Kind == ProviderRejected && pe.Msg != "" {
+		return pe.Msg
+	}
 	var me *MetaAPIError
 	if errors.As(err, &me) {
 		if me.UserMsg != "" {
