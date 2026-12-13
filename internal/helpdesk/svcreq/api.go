@@ -569,15 +569,19 @@ func Register(d *deps.Deps, api huma.API) {
 				} else if !ok {
 					return httpx.Forbidden()
 				}
-				if !d.Limiter.Allow("svcreq:reveal:"+p.WorkspaceID.String()+":"+p.UserID.String(), revealsPerHour, time.Hour) {
-					return httpx.E(http.StatusTooManyRequests, "rate_limited", "Too many reveals. Try again later.")
-				}
 				var sealed []byte
 				if err := tx.QueryRow(ctx, `SELECT sensitive_enc FROM service_requests WHERE workspace_id = $1 AND ticket_id = $2`, p.WorkspaceID, id).Scan(&sealed); err != nil {
+					if db.IsNotFound(err) {
+						return httpx.NotFound("Request")
+					}
 					return err
 				}
 				if sealed == nil {
 					return nil
+				}
+				// Counted in Postgres, so the bound holds across every instance of the API.
+				if !d.Limiter.Shared(ctx, "svcreq:reveal:"+p.WorkspaceID.String()+":"+p.UserID.String(), revealsPerHour, time.Hour) {
+					return httpx.E(http.StatusTooManyRequests, "rate_limited", "Too many reveals. Try again later.")
 				}
 				if err := d.Box.OpenJSON(sealed, &out.Body.Values); err != nil {
 					return err

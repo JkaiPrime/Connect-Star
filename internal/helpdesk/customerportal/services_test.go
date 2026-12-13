@@ -209,6 +209,9 @@ func TestServiceRequestFlow(t *testing.T) {
 	if !limited {
 		t.Fatal("reveals are not rate limited")
 	}
+	// A ticket without a structured request is a 404, not a server error.
+	e.Exec(`DELETE FROM service_requests WHERE ticket_id = $1`, tk.ID)
+	e.Do("POST", path+"/reveal", comercial.As(ws), nil).Want(t, 404)
 	// Revocation takes effect at once; so does leaving the workspace.
 	e.Do("DELETE", grant(comercial.ID), ws.Admin.As(ws), nil).Want(t, 204)
 	e.Do("POST", path+"/reveal", comercial.As(ws), nil).Want(t, 403)
