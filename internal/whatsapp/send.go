@@ -69,8 +69,19 @@ func (w *sendWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppSendA
 		return err
 	}
 	lastTry := job.Attempt >= job.MaxAttempts
+	// A mark left by an earlier run means it reached Meta and never recorded an answer (the
+	// process died, or the answer was lost). Meta may have the message: it is not sent again.
+	var prior map[string]any
+	_ = json.Unmarshal(m.DeliveryMeta, &prior)
+	if _, inflight := prior[inflightKey]; inflight {
+		s.d.Log.Warn("whatsapp send interrupted earlier; not sending again", "message_id", m.ID)
+		return s.failUnconfirmed(ctx, job.Args.WorkspaceID, m.ID)
+	}
 	out := outboundMessage{ID: m.ID, TicketID: m.TicketID, BodyText: m.BodyText, BodyHTML: m.BodyHTML,
 		Attachments: m.Attachments, DeliveryMeta: m.DeliveryMeta}
+	if c.provider() == ProviderTefway {
+		return s.sendTefway(ctx, c, out, th.WaID, lastTry)
+	}
 	// A template may go out at any time; a free-form reply only inside the window.
 	if tmpl := whatsappTemplateFromMeta(m.DeliveryMeta); tmpl != nil {
 		return s.sendTemplateMessage(ctx, c, out, th.WaID, tmpl, lastTry)
@@ -83,11 +94,7 @@ func (w *sendWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppSendA
 	}
 	waID := th.WaID
 	if out.Attachments > 0 {
-		err := s.sendMediaMessage(ctx, c, out, waID)
-		if err != nil && lastTry {
-			return s.failMessage(ctx, c.WorkspaceID, out.ID, whatsappSendError(err))
-		}
-		return err
+		return s.sendMediaMessage(ctx, c, out, waID, lastTry)
 	}
 	body := m.BodyText
 	if body == "" {
@@ -100,20 +107,19 @@ func (w *sendWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppSendA
 	if err != nil {
 		return s.failMessage(ctx, job.Args.WorkspaceID, m.ID, "This WhatsApp connection's credentials could not be read.")
 	}
+	ctx = withMessageRef(ctx, m.ID)
+	if err := s.beginSend(ctx, c.WorkspaceID, m.ID); err != nil {
+		return err
+	}
 	wamid, err := s.client().SendText(ctx, acc, waID, body)
 	if err != nil {
-		reason := whatsappSendError(err)
-		if metaRetryable(err) && !lastTry {
-			// Meta refused it before accepting: safe to let River try again.
-			return err
-		}
-		return s.failMessage(ctx, job.Args.WorkspaceID, m.ID, reason)
+		return s.sendFailed(ctx, c.WorkspaceID, m.ID, err, lastTry)
 	}
 	meta := map[string]any{"provider_status": "sent", "provider_sent_at": time.Now().UTC().Format(time.RFC3339)}
 	raw, _ := json.Marshal(meta)
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE messages SET delivery_status = 'sent', provider_message_id = $3,
-				delivery_error = '', delivery_meta = delivery_meta || $4::jsonb
+				delivery_error = '', delivery_meta = (delivery_meta - 'provider_inflight_at') || $4::jsonb
 			WHERE workspace_id = $1 AND id = $2`, c.WorkspaceID, m.ID, wamid, raw); err != nil {
 			return err
 		}
@@ -132,7 +138,7 @@ func (s *Service) failMessage(ctx context.Context, wid, msgID uuid.UUID, reason 
 	raw, _ := json.Marshal(meta)
 	return s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE messages SET delivery_status = 'failed', delivery_error = $3,
-				delivery_meta = delivery_meta || $4::jsonb
+				delivery_meta = (delivery_meta - 'provider_inflight_at') || $4::jsonb
 			WHERE workspace_id = $1 AND id = $2`, wid, msgID, reason, raw); err != nil {
 			return err
 		}
@@ -142,6 +148,10 @@ func (s *Service) failMessage(ctx context.Context, wid, msgID uuid.UUID, reason 
 
 // whatsappSendError is the safe text of a failed send: Meta's own reason when it gave one.
 func whatsappSendError(err error) string {
+	var pe *ProviderError
+	if errors.As(err, &pe) && pe.Kind == ProviderRejected && pe.Msg != "" {
+		return pe.Msg
+	}
 	var me *MetaAPIError
 	if errors.As(err, &me) {
 		if me.UserMsg != "" {

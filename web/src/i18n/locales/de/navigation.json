@@ -94,7 +94,8 @@
     "wikiTrash": "Papierkorb",
     "pages": "Seiten",
     "pagesPage": "Seite",
-    "pagesSettings": "Seiten"
+    "pagesSettings": "Seiten",
+    "serviceRequests": "Service requests"
   },
   "folders": {
     "unassigned": "Nicht zugewiesen",
@@ -103,7 +104,10 @@
     "pending": "Wartend",
     "solved": "Gelöst",
     "spam": "Spam",
-    "all": "Alle Tickets"
+    "all": "Alle Tickets",
+    "whatsapp": "WhatsApp",
+    "email": "E-Mail",
+    "portal": "Kundenportal"
   },
   "groups": {
     "account": "Konto",
@@ -159,7 +163,8 @@
     "trash": "Papierkorb",
     "phone": "Telefon",
     "pages": "Seiten",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Service requests"
   },
   "settingsPage": "Einstellungsseite",
   "command": {

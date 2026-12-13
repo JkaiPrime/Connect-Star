@@ -421,7 +421,7 @@ func (s *service) endFollowUp(ctx context.Context, f *followUpRow, status, reaso
 func (s *service) deliverFollowUp(ctx context.Context, f *followUpRow) error {
 	pool := s.d.DB.Pool
 	var role auth.Role
-	if err := pool.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2`, f.WorkspaceID, f.UserID).Scan(&role); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2 AND suspended_at IS NULL`, f.WorkspaceID, f.UserID).Scan(&role); err != nil {
 		if db.IsNotFound(err) {
 			return &followUpFailure{"The person who scheduled it is no longer a member."}
 		}

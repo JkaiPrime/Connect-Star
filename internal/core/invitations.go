@@ -1,8 +1,10 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,6 +19,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/events"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
 )
@@ -28,16 +31,17 @@ type CoreInvitation struct {
 	ExpiresAt time.Time       `json:"expires_at"`
 	CreatedAt time.Time       `json:"created_at"`
 	InvitedBy *domain.UserRef `json:"invited_by"`
+	TeamIDs   []uuid.UUID     `json:"team_ids" doc:"Teams the person joins when they accept"`
 }
 
-const invitationSelect = `SELECT i.id, i.email, i.role, i.expires_at, i.created_at, u.id, u.name, u.email, u.avatar_url
+const invitationSelect = `SELECT i.id, i.email, i.role, i.expires_at, i.created_at, i.team_ids, u.id, u.name, u.email, u.avatar_url
 	FROM invitations i LEFT JOIN users u ON u.id = i.invited_by`
 
 func scanInvitation(r pgx.Row) (CoreInvitation, error) {
 	var i CoreInvitation
 	var uid *uuid.UUID
 	var name, email, avatar *string
-	if err := r.Scan(&i.ID, &i.Email, &i.Role, &i.ExpiresAt, &i.CreatedAt, &uid, &name, &email, &avatar); err != nil {
+	if err := r.Scan(&i.ID, &i.Email, &i.Role, &i.ExpiresAt, &i.CreatedAt, &i.TeamIDs, &uid, &name, &email, &avatar); err != nil {
 		return i, err
 	}
 	if uid != nil {
@@ -46,13 +50,62 @@ func scanInvitation(r pgx.Row) (CoreInvitation, error) {
 	return i, nil
 }
 
+// inviteScope is what an inviter may do. Admins and API keys act on every invitation; a team
+// lead (an agent who leads a team) only on invitations that put people into teams they lead.
+type inviteScope struct {
+	admin bool
+	led   []uuid.UUID
+}
+
+func (sc inviteScope) covers(teams []uuid.UUID) bool {
+	if sc.admin {
+		return true
+	}
+	if len(teams) == 0 {
+		return false
+	}
+	for _, t := range teams {
+		if !slices.Contains(sc.led, t) {
+			return false
+		}
+	}
+	return true
+}
+
+func requireInviter(ctx context.Context, q db.Querier, write bool) (*auth.Principal, inviteScope, error) {
+	scope := auth.ScopeSettingsRead
+	if write {
+		scope = auth.ScopeSettingsWrite
+	}
+	p, err := auth.RequireWorkspace(ctx, auth.RoleAgent, scope)
+	if err != nil {
+		return nil, inviteScope{}, err
+	}
+	if p.Kind == auth.KindAPIKey || p.Role.AtLeast(auth.RoleAdmin) {
+		return p, inviteScope{admin: true}, nil
+	}
+	rows, err := q.Query(ctx, `SELECT tm.team_id FROM team_members tm JOIN teams t ON t.id = tm.team_id
+		WHERE t.workspace_id = $1 AND tm.user_id = $2 AND tm.role = 'lead'`, p.WorkspaceID, p.UserID)
+	if err != nil {
+		return nil, inviteScope{}, err
+	}
+	led, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, inviteScope{}, err
+	}
+	if len(led) == 0 {
+		return nil, inviteScope{}, httpx.Forbidden()
+	}
+	return p, inviteScope{led: led}, nil
+}
+
 func (s *svc) registerInvitations(api huma.API) {
 	tags := []string{"Members"}
 
 	register(s, api, huma.Operation{OperationID: "list-invitations", Method: http.MethodGet, Path: "/v1/invitations",
 		Summary: "List pending invitations", Tags: tags},
 		func(ctx context.Context, in *struct{ httpx.ListParams }) (*struct{ Body httpx.Page[CoreInvitation] }, error) {
-			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsRead)
+			p, sc, err := requireInviter(ctx, s.d.DB.Pool, false)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -67,7 +120,9 @@ func (s *svc) registerInvitations(api huma.API) {
 				cur.T = time.Now().Add(time.Hour)
 			}
 			rows, err := s.d.DB.Pool.Query(ctx, invitationSelect+` WHERE i.workspace_id = $1 AND i.accepted_at IS NULL
-				AND (i.created_at, i.id) < ($2, $3) ORDER BY i.created_at DESC, i.id DESC LIMIT $4`, p.WorkspaceID, cur.T, cur.ID, in.Limit+1)
+				AND (i.created_at, i.id) < ($2, $3)
+				AND ($5 OR (cardinality(i.team_ids) > 0 AND i.team_ids <@ $6::uuid[] AND i.role <> 'admin')) ORDER BY i.created_at DESC, i.id DESC LIMIT $4`,
+				p.WorkspaceID, cur.T, cur.ID, in.Limit+1, sc.admin, sc.led)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -86,9 +141,11 @@ func (s *svc) registerInvitations(api huma.API) {
 			Body struct {
 				Email string `json:"email" maxLength:"320"`
 				Role  string `json:"role" enum:"admin,agent,viewer"`
+				// TeamIDs are the teams the person joins on accepting. A team lead must name at least one and may name only teams they lead.
+				TeamIDs []uuid.UUID `json:"team_ids,omitempty" maxItems:"20"`
 			}
 		}) (*struct{ Body CoreInvitation }, error) {
-			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsWrite)
+			p, sc, err := requireInviter(ctx, s.d.DB.Pool, true)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -97,8 +154,25 @@ func (s *svc) registerInvitations(api huma.API) {
 			if p.Kind == auth.KindAPIKey {
 				actorRole = auth.RoleAdmin
 			}
-			if !canGrant(actorRole, role) {
+			switch {
+			case sc.admin && !canGrant(actorRole, role):
 				return nil, httpx.E(403, "forbidden", "Only the owner can invite admins.")
+			case !sc.admin && (role == auth.RoleAdmin || !sc.covers(in.Body.TeamIDs)):
+				return nil, httpx.E(403, "forbidden", "Team leads invite only agents and viewers, into teams they lead.")
+			}
+			if g, err := teamsReadEverything(ctx, s.d.DB.Pool, p.WorkspaceID, in.Body.TeamIDs); err != nil {
+				return nil, httpx.Wrap(err)
+			} else if g {
+				// Reading every department is granted by an admin person with a recent second factor, never through an invitation from a lead or a key.
+				if err := s.requireGlobalReadAdmin(ctx, p); err != nil {
+					return nil, httpx.Wrap(err)
+				}
+			}
+			teamIDs := slices.Clone(in.Body.TeamIDs)
+			slices.SortFunc(teamIDs, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+			teamIDs = slices.Compact(teamIDs)
+			if teamIDs == nil {
+				teamIDs = []uuid.UUID{} // the column is NOT NULL
 			}
 			email := normEmail(in.Body.Email)
 			if email == "" {
@@ -109,6 +183,24 @@ func (s *svc) registerInvitations(api huma.API) {
 			}
 			var inv CoreInvitation
 			err = s.tx(ctx, func(tx pgx.Tx) error {
+				var known int
+				if err := tx.QueryRow(ctx, `SELECT count(*) FROM teams WHERE workspace_id = $1 AND id = ANY($2)`, p.WorkspaceID, teamIDs).Scan(&known); err != nil {
+					return err
+				}
+				if known != len(teamIDs) {
+					return httpx.NotFound("Team")
+				}
+				if !sc.admin {
+					// A lead never replaces an invitation outside their teams.
+					var foreign bool
+					if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM invitations WHERE workspace_id = $1 AND email = $2 AND accepted_at IS NULL
+						AND NOT (cardinality(team_ids) > 0 AND team_ids <@ $3::uuid[] AND role <> 'admin'))`, p.WorkspaceID, email, sc.led).Scan(&foreign); err != nil {
+						return err
+					}
+					if foreign {
+						return httpx.E(409, "invitation_exists", "This address already has a pending invitation. Ask an admin.")
+					}
+				}
 				var member bool
 				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM members m JOIN users u ON u.id = m.user_id
 					WHERE m.workspace_id = $1 AND u.email = $2)`, p.WorkspaceID, email).Scan(&member); err != nil {
@@ -143,9 +235,9 @@ func (s *svc) registerInvitations(api huma.API) {
 					return err
 				}
 				id := ids.New()
-				if _, err := tx.Exec(ctx, `INSERT INTO invitations (id, workspace_id, email, role, token_hash, token_enc, invited_by, expires_at)
-					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, id, p.WorkspaceID, email, role, crypto.HashToken(token), sealed, p.ActorUserID(),
-					time.Now().Add(inviteTTL)); err != nil {
+				if _, err := tx.Exec(ctx, `INSERT INTO invitations (id, workspace_id, email, role, token_hash, token_enc, invited_by, expires_at, team_ids)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, p.WorkspaceID, email, role, crypto.HashToken(token), sealed, p.ActorUserID(),
+					time.Now().Add(inviteTTL), teamIDs); err != nil {
 					return err
 				}
 				if err := kept.Restore(ctx, tx, p.WorkspaceID, id); err != nil {
@@ -164,7 +256,7 @@ func (s *svc) registerInvitations(api huma.API) {
 					return err
 				}
 				if err := audit.Log(ctx, tx, p, p.WorkspaceID, "invitation.created", "invitation", &id,
-					map[string]any{"role": role}); err != nil {
+					map[string]any{"role": role, "team_ids": teamIDs}); err != nil {
 					return err
 				}
 				inv, err = scanInvitation(tx.QueryRow(ctx, invitationSelect+` WHERE i.id = $1`, id))
@@ -186,7 +278,7 @@ func (s *svc) registerInvitations(api huma.API) {
 		func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		}) (*struct{}, error) {
-			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsWrite)
+			p, sc, err := requireInviter(ctx, s.d.DB.Pool, true)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -195,7 +287,8 @@ func (s *svc) registerInvitations(api huma.API) {
 				return nil, err
 			}
 			err = s.tx(ctx, func(tx pgx.Tx) error {
-				tag, err := tx.Exec(ctx, `DELETE FROM invitations WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL`, id, p.WorkspaceID)
+				tag, err := tx.Exec(ctx, `DELETE FROM invitations WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL
+					AND ($3 OR (cardinality(team_ids) > 0 AND team_ids <@ $4::uuid[] AND role <> 'admin'))`, id, p.WorkspaceID, sc.admin, sc.led)
 				if err != nil {
 					return err
 				}
@@ -259,7 +352,7 @@ func (s *svc) registerInvitations(api huma.API) {
 		func(ctx context.Context, in *struct {
 			ID string `path:"id"`
 		}) (*struct{ Body CoreInvitation }, error) {
-			p, err := auth.RequireWorkspace(ctx, auth.RoleAdmin, auth.ScopeSettingsWrite)
+			p, sc, err := requireInviter(ctx, s.d.DB.Pool, true)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -278,6 +371,9 @@ func (s *svc) registerInvitations(api huma.API) {
 				inv, err := s.openInvitation(ctx, tx, p.WorkspaceID, id)
 				if err != nil {
 					return err
+				}
+				if !sc.covers(inv.teams) || (!sc.admin && inv.role == string(auth.RoleAdmin)) {
+					return httpx.NotFound("Invitation")
 				}
 				var wsName, inviter string
 				if err := tx.QueryRow(ctx, `SELECT name FROM workspaces WHERE id = $1`, p.WorkspaceID).Scan(&wsName); err != nil {
@@ -358,14 +454,22 @@ func (s *svc) registerInvitations(api huma.API) {
 				var id, wid uuid.UUID
 				var email, role string
 				var copied bool
-				err := tx.QueryRow(ctx, `SELECT id, workspace_id, email, role, link_copied_at IS NOT NULL FROM invitations
+				var teamIDs []uuid.UUID
+				var invitedBy *uuid.UUID
+				err := tx.QueryRow(ctx, `SELECT id, workspace_id, email, role, link_copied_at IS NOT NULL, team_ids, invited_by FROM invitations
 					WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() FOR UPDATE`, crypto.HashToken(in.Body.Token)).
-					Scan(&id, &wid, &email, &role, &copied)
+					Scan(&id, &wid, &email, &role, &copied, &teamIDs, &invitedBy)
 				if db.IsNotFound(err) {
 					return httpx.E(404, "invalid_invitation", "This invitation is invalid or has expired.")
 				}
 				if err != nil {
 					return err
+				}
+				// The authority that issued it is checked again now, not only when it was sent.
+				if ok, err := issuerStillAuthorized(ctx, tx, wid, invitedBy, role, teamIDs); err != nil {
+					return err
+				} else if !ok {
+					return httpx.E(404, "invalid_invitation", "This invitation is invalid or has expired.")
 				}
 				var userEmail string
 				if err := tx.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, p.UserID).Scan(&userEmail); err != nil {
@@ -396,6 +500,17 @@ func (s *svc) registerInvitations(api huma.API) {
 						return err
 					}
 				}
+				if tag.RowsAffected() == 1 && len(teamIDs) > 0 {
+					// Only a person who joins now is placed on the invited teams; an existing member is never moved by an invitation.
+					teamRole := hd.TeamMember
+					if role == string(auth.RoleViewer) {
+						teamRole = hd.TeamObserver
+					}
+					if _, err := tx.Exec(ctx, `INSERT INTO team_members (team_id, user_id, role)
+						SELECT id, $2, $3 FROM teams WHERE workspace_id = $1 AND id = ANY($4) ON CONFLICT DO NOTHING`, wid, p.UserID, teamRole, teamIDs); err != nil {
+						return err
+					}
+				}
 				if tag.RowsAffected() == 1 {
 					mem, err := loadMember(ctx, tx, wid, p.UserID)
 					if err != nil {
@@ -405,7 +520,7 @@ func (s *svc) registerInvitations(api huma.API) {
 						Topics: []string{events.UserTopic(p.UserID)}, Data: map[string]any{"member": mem}}); err != nil {
 						return err
 					}
-					if err := audit.Log(ctx, tx, p, wid, "member.joined", "user", &p.UserID, map[string]any{"role": role, "invitation_id": id}); err != nil {
+					if err := audit.Log(ctx, tx, p, wid, "member.joined", "user", &p.UserID, map[string]any{"role": role, "invitation_id": id, "team_ids": teamIDs}); err != nil {
 						return err
 					}
 					if err := billing.EnqueueSeatSync(ctx, s.d, tx, wid); err != nil {
@@ -434,6 +549,7 @@ func (s *svc) registerInvitations(api huma.API) {
 type openedInvitation struct {
 	email, role, token string
 	expiresAt          time.Time
+	teams              []uuid.UUID
 }
 
 // openInvitation locks a pending invitation of the workspace, gives it seven more days and
@@ -443,8 +559,8 @@ func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, wid, id uuid.UUID) 
 	var inv openedInvitation
 	var sealed []byte
 	var expired bool
-	err := tx.QueryRow(ctx, `SELECT email, role, token_enc, expires_at <= now() FROM invitations
-		WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL FOR UPDATE`, id, wid).Scan(&inv.email, &inv.role, &sealed, &expired)
+	err := tx.QueryRow(ctx, `SELECT email, role, token_enc, expires_at <= now(), team_ids FROM invitations
+		WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL FOR UPDATE`, id, wid).Scan(&inv.email, &inv.role, &sealed, &expired, &inv.teams)
 	if db.IsNotFound(err) {
 		return inv, httpx.NotFound("Invitation")
 	}
@@ -471,4 +587,46 @@ func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, wid, id uuid.UUID) 
 	err = tx.QueryRow(ctx, `UPDATE invitations SET token_hash = $2, token_enc = $3, expires_at = $4 WHERE id = $1 RETURNING expires_at`,
 		id, crypto.HashToken(inv.token), sealed, time.Now().Add(inviteTTL)).Scan(&inv.expiresAt)
 	return inv, err
+}
+
+// issuerStillAuthorized: an invitation holds only while whoever sent it still may send it. An
+// active admin or owner may; a department lead only for agents and viewers into teams they
+// still all lead. An invitation without an issuer (an API key's) is not rechecked.
+func issuerStillAuthorized(ctx context.Context, q db.Querier, wid uuid.UUID, by *uuid.UUID, role string, teams []uuid.UUID) (bool, error) {
+	if by == nil {
+		// An invitation without an issuer (an API key's) is not rechecked, except into a team that reads every department.
+		g, err := teamsReadEverything(ctx, q, wid, teams)
+		return !g, err
+	}
+	var issuerRole string
+	err := q.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2 AND suspended_at IS NULL FOR SHARE`, wid, *by).Scan(&issuerRole)
+	if db.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if role == string(auth.RoleAdmin) && issuerRole != string(auth.RoleOwner) {
+		return false, nil
+	}
+	if auth.Role(issuerRole).AtLeast(auth.RoleAdmin) {
+		return true, nil
+	}
+	if role == string(auth.RoleAdmin) || len(teams) == 0 {
+		return false, nil
+	}
+	if g, err := teamsReadEverything(ctx, q, wid, teams); err != nil || g {
+		return false, err
+	}
+	var led int
+	err = q.QueryRow(ctx, `SELECT count(*) FROM team_members tm JOIN teams t ON t.id = tm.team_id
+		WHERE t.workspace_id = $1 AND tm.user_id = $2 AND tm.role = 'lead' AND tm.team_id = ANY($3)`, wid, *by, teams).Scan(&led)
+	return led == len(teams), err
+}
+
+// teamsReadEverything: any of the teams has global_read. Only admins put people on such a team.
+func teamsReadEverything(ctx context.Context, q db.Querier, wid uuid.UUID, teams []uuid.UUID) (bool, error) {
+	var g bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM teams WHERE workspace_id = $1 AND id = ANY($2) AND global_read)`, wid, teams).Scan(&g)
+	return g, err
 }

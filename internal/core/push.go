@@ -108,7 +108,7 @@ func liveDevices(ctx context.Context, q db.Querier, uid uuid.UUID) ([]pushDevice
 // unreadBadge is the badge: unread notifications across the user's workspaces.
 func unreadBadge(ctx context.Context, q db.Querier, uid uuid.UUID) (int, error) {
 	var n int
-	err := q.QueryRow(ctx, `SELECT count(*) FROM notifications n JOIN members m ON m.workspace_id = n.workspace_id AND m.user_id = n.user_id
+	err := q.QueryRow(ctx, `SELECT count(*) FROM notifications n JOIN members m ON m.workspace_id = n.workspace_id AND m.user_id = n.user_id AND m.suspended_at IS NULL
 		WHERE n.user_id = $1 AND n.read_at IS NULL`, uid).Scan(&n)
 	return n, err
 }
@@ -185,7 +185,7 @@ func (w *pushNotificationWorker) Work(ctx context.Context, job *river.Job[jobs.P
 	// a wiki page's title).
 	err := q.QueryRow(ctx, `SELECT n.type, n.data, n.read_at, t.id, t.number,
 			COALESCE(t.subject, CASE WHEN n.ticket_id IS NULL THEN COALESCE(n.data->>'subject', n.data->>'page_title') END)
-		FROM notifications n JOIN members m ON m.workspace_id = n.workspace_id AND m.user_id = n.user_id
+		FROM notifications n JOIN members m ON m.workspace_id = n.workspace_id AND m.user_id = n.user_id AND m.suspended_at IS NULL
 		LEFT JOIN tickets t ON t.id = n.ticket_id AND t.workspace_id = n.workspace_id AND t.deleted_at IS NULL
 			AND `+domain.VisibleToUserSQL("t", 3)+`
 		WHERE n.id = $1 AND n.workspace_id = $2 AND n.user_id = $3`, a.NotificationID, a.WorkspaceID, a.UserID).

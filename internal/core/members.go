@@ -57,6 +57,8 @@ type CoreMember struct {
 	OpenTickets    int        `json:"open_tickets"`
 	LastSeenAt     *time.Time `json:"last_seen_at"`
 	CreatedAt      time.Time  `json:"created_at"`
+	// SuspendedAt is set while the member is suspended: seat, history and teams stay, access does not.
+	SuspendedAt *time.Time `json:"suspended_at"`
 	// Profile feeds the agent template variables (contracts/templates.md).
 	Profile MemberProfile `json:"profile"`
 }
@@ -70,14 +72,14 @@ type MemberProfile struct {
 }
 
 const memberSelect = `SELECT u.id, u.name, u.email, u.avatar_url, u.avatar_source, m.role, m.availability, ` + domain.PresenceSQL + `,
-	m.max_open_tickets, m.message_delete, ` + domain.OpenTicketsSQL + `, u.last_seen_at, m.created_at, m.title, m.phone, m.pronouns, m.signature_html
+	m.max_open_tickets, m.message_delete, ` + domain.OpenTicketsSQL + `, u.last_seen_at, m.created_at, m.title, m.phone, m.pronouns, m.signature_html, m.suspended_at
 	FROM members m JOIN users u ON u.id = m.user_id JOIN workspaces w ON w.id = m.workspace_id`
 
 func scanMember(r pgx.Row) (CoreMember, error) {
 	var m CoreMember
 	err := r.Scan(&m.User.ID, &m.User.Name, &m.User.Email, &m.User.AvatarURL, &m.User.AvatarSource, &m.Role, &m.Availability,
 		&m.Presence, &m.MaxOpenTickets, &m.MessageDelete, &m.OpenTickets, &m.LastSeenAt, &m.CreatedAt,
-		&m.Profile.Title, &m.Profile.Phone, &m.Profile.Pronouns, &m.Profile.SignatureHTML)
+		&m.Profile.Title, &m.Profile.Phone, &m.Profile.Pronouns, &m.Profile.SignatureHTML, &m.SuspendedAt)
 	return m, err
 }
 

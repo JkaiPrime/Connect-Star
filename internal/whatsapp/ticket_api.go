@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -29,6 +30,11 @@ type TicketState struct {
 	// WindowClosesAt is when the window closes (or closed); null when the customer never wrote
 	// to this number.
 	WindowClosesAt *time.Time `json:"window_closes_at" nullable:"true"`
+	// Provider is the connection's provider ("meta" or "tefway"); a Tefway WhatsApp session
+	// has no reply window and no templates, so the composer hides them.
+	Provider string `json:"provider,omitempty"`
+	// IsGroup: the conversation is a WhatsApp group (Tefway provider), not one customer.
+	IsGroup bool `json:"is_group,omitempty"`
 }
 
 // registerTicketAPI mounts a ticket's WhatsApp state.
@@ -47,7 +53,7 @@ func (s *Service) registerTicketAPI(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			t, err := domain.LoadVisibleTicket(ctx, s.d.DB.Pool, p, ticketID)
+			t, err := domain.LoadReadableTicket(ctx, s.d.DB.Pool, p, ticketID)
 			if db.IsNotFound(err) {
 				return nil, httpx.NotFound("Ticket")
 			}
@@ -70,7 +76,9 @@ func (s *Service) registerTicketAPI(api huma.API) {
 				out.Body.ConnectionName = c.Name
 				out.Body.DisplayPhone = c.DisplayPhone
 				out.Body.WindowOpen = th.Open(time.Now())
+				out.Body.Provider = c.provider()
 			}
+			out.Body.IsGroup = strings.HasSuffix(th.WaID, "@g.us")
 			out.Body.WindowClosesAt = th.ClosesAt()
 			return out, nil
 		})

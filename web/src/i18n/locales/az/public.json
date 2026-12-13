@@ -18,6 +18,10 @@
     "article_not_found_title": "Məqalə tapılmadı",
     "article_not_found_body": "O, başqa yerə köçürülmüş və ya dərcdən çıxarılmış ola bilər.",
     "updated": "Yenilənib: {{date}}",
+    "request": "Request {{name}}",
+    "revisions": "Revision history",
+    "revisionCurrent": "Current revision: {{number}}",
+    "revisionOriginal": "Original author: {{name}}",
     "breadcrumb": "Naviqasiya yolu",
     "search": "Axtar",
     "search_min": "Ən azı iki simvol yazın",
@@ -163,6 +167,104 @@
       "upload_failed": "{{name}} yüklənə bilmədi.",
       "uploading": "Yüklənir…"
     },
-    "attachments": "Əlavələr"
+    "service": {
+      "request": "Xidmət tələb et",
+      "back_home": "Ana səhifəyə qayıt",
+      "title": "Xidmət tələb et",
+      "subtitle": "Sorğu növünü seçin və formanı doldurun.",
+      "empty": "Hazırda əlçatan xidmət yoxdur",
+      "back_catalog": "Xidmətlərə qayıt",
+      "search": "Axtar",
+      "no_match": "Uyğunluq tapılmadı",
+      "no_options": "Bu seçim üçün əlçatan variant yoxdur.",
+      "pick_first": "Əvvəlcə əvvəlki sahəni seçin",
+      "choose": "Seçin",
+      "hint_month": "İİİİ-AA formatından istifadə edin, məsələn 2026-03.",
+      "hint_cnpj": "14 simvol, rəqəm və hərflər.",
+      "row": "Element {{n}}",
+      "remove_row": "{{n}}-ci elementi sil",
+      "add_row": "Əlavə et",
+      "gone": "Bu xidmət artıq əlçatan deyil.",
+      "changed": "Forma yeniləndi. Sahələri yoxlayın və yenidən göndərin.",
+      "fix": "Vurğulanmış sahələri yoxlayın.",
+      "required_hint": "* ilə işarələnmiş sahələr məcburidir.",
+      "send": "Sorğunu göndər",
+      "error": {
+        "required": "Bu sahəni doldurun.",
+        "invalid": "Yanlış dəyər.",
+        "invalid_cnpj": "Yanlış CNPJ.",
+        "invalid_cpf": "Yanlış CPF.",
+        "invalid_email": "Yanlış e-poçt.",
+        "invalid_phone": "Yanlış telefon nömrəsi.",
+        "invalid_month": "Yanlış ay. İİİİ-AA istifadə edin.",
+        "out_of_range": "Dəyər icazə verilən həddən kənardadır.",
+        "unknown_option": "Siyahıdakı variantlardan birini seçin.",
+        "not_allowed": "Bu variant əvvəlki seçim üçün icazəli deyil.",
+        "duplicate": "Bu dəyər artıq başqa elementdə daxil edilib.",
+        "too_long": "Mətn çox uzundur."
+      },
+      "routing": {
+        "bulk_pick": "Authorizer for several brands",
+        "select_compatible": "Select compatible brands",
+        "apply": "Apply to selected ({{n}})",
+        "clear_selection": "Clear selection",
+        "result": "Applied to {{done}} brands. {{skipped}} selected brands are not compatible and were left as they were.",
+        "search": "Search brand or modality",
+        "only_compatible": "Only brands compatible with it",
+        "count": "{{done}} of {{total}} brands configured",
+        "select": "Select {{brand}}",
+        "authorizer_of": "Authorizer for {{brand}}",
+        "unconfigured": "Not configured",
+        "none_compatible": "No compatible authorizer",
+        "unset": "Leave {{brand}} unconfigured",
+        "summary": "Routing summary: {{done}} configured, {{rest}} not configured",
+        "summary_empty": "No brand configured. Brands you leave alone stay unconfigured in this request.",
+        "invalid": "Some routing rules need attention."
+      }
+    },
+    "attachments": "Əlavələr",
+    "powered_by": "Powered by {{product}}",
+    "theme": {
+      "label": "Theme: {{value}}",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "nav": {
+      "label": "Help center",
+      "home": "Home",
+      "help": "Knowledge base",
+      "tickets": "My requests",
+      "new": "New request",
+      "sign_in": "Sign in"
+    },
+    "home": {
+      "title": "How can we help?",
+      "subtitle": "Search the knowledge base, browse a topic, or open a request.",
+      "search": "Search the knowledge base",
+      "topics": "Topics",
+      "featured": "Featured articles",
+      "recent": "Your recent requests",
+      "recent_hint": "Follow up on what you already asked.",
+      "cant_find": "Cannot find an answer?",
+      "cant_find_hint": "Open a request and the team will reply.",
+      "articles_one": "{{count}} article",
+      "articles_other": "{{count}} articles"
+    },
+    "list": {
+      "search": "Search by subject or number",
+      "filter": "Filter by status",
+      "all": "All",
+      "no_match": "No request matches your search.",
+      "updated": "Updated {{when}}"
+    },
+    "reply_files": {
+      "attach": "Attach files",
+      "limit": "You can attach up to {{count}} files.",
+      "too_big": "A file is larger than 10 MB.",
+      "failed": "A file could not be uploaded.",
+      "uploading": "Uploading",
+      "remove": "Remove {{name}}"
+    }
   }
 }

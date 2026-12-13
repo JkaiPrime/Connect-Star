@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -185,7 +186,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
+			c, err := s.loadMetaConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
 			}
@@ -283,7 +284,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
+			c, err := s.loadMetaConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
 			}
@@ -305,11 +306,61 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			return &struct{ Body ConnectionView }{s.view(c, true)}, nil
 		})
 
-	huma.Register(api, huma.Operation{OperationID: "delete-whatsapp-connection", Method: http.MethodDelete,
-		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
-		Description: "Removes the connection. Tickets its messages opened stay.", DefaultStatus: http.StatusNoContent},
+	huma.Register(api, huma.Operation{OperationID: "list-whatsapp-events", Method: http.MethodGet,
+		Path: "/v1/whatsapp/events", Tags: tags, Summary: "WhatsApp deliveries by state",
+		Description: "How many accepted deliveries are pending, applied, failed or dropped, and the failed ones. " +
+			"A failed delivery is kept until an admin queues it again."},
+		func(ctx context.Context, _ *struct{}) (*struct{ Body eventReport }, error) {
+			p, err := requireAdminUser(ctx)
+			if err != nil {
+				return nil, err
+			}
+			rep, err := loadEventReport(ctx, s.d.DB.Pool, p.WorkspaceID)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			return &struct{ Body eventReport }{rep}, nil
+		})
+
+	huma.Register(api, huma.Operation{OperationID: "retry-whatsapp-event", Method: http.MethodPost,
+		Path: "/v1/whatsapp/events/{id}/retry", Tags: tags, Summary: "Queue a failed WhatsApp delivery again",
+		Description: "Applies the delivery again. Messages already applied are not applied twice.", DefaultStatus: http.StatusAccepted},
 		func(ctx context.Context, in *struct {
 			ID string `path:"id"`
+		}) (*struct{}, error) {
+			p, err := requireAdminUser(ctx)
+			if err != nil {
+				return nil, err
+			}
+			id, err := uuid.Parse(in.ID)
+			if err != nil {
+				return nil, httpx.NotFound("WhatsApp delivery")
+			}
+			found := false
+			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+				if found, err = s.requeueFailedEvent(ctx, tx, p.WorkspaceID, id); err != nil || !found {
+					return err
+				}
+				return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.event_retried", "whatsapp_inbound_event", &id, nil)
+			})
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			if !found {
+				return nil, httpx.NotFound("failed WhatsApp delivery")
+			}
+			return &struct{}{}, nil
+		})
+
+	huma.Register(api, huma.Operation{OperationID: "delete-whatsapp-connection", Method: http.MethodDelete,
+		Path: "/v1/whatsapp/connections/{id}", Tags: tags, Summary: "Disconnect a WhatsApp number",
+		Description: "Removes the connection. Tickets its messages opened stay. A QR-paired connection's provider session is destroyed with it, retried until the provider confirms; a provider that still holds undelivered events refuses (409) unless discard_unresolved=true. A number with pending or failed " +
+			"deliveries is refused (409) until they are applied or dropped, unless discard_unresolved=true: an " +
+			"audited choice that needs a recent sign-in and the second factor that erases those deliveries, which Meta will not send again.",
+		DefaultStatus: http.StatusNoContent},
+		func(ctx context.Context, in *struct {
+			ID                string `path:"id"`
+			DiscardUnresolved bool   `query:"discard_unresolved" doc:"Erase the number's pending and failed deliveries with it."`
 		}) (*struct{}, error) {
 			p, err := requireAdminUser(ctx)
 			if err != nil {
@@ -319,10 +370,63 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
+			// The provider holds events it has not delivered yet: they are kept, like the pending ones
+			// above, until they are applied or the owner explicitly erases them. A provider that cannot
+			// answer does not block; it refuses the destruction itself while it holds any.
+			providerHeld := 0
+			if c.provider() == ProviderTefway {
+				if cl := s.tefwayClientFor(c.instance()); cl != nil {
+					if n, perr := cl.UnresolvedEvents(ctx, c.SessionID); perr == nil && n > 0 {
+						providerHeld = n
+						if !in.DiscardUnresolved {
+							return nil, httpx.E(http.StatusConflict, "whatsapp_provider_unresolved_events", fmt.Sprintf(
+								"The WhatsApp provider still holds %d messages or files it has not delivered. They are kept until they arrive or are dropped.", n))
+						}
+					}
+				}
+			}
 			err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+				// The row lock waits for a delivery being stored (its foreign key shares the row) and
+				// keeps new ones out, so the count below is the last word for this transaction.
+				if err := lockConnection(ctx, tx, p.WorkspaceID, c.ID); err != nil {
+					return err
+				}
 				cur, err := loadConnection(ctx, tx, p.WorkspaceID, c.ID)
 				if err != nil {
 					return err
+				}
+				if held, err := leaseHeld(ctx, tx, p.WorkspaceID, cur.ID); err != nil {
+					return err
+				} else if held {
+					return httpx.E(http.StatusConflict, "whatsapp_session_busy", "Another operation on this session is running. Try again in a moment.")
+				}
+				pending, failed, err := countUnresolved(ctx, tx, cur.ID)
+				if err != nil {
+					return err
+				}
+				var discarded map[string]any
+				if pending+failed+int64(providerHeld) > 0 {
+					if !in.DiscardUnresolved {
+						return httpx.E(http.StatusConflict, "whatsapp_unresolved_deliveries", fmt.Sprintf(
+							"This number has %d pending and %d failed deliveries that were accepted but not applied. "+
+								"They are kept until they are applied or dropped.", pending, failed))
+					}
+					// The owner-level gate: a recent sign-in, with the second factor when they have one.
+					ok, err := auth.PassesStepUp(ctx, tx, p)
+					if err != nil {
+						return err
+					}
+					if !ok {
+						return httpx.E(http.StatusForbidden, "reauth_required",
+							"Sign in again with your second factor, if enabled, to erase these deliveries.")
+					}
+					discarded = map[string]any{"discarded_pending": pending, "discarded_failed": failed, "discarded_provider": providerHeld}
+				}
+				if discarded != nil {
+					// The trigger queues the provider session's destruction with this choice.
+					if _, err := tx.Exec(ctx, `SELECT set_config('opendesk.discard_unresolved', 'on', true)`); err != nil {
+						return err
+					}
 				}
 				if err := deleteConnection(ctx, tx, p.WorkspaceID, cur.ID); err != nil {
 					return err
@@ -333,13 +437,18 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 					return err
 				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "whatsapp.disconnected", whatsappConnectionType, &cur.ID,
-					map[string]any{"phone_number_id": cur.PhoneNumberID})
+					withDiscard(map[string]any{"phone_number_id": cur.PhoneNumberID}, discarded))
 			})
 			if db.IsNotFound(err) {
 				return nil, httpx.NotFound("WhatsApp connection")
 			}
 			if err != nil {
 				return nil, httpx.Wrap(err)
+			}
+			// The connection's removal queued its provider session for destruction in the same
+			// transaction (a trigger, so no path forgets); try it now, the sweep retries a failure.
+			if c.provider() == ProviderTefway {
+				s.destroySession(ctx, c.SessionID, c.instance())
 			}
 			return &struct{}{}, nil
 		})
@@ -354,7 +463,7 @@ func (s *Service) registerAPI(api huma.API, _ chi.Router) {
 			if err != nil {
 				return nil, err
 			}
-			c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, in.ID)
+			c, err := s.loadMetaConnection(ctx, p.WorkspaceID, in.ID)
 			if err != nil {
 				return nil, err
 			}
@@ -394,6 +503,24 @@ func (s *Service) loadWorkspaceConnection(ctx context.Context, wid uuid.UUID, ra
 		return c, httpx.Wrap(err)
 	}
 	return c, nil
+}
+
+// loadMetaConnection is loadWorkspaceConnection for the routes that talk to Meta: a Tefway
+// WhatsApp connection answers a typed unsupported result instead.
+func (s *Service) loadMetaConnection(ctx context.Context, wid uuid.UUID, raw string) (connection, error) {
+	c, err := s.loadWorkspaceConnection(ctx, wid, raw)
+	if err != nil {
+		return c, err
+	}
+	if c.provider() != ProviderMeta {
+		return c, unsupportedHTTP("meta_only", c.provider())
+	}
+	return c, nil
+}
+
+// unsupportedHTTP is the typed unsupported-operation answer of a connection's provider.
+func unsupportedHTTP(op, provider string) error {
+	return httpx.E(http.StatusNotImplemented, "unsupported", (&UnsupportedError{Op: op, Provider: provider}).Error())
 }
 
 // requireWorkspaceBrand refuses a brand that is not this workspace's; the default brand is

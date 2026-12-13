@@ -1,0 +1,61 @@
+{
+  "card": {
+    "version": "version {{n}}"
+  },
+  "reveal": {
+    "button": "Reveal sensitive data",
+    "hide": "Hide",
+    "readOnly": "You can read this request, but only people who can change it reveal sensitive data.",
+    "cell": "Row {{row}}, {{field}}",
+    "grantsTitle": "Who can reveal sensitive data",
+    "grantsDescription": "Reaching a request does not allow revealing its sensitive data. Only the people listed here can, and every reveal is recorded.",
+    "grantsEmpty": "Nobody can reveal sensitive data yet.",
+    "pickMember": "Choose a member",
+    "grant": "Allow",
+    "revoke": "Withdraw"
+  },
+  "settings": {
+    "title": "Service requests",
+    "description": "Request types customers open from the portal, their forms and the reference catalogs they are checked against.",
+    "adminOnly": "Only admins manage service requests."
+  },
+  "types": {
+    "title": "Request types",
+    "description": "Turn a type on or off, choose who sees it and which department receives it.",
+    "emptyTitle": "No request types yet",
+    "emptyBody": "Import a JSON file of request types to get started.",
+    "active": "Active",
+    "visible": "Visible to customers",
+    "department": "Department",
+    "noDepartment": "No department",
+    "edit": "Edit"
+  },
+  "catalogs": {
+    "title": "Reference catalogs",
+    "description": "Read only. Every import adds a new version; forms keep the version they were published against.",
+    "emptyTitle": "No catalogs yet",
+    "emptyBody": "Import a JSON catalog to check choices in request forms.",
+    "source": "Source"
+  },
+  "import": {
+    "types": "Import request types",
+    "catalog": "Import catalog",
+    "typesDone": "Request types imported: {{total}}",
+    "catalogDone": "Catalog {{key}} imported as version {{version}}",
+    "invalidFile": "That file isn't valid JSON.",
+    "invalidTypes": "Expected a list of request types or an object with a \"definitions\" list.",
+    "invalidCatalog": "Expected one catalog object."
+  },
+  "edit": {
+    "title": "Edit request type",
+    "current": "Current version: {{n}}",
+    "name": "Name",
+    "descriptionLabel": "Description",
+    "schema": "Form (JSON)",
+    "schemaHint": "A minimal editor: change the form as JSON, there is no visual designer or workflow builder. Saving a changed form creates a new version.",
+    "summary": "Summary of the change",
+    "jsonInvalid": "The form isn't valid JSON: {{error}}",
+    "cancel": "Cancel",
+    "save": "Save"
+  }
+}

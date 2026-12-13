@@ -1,0 +1,361 @@
+{
+  "title": "Importar",
+  "description": "Traga o histórico da sua equipe de outro helpdesk ou de um arquivo CSV: todos os chamados com a conversa inteira, as pessoas que escreveram e a sua central de ajuda.",
+  "pick": {
+    "title": "Onde está o seu histórico agora?",
+    "again": "Importar de outro lugar",
+    "hint": "Conecte a conta que você usa hoje. Nada muda lá, e você pode continuar trabalhando nela até trocar.",
+    "oneAtATime": "Uma importação roda por vez. Comece outra quando esta terminar.",
+    "adminsOnly": "Administradores podem importar histórico.",
+    "guide": "Como a importação funciona"
+  },
+  "promise": {
+    "quiet": {
+      "title": "Silenciosa.",
+      "body": "Nenhum cliente recebe e-mail, e automações, cronômetros de SLA, webhooks e notificações ficam parados para os chamados importados."
+    },
+    "people": {
+      "title": "Suas pessoas, mapeadas.",
+      "body": "Agentes viram membros e grupos viram departamentos, combinados por e-mail e nome. Você confere cada correspondência antes de começar."
+    },
+    "undo": {
+      "title": "Desfaça quando quiser.",
+      "body": "Um clique remove o que uma importação trouxe e deixa em paz o que a sua equipe escreveu desde então."
+    }
+  },
+  "sources": {
+    "zendesk": {
+      "with": "Token de API",
+      "blurb": "Chamados com respostas e notas, usuários, organizações e artigos do Guide."
+    },
+    "helpscout": {
+      "with": "ID do app e segredo",
+      "blurb": "Conversas de todas as caixas de e-mail, clientes e os seus artigos do Docs."
+    },
+    "freshdesk": {
+      "with": "Chave de API",
+      "blurb": "Chamados com respostas e notas, contatos, empresas e artigos de soluções."
+    },
+    "intercom": {
+      "with": "Token de acesso",
+      "blurb": "Conversas com notas e arquivos, contatos, empresas e artigos."
+    },
+    "front": {
+      "with": "Token de API",
+      "blurb": "Conversas de todas as caixas de entrada compartilhadas, com comentários, arquivos e contatos."
+    },
+    "csv": {
+      "with": "Qualquer helpdesk",
+      "blurb": "Uma exportação de qualquer outro helpdesk, com uma linha por chamado ou por mensagem."
+    },
+    "freescout": {
+      "with": "URL da instância e chave de API",
+      "blurb": "Conversas de todas as caixas de e-mail, com respostas, notas internas, anexos e clientes."
+    }
+  },
+  "steps": {
+    "connect": "Conectar",
+    "upload": "Enviar",
+    "columns": "Colunas",
+    "review": "Revisar",
+    "options": "Escolher e começar"
+  },
+  "wizard": {
+    "title": "Importar de {{name}}",
+    "description": "Conecte a sua conta de {{name}}. Lemos dela e nunca alteramos nada lá.",
+    "csvDescription": "Envie uma exportação do seu helpdesk atual e diga qual coluna guarda o quê.",
+    "whatComes": "O que vem junto",
+    "facts": {
+      "conversations": "Todos os chamados com todas as respostas, notas e anexos, nas datas originais.",
+      "people": "Clientes e empresas, agentes como membros e grupos como departamentos.",
+      "articles": "Coleções e artigos da central de ajuda.",
+      "quiet": "Ninguém recebe e-mail e nenhuma automação roda."
+    },
+    "guide": "Ler o guia de importação",
+    "connect": "Conectar",
+    "checking": "Verificando {{name}}",
+    "preview": "Prévia",
+    "continue": "Continuar",
+    "start": "Iniciar importação",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "startedToast": "Importação iniciada. Você pode sair desta página, avisaremos quando terminar.",
+    "leaveTitle": "Sair desta importação?",
+    "leaveBody": "Nada foi importado ainda. As suas escolhas aqui serão perdidas.",
+    "leave": "Sair"
+  },
+  "connect": {
+    "whereToFind": "Onde encontrar",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "safety": "Somente leitura. Suas credenciais são criptografadas e usadas só para ler {{name}}. Elas são removidas 30 dias depois da última execução, ou quando você escolher.",
+    "same": "Igual à anterior"
+  },
+  "review": {
+    "connected": "Conectado",
+    "tickets_one": "{{n}} chamado",
+    "tickets_many": "{{n}} chamados",
+    "tickets_other": "{{n}} chamados",
+    "ticketsUnknown": "Chamados contados à medida que chegam",
+    "articles_one": "{{n}} artigo",
+    "articles_many": "{{n}} artigos",
+    "articles_other": "{{n}} artigos",
+    "agents_one": "{{count}} agente",
+    "agents_many": "{{count}} agentes",
+    "agents_other": "{{count}} agentes",
+    "sampleTitle": "Como ficarão os seus chamados",
+    "noSamples": "Nenhum chamado para visualizar ainda. A importação ainda traz o que encontrar.",
+    "noSubject": "(sem assunto)",
+    "previous": "Chamado anterior",
+    "next": "Próximo chamado",
+    "messages_one": "{{count}} mensagem",
+    "messages_many": "{{count}} mensagens",
+    "messages_other": "{{count}} mensagens",
+    "more_one": "e mais {{count}} mensagem",
+    "more_many": "e mais {{count}} mensagens",
+    "more_other": "e mais {{count}} mensagens",
+    "note": "Nota interna",
+    "unknown": "Desconhecido",
+    "empty": "Sem texto",
+    "agentsTitle": "Agentes",
+    "agentsHint": "As respostas, notas e chamados deles vão para o membro que você escolher. Quem ficar de fora mantém o nome no que escreveu.",
+    "matched": "{{n}} de {{total}} correspondem",
+    "sameEmail": "Mesmo e-mail",
+    "keepName": "Manter como nome",
+    "agentFor": "Membro para {{name}}",
+    "groupsTitle": "Grupos",
+    "groupsHint": "Os chamados de cada grupo vão para o departamento que você escolher.",
+    "noTeam": "Sem departamento",
+    "teamFor": "Departamento para {{name}}",
+    "ready": "Pronto"
+  },
+  "csv": {
+    "drop": "Solte o seu arquivo CSV aqui ou clique para escolher um",
+    "dropNow": "Solte para enviar",
+    "dropHint": "Uma linha por chamado, ou uma linha por mensagem com um id de chamado para podermos agrupá-las. Uma linha de cabeçalho dá nome às colunas.",
+    "reading": "Lendo {{name}}",
+    "formats": "UTF-8 ou UTF-16, separado por vírgulas, ponto e vírgula ou tabulações. Até 50 MB e 500.000 linhas.",
+    "template": "Baixar um modelo",
+    "tooLarge": "Esse arquivo tem mais de 50 MB. Divida-o em arquivos menores e importe um após o outro.",
+    "wrongType": "Escolha um arquivo .csv. As planilhas podem salvar um em Arquivo, depois Baixar ou Exportar, como CSV.",
+    "summary": "{{rows}} linhas, {{columns}} colunas",
+    "replace": "Escolher outro arquivo",
+    "notInFile": "Não está no arquivo",
+    "emptyColumn": "Esta coluna está vazia nas primeiras linhas",
+    "needBody": "Escolha a coluna com a mensagem ou, no mínimo, o assunto.",
+    "grouping": "As linhas com o mesmo id de chamado viram um só chamado, com cada linha como uma mensagem em ordem de tempo. Sem uma coluna de id de chamado, cada linha é um chamado próprio.",
+    "fields": {
+      "ticket_id": {
+        "label": "ID do chamado",
+        "hint": "Agrupa linhas em chamados"
+      },
+      "subject": {
+        "label": "Assunto",
+        "hint": "O título do chamado"
+      },
+      "body": {
+        "label": "Mensagem",
+        "hint": "O texto, simples ou HTML"
+      },
+      "created_at": {
+        "label": "Data",
+        "hint": "Quando foi escrita"
+      },
+      "from_email": {
+        "label": "E-mail do remetente",
+        "hint": "Quem escreveu"
+      },
+      "from_name": {
+        "label": "Nome do remetente",
+        "hint": "O nome da pessoa"
+      },
+      "author": {
+        "label": "Tipo de autor",
+        "hint": "customer, agent ou note"
+      },
+      "status": {
+        "label": "Status",
+        "hint": "open, pending, solved, closed"
+      },
+      "priority": {
+        "label": "Prioridade",
+        "hint": "low, normal, high, urgent"
+      },
+      "tags": {
+        "label": "Rótulos",
+        "hint": "Separados por vírgulas"
+      },
+      "assignee_email": {
+        "label": "E-mail do responsável",
+        "hint": "Associado a um membro"
+      },
+      "team": {
+        "label": "Departamento",
+        "hint": "Associado a um departamento pelo nome"
+      },
+      "company": {
+        "label": "Empresa",
+        "hint": "A empresa do cliente"
+      },
+      "message_id": {
+        "label": "Message-ID",
+        "hint": "O id do próprio e-mail, para as respostas formarem uma conversa"
+      },
+      "in_reply_to": {
+        "label": "In-Reply-To",
+        "hint": "O Message-ID que ele responde"
+      },
+      "references": {
+        "label": "References",
+        "hint": "Message-IDs anteriores da conversa"
+      }
+    }
+  },
+  "options": {
+    "what": "O que trazer",
+    "tickets": "Chamados",
+    "ticketsHint_one": "{{n}} chamado com a sua conversa.",
+    "ticketsHint_many": "{{n}} chamados com as suas conversas.",
+    "ticketsHint_other": "{{n}} chamados com as suas conversas.",
+    "ticketsHintUnknown": "Todos os chamados com a sua conversa.",
+    "articles": "Artigos da central de ajuda",
+    "articlesHint_one": "{{n}} artigo com a sua coleção. As imagens também vêm.",
+    "articlesHint_many": "{{n}} artigos com as suas coleções. As imagens também vêm.",
+    "articlesHint_other": "{{n}} artigos com as suas coleções. As imagens também vêm.",
+    "articlesHintUnknown": "Todos os artigos com a sua coleção.",
+    "articlesNone": "Esta conta não tem uma central de ajuda para trazer.",
+    "articlesNoDocs": "Adicione uma chave de API do Docs na primeira etapa para trazer os seus artigos do Docs.",
+    "drafts": "Trazer os artigos como rascunhos",
+    "draftsHint": "Revise-os antes de irem ao ar na sua central de ajuda.",
+    "attachments": "Anexos",
+    "attachmentsHint": "Arquivos de até 25 MB cada. Deixe desativado para uma importação mais rápida.",
+    "how": "Como",
+    "since": "A partir de quando",
+    "sinceHint": "Os chamados mais antigos ficam para trás. Os artigos sempre vêm inteiros.",
+    "allHistory": "Todo o histórico",
+    "fromDate": "A partir de uma data",
+    "statuses": "Status",
+    "keep": "Mantê-los",
+    "closeAll": "Fechar todos",
+    "keepHint": "Os chamados abertos chegam abertos e caem nas suas filas.",
+    "closedHint": "Tudo chega fechado, então as suas filas ficam como estão.",
+    "label": "Rótulo",
+    "labelHint": "Adicionado a todo chamado importado, para você encontrá-los.",
+    "noLabel": "Sem rótulo",
+    "mailbox": "Responder de",
+    "mailboxHint": "As respostas aos chamados de e-mail importados saem desta caixa de e-mail.",
+    "noMailbox": "Escolher ao responder",
+    "articlesUnsupported": "A API do FreeScout não expõe artigos da base de conhecimento."
+  },
+  "summary": {
+    "lead": "Isto traz {{what}}.",
+    "and": " e ",
+    "tickets_one": "{{n}} chamado",
+    "tickets_many": "{{n}} chamados",
+    "tickets_other": "{{n}} chamados",
+    "ticketsUnknown": "todos os chamados",
+    "articles_one": "{{n}} artigo",
+    "articles_many": "{{n}} artigos",
+    "articles_other": "{{n}} artigos",
+    "articlesUnknown": "todos os artigos",
+    "quiet": "Ninguém recebe e-mail, e automações, cronômetros de SLA e webhooks ficam parados.",
+    "after": "Contas grandes levam um tempo. Roda do nosso lado, então você pode fechar esta página. Avisaremos quando terminar, e você pode trazer o que mudou desde então a qualquer momento."
+  },
+  "current": {
+    "running": "Em andamento",
+    "runningHint": "Atualiza ao vivo. Você pode sair desta página e voltar.",
+    "latest": "Última importação"
+  },
+  "state": {
+    "running": "Importando",
+    "paused": "Pausada",
+    "completed": "Concluída",
+    "failed": "Interrompida",
+    "canceled": "Cancelada",
+    "undoing": "Desfazendo",
+    "undone": "Desfeita",
+    "waiting": "Aguardando",
+    "needsCredentials": "Precisa de credenciais"
+  },
+  "status": {
+    "open": "Aberto",
+    "pending": "Pendente",
+    "on_hold": "Em espera",
+    "solved": "Resolvido",
+    "closed": "Fechado"
+  },
+  "progress": {
+    "run": "Atualização {{n}}",
+    "startedBy": "Iniciada por {{name}} {{when}}",
+    "started": "Iniciada {{when}}",
+    "finished": "terminou {{when}}",
+    "articles": "Trazendo os artigos da central de ajuda",
+    "tickets": "Trazendo os chamados",
+    "changes": "Trazendo o que mudou",
+    "threading": "Vinculando as respostas aos seus e-mails: {{done}} de {{total}}",
+    "undoing": "Removendo o que a importação trouxe",
+    "paused": "Pausada. Continua daqui quando você retomar.",
+    "waiting": "{{name}} pediu que diminuíssemos o ritmo. Continuando em {{seconds}}s.",
+    "left": "faltam cerca de {{time}}",
+    "lessThanMinute": "um minuto",
+    "minutes_one": "{{count}} minuto",
+    "minutes_many": "{{count}} minutos",
+    "minutes_other": "{{count}} minutos",
+    "hours_one": "{{count}} hora",
+    "hours_many": "{{count}} horas",
+    "hours_other": "{{count}} horas",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "retry": "Tentar de novo",
+    "sync": "Trazer as mudanças",
+    "actions": "Ações da importação",
+    "openSource": "Abrir {{name}}",
+    "cancel": "Cancelar importação",
+    "cancelTitle": "Cancelar esta importação?",
+    "cancelBody": "O que já veio continua. As credenciais dela são removidas, e você pode desfazê-la depois.",
+    "canceledToast": "Importação cancelada",
+    "undo": "Desfazer importação",
+    "undoPauseFirst": "Pause para desfazer",
+    "undoTitle": "Desfazer a importação de {{name}}?",
+    "undoBody_one": "Isto remove o {{tickets}} chamado e os {{articles}} artigos que ela trouxe, com os contatos, empresas e rótulos que nada mais usa. Os chamados em que a sua equipe escreveu desde então ficam.",
+    "undoBody_many": "Isto remove os {{tickets}} chamados e os {{articles}} artigos que ela trouxe, com os contatos, empresas e rótulos que nada mais usa. Os chamados em que a sua equipe escreveu desde então ficam.",
+    "undoBody_other": "Isto remove os {{tickets}} chamados e os {{articles}} artigos que ela trouxe, com os contatos, empresas e rótulos que nada mais usa. Os chamados em que a sua equipe escreveu desde então ficam.",
+    "undoneHint": "Desfeita. O que esta importação trouxe foi removido.",
+    "forget": "Remover credenciais",
+    "forgetTitle": "Remover as credenciais?",
+    "forgetBody": "A importação não pode mais trazer mudanças de {{name}}. O que veio continua.",
+    "credentialsRemoved": "Credenciais removidas",
+    "needsCredentials": "{{name}} parou de aceitar as credenciais.",
+    "resumeWith": "Retomar com estas",
+    "failedHint": "O que veio continua. Tente de novo para continuar de onde parou.",
+    "done": "Tudo de {{name}} está aqui.",
+    "syncDone_one": "{{count}} chamado atualizado.",
+    "syncDone_many": "{{count}} chamados atualizados.",
+    "syncDone_other": "{{count}} chamados atualizados.",
+    "seeTickets": "Ver chamados importados",
+    "problems_one": "{{count}} item não pôde vir",
+    "problems_many": "{{count}} itens não puderam vir",
+    "problems_other": "{{count}} itens não puderam vir",
+    "moreProblems_one": "e mais {{count}}",
+    "moreProblems_many": "e mais {{count}}",
+    "moreProblems_other": "e mais {{count}}",
+    "kept": "As credenciais são mantidas para você trazer mudanças até trocar. Elas são removidas 30 dias depois da última execução."
+  },
+  "figures": {
+    "tickets": "Chamados",
+    "messages": "Mensagens",
+    "contacts": "Contatos",
+    "articles": "Artigos",
+    "attachments": "Arquivos",
+    "updated": "Atualizados"
+  },
+  "history": {
+    "title": "Importações anteriores",
+    "hint": "Abra uma para trazer mudanças, desfazê-la ou ver o que ela não conseguiu trazer.",
+    "brought_one": "{{tickets}} chamado, {{articles}} artigos",
+    "brought_many": "{{tickets}} chamados, {{articles}} artigos",
+    "brought_other": "{{tickets}} chamados, {{articles}} artigos",
+    "undone": "Removida",
+    "none": "Nenhuma importação ainda."
+  }
+}

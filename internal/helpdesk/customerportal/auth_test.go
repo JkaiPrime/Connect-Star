@@ -22,6 +22,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/deps"
 	"github.com/useopendesk/opendesk/internal/helpdesk/contacts"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
+	"github.com/useopendesk/opendesk/internal/helpdesk/svcreq"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
@@ -46,6 +47,7 @@ func portalEnv(t *testing.T) (*hdtest.Env, hdtest.WS, uuid.UUID, string) {
 		d.Limiter.UseDB(d.DB.Pool, d.Log)
 		Register(d, api, r)
 		contacts.Register(d, api, r)
+		svcreq.Register(d, api)
 		huma.Register(api, huma.Operation{OperationID: "customer-test", Method: "GET", Path: "/customer-test"}, func(ctx context.Context, _ *struct{}) (*struct{ Body *auth.Principal }, error) {
 			p, err := auth.RequireCustomer(ctx)
 			if err != nil {

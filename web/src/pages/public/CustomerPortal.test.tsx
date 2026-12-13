@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthForm, Ticket, TicketList } from "./CustomerPortal";
+import { PortalHome } from "./portal/PortalHome";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isPublicPath } from "@/i18n";
@@ -198,7 +199,7 @@ it("loads a transcript and submits a reply with the keyboard", async () => {
   expect(document.activeElement).toBe(input);
   const button = container.querySelector('button[type="submit"]')! as HTMLButtonElement;
   await act(async () => { button.focus(); button.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); button.click(); });
-  await vi.waitFor(() => expect(reply).toHaveBeenCalledWith("detail", "1", "Thanks"));
+  await vi.waitFor(() => expect(reply).toHaveBeenCalledWith("detail", "1", "Thanks", []));
   await act(async () => root.unmount()); container.remove();
 });
 
@@ -298,4 +299,42 @@ it("leaves history untouched when there is no reset token", () => {
   expect(location.hash).toBe("#section");
   replace.mockRestore();
   history.replaceState(null, "", "/");
+});
+
+describe("portal home and request list", () => {
+  const row = (id: string, number: number, subject: string, status: string) => ({ id, number, subject, status, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" });
+  async function mount(node: ReactNode) {
+    const container = document.createElement("div"); document.body.append(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<QueryClientProvider client={queryClient}>{node}</QueryClientProvider>));
+    return { container, done: async () => { await act(async () => root.unmount()); container.remove(); } };
+  }
+  it("filters the loaded requests by search text and status", async () => {
+    vi.spyOn(customerPortal, "tickets").mockResolvedValue({ data: [row("1", 7, "Printer jam", "open"), row("2", 8, "Invoice copy", "solved")], next_cursor: null });
+    const { container, done } = await mount(<TicketList slug="filter-test" helpURL="https://help.example" />);
+    await vi.waitFor(() => expect(container.textContent).toContain("Invoice copy"));
+    const search = container.querySelector('input[type="search"]') as HTMLInputElement;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => { set.call(search, "#8"); search.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(container.textContent).toContain("Invoice copy");
+    expect(container.textContent).not.toContain("Printer jam");
+    await act(async () => { set.call(search, ""); search.dispatchEvent(new Event("input", { bubbles: true })); });
+    const solved = [...container.querySelectorAll("button")].find((b) => b.textContent === "Solved")!;
+    await act(async () => solved.click());
+    expect(container.textContent).toContain("Invoice copy");
+    expect(container.textContent).not.toContain("Printer jam");
+    expect(solved.getAttribute("aria-pressed")).toBe("true");
+    await done();
+  });
+  it("shows the help center's real topics and featured articles and a search that goes to the knowledge base", async () => {
+    vi.spyOn(customerPortal, "help").mockResolvedValue({ title: "Help", collections: [{ id: "c", name: "PIX", slug: "pix", description: "", article_count: 2 }], featured: [{ id: "a", title: "Reset a terminal", slug: "reset", excerpt: "", path: "/c/pix/reset" }] });
+    const { container, done } = await mount(<PortalHome slug="home-test" helpURL="https://help.example/" signedIn={false} />);
+    await vi.waitFor(() => expect(container.textContent).toContain("PIX"));
+    expect(container.querySelector('a[href="https://help.example/c/pix"]')).not.toBeNull();
+    expect(container.querySelector('a[href="https://help.example/c/pix/reset"]')).not.toBeNull();
+    expect(container.querySelector('form[action="https://help.example/search"]')).not.toBeNull();
+    expect(container.textContent).toContain("2 articles");
+    expect(container.textContent).not.toMatch(/views|popular/i);
+    await done();
+  });
 });

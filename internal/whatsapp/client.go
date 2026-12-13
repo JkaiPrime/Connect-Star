@@ -6,13 +6,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"net/http/httptrace"
 	"net/textproto"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -411,6 +414,13 @@ func (c *Client) send(ctx context.Context, acc Account, op string, payload any) 
 		} `json:"messages"`
 	}
 	path := "/" + url.PathEscape(acc.PhoneNumberID) + "/messages"
+	if m, ok := payload.(map[string]any); ok {
+		if ref, ok := ctx.Value(messageRefKey{}).(string); ok {
+			// Meta echoes it in this message's status webhooks (biz_opaque_callback_data): the
+			// only way to match a receipt to a send whose answer was lost.
+			m["biz_opaque_callback_data"] = ref
+		}
+	}
 	if err := c.sendJSON(ctx, acc, op, http.MethodPost, path, payload, &out); err != nil {
 		return "", err
 	}
@@ -445,9 +455,17 @@ func (c *Client) call(ctx context.Context, acc Account, op, method, path, conten
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
+	var wrote atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		WroteRequest: func(httptrace.WroteRequestInfo) { wrote.Store(true) },
+	}))
 	res, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("whatsapp %s: %w", op, transportError(err))
+		err = transportError(err)
+		if !wrote.Load() {
+			err = &notSentError{err}
+		}
+		return fmt.Errorf("whatsapp %s: %w", op, err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || res.StatusCode > 299 {
@@ -581,4 +599,11 @@ func mediaKind(contentType string) string {
 	default:
 		return "document"
 	}
+}
+
+type messageRefKey struct{}
+
+// withMessageRef makes the next send carry the opendesk message id as biz_opaque_callback_data.
+func withMessageRef(ctx context.Context, id uuid.UUID) context.Context {
+	return context.WithValue(ctx, messageRefKey{}, id.String())
 }

@@ -95,7 +95,8 @@
     "wikiTrash": "Trash",
     "pages": "Pages",
     "pagesPage": "Page",
-    "pagesSettings": "Pages"
+    "pagesSettings": "Pages",
+    "serviceRequests": "Service requests"
   },
   "folders": {
     "unassigned": "Unassigned",
@@ -104,7 +105,10 @@
     "pending": "Pending",
     "solved": "Solved",
     "spam": "Spam",
-    "all": "All tickets"
+    "all": "All tickets",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "portal": "Customer portal"
   },
   "groups": {
     "account": "Account",
@@ -161,7 +165,8 @@
     "trash": "Trash",
     "phone": "Phone",
     "pages": "Pages",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Service requests"
   },
   "settingsPage": "Settings page",
   "command": {

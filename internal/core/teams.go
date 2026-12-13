@@ -50,13 +50,18 @@ type TeamMember struct {
 }
 
 type CoreTeam struct {
-	ID          uuid.UUID    `json:"id"`
-	Name        string       `json:"name"`
-	Description string       `json:"description"`
-	Color       string       `json:"color" enum:"gray,red,orange,amber,yellow,lime,green,teal,cyan,blue,indigo,violet,purple,pink,rose"`
-	Private     bool         `json:"private"`
-	Members     []TeamMember `json:"members" doc:"Of a private team, listed only to its members and admins"`
-	MemberIDs   []uuid.UUID  `json:"member_ids" doc:"Every member, any role"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Color       string    `json:"color" enum:"gray,red,orange,amber,yellow,lime,green,teal,cyan,blue,indigo,violet,purple,pink,rose"`
+	Private     bool      `json:"private"`
+	// GlobalRead: its members may read every ticket of the workspace, and only read
+	// (contracts/teams.md "Global reading"). Set by an admin.
+	GlobalRead bool `json:"global_read"`
+	// Triage: the team that receives tickets nobody routed while the workspace is strict.
+	Triage    bool         `json:"triage"`
+	Members   []TeamMember `json:"members" doc:"Of a private team, listed only to its members and admins"`
+	MemberIDs []uuid.UUID  `json:"member_ids" doc:"Every member, any role"`
 	// SignatureHTML replaces the address's signature on this team's replies when not empty.
 	SignatureHTML string                `json:"signature_html"`
 	BusinessHours *hd.TeamBusinessHours `json:"business_hours" doc:"null follows the workspace's business hours"`
@@ -69,7 +74,7 @@ type CoreTeam struct {
 	UpdatedAt       time.Time `json:"updated_at"`
 }
 
-const teamSelect = `SELECT t.id, t.name, t.description, t.color, t.private, t.signature_html, t.business_hours, t.created_at, t.updated_at,
+const teamSelect = `SELECT t.id, t.name, t.description, t.color, t.private, t.global_read, t.triage, t.signature_html, t.business_hours, t.created_at, t.updated_at,
 	COALESCE((SELECT json_agg(json_build_object('user_id', tm.user_id, 'role', tm.role)
 		ORDER BY CASE tm.role WHEN 'lead' THEN 0 WHEN 'member' THEN 1 ELSE 2 END, tm.created_at, tm.user_id)
 		FROM team_members tm WHERE tm.team_id = t.id), '[]'),
@@ -84,7 +89,7 @@ const teamSelect = `SELECT t.id, t.name, t.description, t.color, t.private, t.si
 func scanTeam(r pgx.Row) (CoreTeam, error) {
 	var t CoreTeam
 	var hours, members []byte
-	err := r.Scan(&t.ID, &t.Name, &t.Description, &t.Color, &t.Private, &t.SignatureHTML, &hours, &t.CreatedAt, &t.UpdatedAt,
+	err := r.Scan(&t.ID, &t.Name, &t.Description, &t.Color, &t.Private, &t.GlobalRead, &t.Triage, &t.SignatureHTML, &hours, &t.CreatedAt, &t.UpdatedAt,
 		&members, &t.AssignMode, &t.MailboxIDs, &t.OpenCount, &t.UnassignedCount)
 	if err != nil {
 		return t, err
@@ -171,6 +176,8 @@ type coreTeamBody struct {
 	Description   *string                           `json:"description,omitempty" maxLength:"280"`
 	Color         *string                           `json:"color,omitempty" enum:"gray,red,orange,amber,yellow,lime,green,teal,cyan,blue,indigo,violet,purple,pink,rose"`
 	Private       *bool                             `json:"private,omitempty" doc:"Admins only"`
+	GlobalRead    *bool                             `json:"global_read,omitempty" doc:"Admins only, with a recent second factor, never an API key: members of the team read every ticket of the workspace (read only)"`
+	Triage        *bool                             `json:"triage,omitempty" doc:"Admins only: the team that receives unrouted tickets while the workspace is strict"`
 	Members       *[]TeamMember                     `json:"members,omitempty" maxItems:"500" doc:"Replaces the members"`
 	MemberIDs     *[]uuid.UUID                      `json:"member_ids,omitempty" maxItems:"500" doc:"Replaces the members; each joins as member unless members names them"`
 	SignatureHTML *string                           `json:"signature_html,omitempty" maxLength:"65536"`
@@ -571,6 +578,13 @@ func (s *svc) registerTeams(api huma.API) {
 				return nil, err
 			}
 			private := in.Body.Private != nil && *in.Body.Private
+			globalRead := in.Body.GlobalRead != nil && *in.Body.GlobalRead
+			triage := in.Body.Triage != nil && *in.Body.Triage
+			if globalRead {
+				if err := s.requireGlobalReadAdmin(ctx, p); err != nil {
+					return nil, httpx.Wrap(err)
+				}
+			}
 			if private && p.Kind == auth.KindAPIKey {
 				return nil, httpx.E(403, "forbidden", "API keys cannot create private teams.")
 			}
@@ -587,14 +601,26 @@ func (s *svc) registerTeams(api huma.API) {
 				if n >= maxTeams {
 					return httpx.E(422, "limit_reached", fmt.Sprintf("A workspace can have at most %d teams.", maxTeams))
 				}
+				strict, err := workspaceStrict(ctx, tx, p.WorkspaceID)
+				if err != nil {
+					return err
+				}
+				if strict && !private {
+					return httpx.E(422, "strict_departments", "While departments are strict every team is private.")
+				}
+				if triage {
+					if err := clearTriage(ctx, tx, p.WorkspaceID); err != nil {
+						return err
+					}
+				}
 				id := ids.New()
 				color := "gray"
 				if f.color != nil {
 					color = *f.color
 				}
-				if _, err := tx.Exec(ctx, `INSERT INTO teams (id, workspace_id, name, description, color, private, signature_html, business_hours)
-					VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, id, p.WorkspaceID, *f.name, deref(f.description), color, private,
-					deref(f.signature), nilIfEmpty(f.hours)); err != nil {
+				if _, err := tx.Exec(ctx, `INSERT INTO teams (id, workspace_id, name, description, color, private, signature_html, business_hours, global_read, triage)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, id, p.WorkspaceID, *f.name, deref(f.description), color, private,
+					deref(f.signature), nilIfEmpty(f.hours), globalRead, triage); err != nil {
 					return teamNameConflict(err)
 				}
 				if len(want) > 0 {
@@ -611,7 +637,6 @@ func (s *svc) registerTeams(api huma.API) {
 						return err
 					}
 				}
-				var err error
 				if t, err = loadTeam(ctx, tx, p.WorkspaceID, id); err != nil {
 					return err
 				}
@@ -619,7 +644,7 @@ func (s *svc) registerTeams(api huma.API) {
 					return err
 				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "team.created", "team", &id,
-					map[string]any{"name": t.Name, "private": t.Private, "members": len(t.Members)})
+					map[string]any{"name": t.Name, "private": t.Private, "global_read": t.GlobalRead, "triage": t.Triage, "members": len(t.Members)})
 			})
 			if err != nil {
 				return nil, httpx.Wrap(err)
@@ -673,6 +698,47 @@ func (s *svc) registerTeams(api huma.API) {
 					}
 					private = *in.Body.Private
 				}
+				wasGlobal, wasTriage, err := teamAccessFlags(ctx, tx, p.WorkspaceID, id)
+				if err != nil {
+					return err
+				}
+				strict, err := workspaceStrict(ctx, tx, p.WorkspaceID)
+				if err != nil {
+					return err
+				}
+				if strict && !private {
+					return httpx.E(422, "strict_departments", "While departments are strict every team is private.")
+				}
+				global, triage := wasGlobal, wasTriage
+				if in.Body.GlobalRead != nil && *in.Body.GlobalRead != wasGlobal {
+					if err := s.requireGlobalReadAdmin(ctx, p); err != nil {
+						return err
+					}
+					global = *in.Body.GlobalRead
+				}
+				if in.Body.Triage != nil && *in.Body.Triage != wasTriage {
+					if !admin || p.Kind != auth.KindUser {
+						return httpx.E(403, "forbidden", "Only admins choose the triage team.")
+					}
+					if !*in.Body.Triage && strict {
+						return httpx.E(409, "strict_departments", "Choose another triage team first.")
+					}
+					triage = *in.Body.Triage
+				}
+				// A department manager never adds people to a team that reads everything.
+				if setMembers && wasGlobal {
+					if !admin {
+						return httpx.E(403, "forbidden", "Only admins change who is on a team that reads every department.")
+					}
+					if err := s.requireGlobalReadAdmin(ctx, p); err != nil {
+						return err
+					}
+				}
+				if triage && !wasTriage {
+					if err := clearTriage(ctx, tx, p.WorkspaceID); err != nil {
+						return err
+					}
+				}
 				// An API key changes a private team's privacy or members only when it is granted
 				// the team: anything else could open the team's tickets to others.
 				if p.Kind == auth.KindAPIKey && (private != wasPrivate || (setMembers && wasPrivate)) {
@@ -693,16 +759,17 @@ func (s *svc) registerTeams(api huma.API) {
 					set  bool
 					name string
 				}{{f.name != nil, "name"}, {f.description != nil, "description"}, {f.color != nil, "color"},
-					{private != wasPrivate, "private"}, {f.signature != nil, "signature_html"}, {f.setHours, "business_hours"}} {
+					{private != wasPrivate, "private"}, {global != wasGlobal, "global_read"}, {triage != wasTriage, "triage"}, {f.signature != nil, "signature_html"}, {f.setHours, "business_hours"}} {
 					if c.set {
 						changes = append(changes, c.name)
 					}
 				}
 				if _, err := tx.Exec(ctx, `UPDATE teams SET name = COALESCE($3, name), description = COALESCE($4, description),
 					color = COALESCE($5, color), private = $6, signature_html = COALESCE($7, signature_html),
-					business_hours = CASE WHEN $8 THEN $9::jsonb ELSE business_hours END, updated_at = now()
+					business_hours = CASE WHEN $8 THEN $9::jsonb ELSE business_hours END,
+					global_read = $10, triage = $11, updated_at = now()
 					WHERE workspace_id = $1 AND id = $2`, p.WorkspaceID, id, f.name, f.description, f.color, private, f.signature,
-					f.setHours, nilIfEmpty(f.hours)); err != nil {
+					f.setHours, nilIfEmpty(f.hours), global, triage); err != nil {
 					return teamNameConflict(err)
 				}
 				var diff memberDiff
@@ -771,6 +838,18 @@ func (s *svc) registerTeams(api huma.API) {
 				if !diff.empty() {
 					data["members"] = diff
 				}
+				// Who may read every department is an auditable grant: the flag, and anyone added or removed.
+				if global != wasGlobal || (global && !diff.empty()) {
+					if err := audit.Log(ctx, tx, p, p.WorkspaceID, "team.global_read_changed", "team", &id,
+						map[string]any{"from": wasGlobal, "to": global, "members": diff}); err != nil {
+						return err
+					}
+					if global != wasGlobal {
+						reconnect = append(reconnect, t.MemberIDs...)
+					} else {
+						reconnect = append(append(reconnect, diff.Added...), diff.Removed...)
+					}
+				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "team.updated", "team", &id, data)
 			})
 			if err != nil {
@@ -815,6 +894,13 @@ func (s *svc) registerTeams(api huma.API) {
 				private, name, err := lockTeam(ctx, tx, p.WorkspaceID, id)
 				if err != nil {
 					return err
+				}
+				if _, isTriage, err := teamAccessFlags(ctx, tx, p.WorkspaceID, id); err != nil {
+					return err
+				} else if strict, err := workspaceStrict(ctx, tx, p.WorkspaceID); err != nil {
+					return err
+				} else if strict && isTriage {
+					return httpx.E(409, "strict_departments", "Choose another triage team before deleting this one.")
 				}
 				if private && p.Kind == auth.KindAPIKey {
 					if ok, err := apiKeyGranted(ctx, tx, p, id); err != nil {
@@ -890,6 +976,11 @@ func (s *svc) registerTeams(api huma.API) {
 					return err
 				}
 				reconnect = seersChanged(privateSeers(private, roles), nil)
+				if g, _, err := teamAccessFlags(ctx, tx, p.WorkspaceID, id); err == nil && g {
+					for u := range roles {
+						reconnect = append(reconnect, u)
+					}
+				}
 				if _, err := events.Publish(ctx, tx, events.Event{WorkspaceID: p.WorkspaceID, Type: "team.deleted",
 					Data: map[string]any{"team_id": id, "move_to": uuidOrNil(dst)}}); err != nil {
 					return err

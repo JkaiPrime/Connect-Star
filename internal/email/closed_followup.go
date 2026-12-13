@@ -25,7 +25,7 @@ func followUpAssignee(ctx context.Context, tx pgx.Tx, wid, prev uuid.UUID, team 
 	err = tx.QueryRow(ctx, `SELECT t.assignee_id FROM tickets t
 		JOIN members m ON m.workspace_id = t.workspace_id AND m.user_id = t.assignee_id
 		JOIN users u ON u.id = m.user_id
-		WHERE t.workspace_id = $1 AND t.id = $2 AND m.role IN ('owner','admin','agent') AND u.suspended_at IS NULL`, wid, prev).Scan(&uid)
+		WHERE t.workspace_id = $1 AND t.id = $2 AND m.role IN ('owner','admin','agent') AND m.suspended_at IS NULL AND u.suspended_at IS NULL`, wid, prev).Scan(&uid)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}

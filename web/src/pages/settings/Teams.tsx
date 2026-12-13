@@ -12,6 +12,7 @@ import { ListSkeleton } from "@/components/settings2/bits";
 import { MotionList, MotionRow } from "@/components/settings2/motion";
 import { SettingsEmpty } from "@/components/settings2/SettingsEmpty";
 import { NewTeamDialog } from "@/components/settings2/NewTeamDialog";
+import { AccessPolicy } from "@/components/settings2/AccessPolicy";
 import { PrivatePill, TeamDot } from "@/components/settings2/teams";
 import { AvatarStack } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,7 @@ export default function Teams() {
           </MotionList>
         </Section>
       )}
+      {admin && !!teams?.length && <AccessPolicy />}
       {creating && <NewTeamDialog onClose={() => setCreating(false)} onCreated={(team) => void navigate({ to: "/settings/teams/$teamId", params: { teamId: team.id } })} />}
     </SettingsPage>
   );

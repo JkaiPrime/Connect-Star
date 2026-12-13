@@ -94,7 +94,8 @@
     "pages": "Páginas",
     "pagesPage": "Página",
     "pagesSettings": "Páginas",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Service requests"
   },
   "folders": {
     "unassigned": "Sin asignar",
@@ -103,7 +104,10 @@
     "pending": "Pendientes",
     "solved": "Resueltos",
     "spam": "Spam",
-    "all": "Todos los tickets"
+    "all": "Todos los tickets",
+    "whatsapp": "WhatsApp",
+    "email": "Correo",
+    "portal": "Portal del cliente"
   },
   "groups": {
     "account": "Cuenta",
@@ -159,7 +163,8 @@
     "trash": "Papelera",
     "phone": "Teléfono",
     "pages": "Páginas",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Service requests"
   },
   "settingsPage": "Página de ajustes",
   "command": {

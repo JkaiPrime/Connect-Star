@@ -1,7 +1,10 @@
 import type { TicketListQuery } from "./api/endpoints";
 import type { FieldFilter, TicketCounts } from "./api/types";
 
-export type FolderId = "unassigned" | "mine" | "open" | "pending" | "solved" | "spam" | "all";
+export type FolderId = "unassigned" | "mine" | "open" | "pending" | "solved" | "spam" | "all" | "whatsapp" | "email" | "portal";
+
+/** The folders that list one channel's tickets: no per-mailbox counts, no team tabs. */
+export const isChannelFolder = (id: FolderId): id is "whatsapp" | "email" | "portal" => id === "whatsapp" || id === "email" || id === "portal";
 
 export type Folder = { id: FolderId; labelKey: `folders.${FolderId}`; query: TicketListQuery; count: (c: TicketCounts) => number | null };
 
@@ -14,6 +17,10 @@ export const folders: Folder[] = [
   { id: "pending", labelKey: "folders.pending", query: { status: ["pending", "on_hold"] }, count: (c) => c.pending + c.on_hold },
   { id: "solved", labelKey: "folders.solved", query: { status: ["solved", "closed"] }, count: () => null },
   { id: "spam", labelKey: "folders.spam", query: { spam: true }, count: (c) => c.spam },
+  // The channels of the one ticket model: each lists the active tickets whose conversation runs on it.
+  { id: "whatsapp", labelKey: "folders.whatsapp", query: { status: active, channel: "whatsapp" }, count: (c) => c.channels?.whatsapp ?? 0 },
+  { id: "email", labelKey: "folders.email", query: { status: active, channel: "email" }, count: (c) => c.channels?.email ?? 0 },
+  { id: "portal", labelKey: "folders.portal", query: { status: active, channel: "portal" }, count: (c) => c.channels?.portal ?? 0 },
 ];
 
 /**

@@ -41,7 +41,11 @@ type KbArticle struct {
 	BrandID      *uuid.UUID      `json:"brand_id" doc:"The brand whose help center shows it; null = every brand. An article in a collection with a brand follows the collection's"`
 	// Path is where the article lives on a help center, after its address:
 	// /c/<collection slug>/<slug>, or /a/<slug> outside any collection.
-	Path string `json:"path" doc:"The article's address on a help center, after the help center's own: /c/<collection slug>/<slug>, or /a/<slug> in no collection"`
+	Version             int             `json:"version" doc:"Bumped by every edit; send it back in PATCH to refuse overwriting a newer edit"`
+	Revision            int             `json:"revision" doc:"The number of the latest revision; 0 when none has been recorded"`
+	ServiceDefinitionID *uuid.UUID      `json:"service_definition_id" doc:"The request type the article offers"`
+	Service             *ArticleService `json:"service,omitempty" doc:"Public pages only: the active request type the article offers"`
+	Path                string          `json:"path" doc:"The article's address on a help center, after the help center's own: /c/<collection slug>/<slug>, or /a/<slug> in no collection"`
 }
 
 // collectionSelect counts every article, or only published ones when $published is true.
@@ -88,7 +92,8 @@ func loadCollection(ctx context.Context, q db.Querier, wid, id uuid.UUID) (KbCol
 }
 
 const articleSelect = `SELECT a.id, a.collection_id, a.title, a.slug, a.excerpt, a.body_html, a.status, a.views,
-	a.published_at, a.updated_at, u.id, u.name, u.email, u.avatar_url, a.brand_id, ` + articlePath + `
+	a.published_at, a.updated_at, u.id, u.name, u.email, u.avatar_url, a.brand_id, a.version,
+	COALESCE((SELECT max(r.number) FROM kb_article_revisions r WHERE r.article_id = a.id), 0), a.service_definition_id, ` + articlePath + `
 FROM kb_articles a LEFT JOIN users u ON u.id = a.author_id`
 
 // articlePath is the help-center path of the article a (KbArticle.Path).
@@ -99,7 +104,7 @@ func scanArticle(row pgx.Row) (KbArticle, error) {
 	var uID *uuid.UUID
 	var uName, uEmail, uAvatar *string
 	err := row.Scan(&a.ID, &a.CollectionID, &a.Title, &a.Slug, &a.Excerpt, &a.BodyHTML, &a.Status, &a.Views,
-		&a.PublishedAt, &a.UpdatedAt, &uID, &uName, &uEmail, &uAvatar, &a.BrandID, &a.Path)
+		&a.PublishedAt, &a.UpdatedAt, &uID, &uName, &uEmail, &uAvatar, &a.BrandID, &a.Version, &a.Revision, &a.ServiceDefinitionID, &a.Path)
 	if err != nil {
 		return a, err
 	}
@@ -118,19 +123,24 @@ func loadArticle(ctx context.Context, q db.Querier, wid, id uuid.UUID) (KbArticl
 	return a, signFiles(ctx, q, wid, &a.BodyHTML)
 }
 
-// public strips what an anonymous reader must not see: the author's email.
-func public(a KbArticle) KbArticle {
+// public strips what an anonymous reader must not see: the author's id and email, the author
+// altogether when the help center hides authors, and the request type's internal id.
+func public(hc HelpCenter, a KbArticle) KbArticle {
 	if a.Author != nil {
-		u := *a.Author
-		u.Email = ""
-		a.Author = &u
+		if hc.AuthorHidden {
+			a.Author = nil
+		} else {
+			a.Author = &domain.UserRef{Name: a.Author.Name}
+		}
 	}
+	a.ServiceDefinitionID = nil
+	a.Version, a.Revision = 0, 0 // counters that include drafts
 	return a
 }
 
-func publicList(in []KbArticle) []KbArticle {
+func publicList(hc HelpCenter, in []KbArticle) []KbArticle {
 	for i := range in {
-		in[i] = public(in[i])
+		in[i] = public(hc, in[i])
 	}
 	return in
 }

@@ -183,7 +183,7 @@ export function registerWorkspace() {
     if (existing) throw new HttpError(409, "conflict", "This person is already a member");
     if (ctx.ws.invitations.some((i) => i.email === email)) throw new HttpError(409, "conflict", "An invitation for this email is already pending");
     checkLimit(ctx.ws, "member");
-    const inv = { id: uuid(), token: `inv_${randomToken(12)}`, email, role, expires_at: new Date(Date.now() + 7 * DAY).toISOString(), created_at: nowIso(), invited_by: userRef(db.meId) };
+    const inv = { id: uuid(), token: `inv_${randomToken(12)}`, email, role, expires_at: new Date(Date.now() + 7 * DAY).toISOString(), created_at: nowIso(), invited_by: userRef(db.meId), team_ids: [] as string[] };
     ctx.ws.invitations.unshift(inv);
     audit(ctx.ws, "member.invited", "invitation", inv.id, { email, role });
     const { token: _t, ...out } = inv;

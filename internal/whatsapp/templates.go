@@ -236,7 +236,7 @@ func (w *templateSyncWorker) Work(ctx context.Context, _ *river.Job[jobs.WhatsAp
 // syncAllTemplates syncs every connection on its own: one number whose token Meta rejects
 // must not keep the other connections' templates stale.
 func (s *Service) syncAllTemplates(ctx context.Context) error {
-	rows, err := s.d.DB.Pool.Query(ctx, `SELECT `+connectionColumns+` FROM whatsapp_connections c ORDER BY c.created_at`)
+	rows, err := s.d.DB.Pool.Query(ctx, `SELECT `+connectionColumns+` FROM whatsapp_connections c WHERE c.provider = 'meta' ORDER BY c.created_at`)
 	if err != nil {
 		return err
 	}

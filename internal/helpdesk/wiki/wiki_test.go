@@ -2,6 +2,7 @@ package wiki_test
 
 import (
 	"fmt"
+	"github.com/google/uuid"
 	"slices"
 	"strings"
 	"testing"
@@ -423,5 +424,84 @@ func TestSearch(t *testing.T) {
 	found, err := wiki.Search(e.Ctx, e.D.DB.Pool, wiki.Viewer{}, ws.ID, "holiday", "", 5)
 	if err != nil || len(found) != 1 {
 		t.Fatalf("Search %v %+v", err, found)
+	}
+}
+
+// A revision has a number and the editor's summary; restoring adds one that names what it put back, and a
+// global inbox reader gets no access to a department's space or its history.
+func TestRevisionNumbersSummariesAndSpaceAccess(t *testing.T) {
+	e := hdtest.New(t, wiki.Register)
+	ws := e.NewWorkspace()
+	agent := ws.Agent.As(ws)
+	team := uuid.New()
+	e.Exec(`INSERT INTO teams (id, workspace_id, name, private) VALUES ($1, $2, 'Financeiro', true)`, team, ws.ID)
+	e.Exec(`INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)`, team, ws.Agent.ID)
+	reader := e.AddUser(ws, auth.RoleAgent, "Gil Global")
+	gt := uuid.New()
+	e.Exec(`INSERT INTO teams (id, workspace_id, name, private, global_read) VALUES ($1, $2, 'Diretoria', true, true)`, gt, ws.ID)
+	e.Exec(`INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)`, gt, reader.ID)
+
+	p := create(t, e, agent, map[string]any{"title": "Tabela", "space": "team", "team_id": team.String(), "body_html": "<p>v1</p>"})
+	e.Do("PATCH", "/v1/wiki/pages/"+p.ID, agent, map[string]any{"body_html": "<p>v2</p>", "revision_summary": "Novo valor"}).Want(t, 200)
+	type r struct {
+		ID           string `json:"id"`
+		Number       int    `json:"number"`
+		Summary      string `json:"summary"`
+		RestoredFrom *int   `json:"restored_from"`
+	}
+	var l struct{ Data []r }
+	e.Do("GET", "/v1/wiki/pages/"+p.ID+"/revisions", agent, nil).Want(t, 200).JSON(t, &l)
+	if len(l.Data) != 2 || l.Data[0].Number != 2 || l.Data[0].Summary != "Novo valor" || l.Data[1].Summary != "" {
+		t.Fatalf("revisions: %+v", l.Data)
+	}
+	e.Do("PATCH", "/v1/wiki/pages/"+p.ID, agent, map[string]any{"body_html": "<p>v3</p>"}).Want(t, 200)
+	e.Do("POST", "/v1/wiki/pages/"+p.ID+"/revisions/"+l.Data[0].ID+"/restore", agent, nil).Want(t, 200)
+	e.Do("GET", "/v1/wiki/pages/"+p.ID+"/revisions", agent, nil).Want(t, 200).JSON(t, &l)
+	if len(l.Data) != 4 || l.Data[0].Number != 4 || l.Data[0].RestoredFrom == nil || *l.Data[0].RestoredFrom != 2 || l.Data[1].Number != 3 {
+		t.Fatalf("after restore: %+v", l.Data)
+	}
+	g := reader.As(ws)
+	e.Do("GET", "/v1/wiki/pages/"+p.ID, g, nil).Want(t, 404)
+	e.Do("GET", "/v1/wiki/pages/"+p.ID+"/revisions", g, nil).Want(t, 404)
+	e.Do("GET", "/v1/wiki/pages/"+p.ID+"/revisions/"+l.Data[0].ID, g, nil).Want(t, 404)
+	e.Do("POST", "/v1/wiki/pages/"+p.ID+"/revisions/"+l.Data[0].ID+"/restore", g, nil).Want(t, 404)
+}
+
+// A described revision and a restore point are history in their own right: a later edit by the same
+// author in the same minutes starts a new revision instead of rewriting them.
+func TestMeaningfulRevisionsAreNotMerged(t *testing.T) {
+	e := hdtest.New(t, wiki.Register)
+	ws := e.NewWorkspace()
+	agent := ws.Agent.As(ws)
+	p := create(t, e, agent, map[string]any{"title": "Política", "body_html": "<p>v1</p>"})
+	e.Do("PATCH", "/v1/wiki/pages/"+p.ID, agent, map[string]any{"body_html": "<p>v2</p>", "revision_summary": "Prazo novo"}).Want(t, 200)
+	e.Do("PATCH", "/v1/wiki/pages/"+p.ID, agent, map[string]any{"body_html": "<p>v3</p>"}).Want(t, 200)
+	var first struct {
+		Data []struct {
+			ID     string `json:"id"`
+			Number int    `json:"number"`
+		}
+	}
+	e.Do("GET", "/v1/wiki/pages/"+p.ID+"/revisions", agent, nil).Want(t, 200).JSON(t, &first)
+	for _, r := range first.Data {
+		if r.Number == 1 {
+			e.Do("POST", "/v1/wiki/pages/"+p.ID+"/revisions/"+r.ID+"/restore", agent, nil).Want(t, 200)
+		}
+	}
+	e.Do("PATCH", "/v1/wiki/pages/"+p.ID, agent, map[string]any{"body_html": "<p>v5</p>"}).Want(t, 200)
+	var out struct {
+		Data []struct {
+			Number       int    `json:"number"`
+			Summary      string `json:"summary"`
+			RestoredFrom *int   `json:"restored_from"`
+		}
+	}
+	e.Do("GET", "/v1/wiki/pages/"+p.ID+"/revisions", agent, nil).Want(t, 200).JSON(t, &out)
+	if len(out.Data) != 5 {
+		t.Fatalf("revisions: %+v", out.Data)
+	}
+	// Newest first: 5 (edit), 4 (restore of 1), 3 (edit after the summary), 2 (described), 1.
+	if out.Data[1].RestoredFrom == nil || *out.Data[1].RestoredFrom != 1 || out.Data[3].Summary != "Prazo novo" {
+		t.Fatalf("history rewritten: %+v", out.Data)
 	}
 }

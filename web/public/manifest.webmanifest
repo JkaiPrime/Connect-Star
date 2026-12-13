@@ -1,6 +1,6 @@
 {
-  "name": "opendesk",
-  "short_name": "opendesk",
+  "name": "ConnectStar",
+  "short_name": "ConnectStar",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -451,7 +451,7 @@ func registerTickets(d *deps.Deps, api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			id, err := domain.ResolveVisibleTicket(ctx, d.DB.Pool, p, in.ID)
+			id, err := domain.ResolveReadableTicket(ctx, d.DB.Pool, p, in.ID)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
@@ -580,6 +580,10 @@ func registerTickets(d *deps.Deps, api huma.API) {
 				if in.Body.Query != nil {
 					f, err := ticketListQuery(ctx, tx, p, in.Body.Query.listInput())
 					if err != nil {
+						return err
+					}
+					// A bulk change selects only what the caller may also write: the strict departments.
+					if f.Hidden, err = domain.HiddenTeams(ctx, tx, p); err != nil {
 						return err
 					}
 					selected, err := filteredTicketIDs(ctx, tx, p.WorkspaceID, p.ActorUserID(), f)

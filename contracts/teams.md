@@ -362,6 +362,19 @@ A ticket in a **private** team is visible only to:
 
 Admins and owners are not exempt: they see a private team's tickets after `POST /v1/teams/{id}/join`.
 
+### Global reading and strict departments
+
+A department is a team; a department manager is its `lead`. Two admin-set switches shape the corporate policy, and neither is a role:
+
+- **`global_read`** on a team: every member of that team (any role) may *read* every ticket of the same workspace, private teams included: lists, search, counts (`teams`, `views`, `my_teams`), a ticket's messages, notes and activities, the message source, the contact's other tickets, `GET /v1/events` replay and the realtime token's `teams` claim. It is a read capability only: every write (reply, note, assignment, transfer, status or field change, merge, delete, bulk change, restore, saved-reply actions) keeps the member-only rule, so a global reader gets `404` there. It never reaches another workspace, the wiki (a private teamspace stays closed), saved replies, mailboxes or API keys. Only an admin *person* (never an API key) with a recent second factor sets it, on create or `PATCH /v1/teams/{id}` `{global_read}`; a department lead cannot set it, and cannot change who is on a team that has it (`403`). Setting it, and any member added to or removed from such a team, is audited `team.global_read_changed {from, to, members}`; affected sockets reconnect so the realtime claim follows at once. Leaving the team, or the flag turning off, removes the access with the next request.
+- **`GET`/`PATCH /v1/access-policy`** (admin person; `PATCH` also needs a recent second factor): `strict_departments` makes every team private and leaves no ticket without a department. Turning it on needs every team private (`422 teams_not_private`) and one **triage** team (`teams.triage`, one per workspace, `422 triage_required`); tickets without a team move to it, and from then on `domain.CreateTicket` sends anything nobody routed to it (`routed.via = "triage"`). While strict: a new or edited team must be private (`422 strict_departments`), a ticket cannot be left without a team (`422`), and the triage team cannot be deleted or unset (`409`). `GET` also lists every member's effective access: their departments and whether they read every department. Audit `workspace.strict_departments_changed`.
+
+Channel views are ordinary saved views (`filters.channel`) grouped under the section "Canais": they are filtered projections of the tickets a caller may already read, so department isolation holds for their lists and counters. A ticket keeps the channel it was opened on; a reply goes out on that channel.
+
+### Suspending a member
+
+`POST /v1/members/{user_id}/suspend` and `/reactivate`: a suspended member keeps their seat, history and teams but the access resolver refuses them in that workspace at once (their sessions and other workspaces are untouched), their open tickets return to the queue, auto-assignment skips them and sockets close. Owners suspend anyone but themselves and owners; admins agents and viewers; a department lead an agent or viewer whose teams they all lead. Audit `member.suspended` / `member.reactivated`. An invitation is rechecked when accepted: it holds only while its issuer is still an active admin or owner, or still leads every team it names.
+
 A private team's tickets are assigned only to its members. Someone who leaves the team, is removed
 from it or from the workspace, or is not on it when it becomes private, is unassigned from its open,
 pending and on hold tickets (an `assigned {from, to: null}` activity, `ticket.updated`, and the team

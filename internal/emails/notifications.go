@@ -272,6 +272,7 @@ var summaryLabels = map[string][2]string{
 	"wiki_reminder":             {"wiki reminder", "wiki reminders"},
 	"import_finished":           {"import", "imports"},
 	"support_channel_unhealthy": {"support channel alert", "support channel alerts"},
+	"whatsapp_delivery_alert":   {"WhatsApp delivery alert", "WhatsApp delivery alerts"},
 	"ai_billing":                {"AI or billing notice", "AI or billing notices"},
 }
 
@@ -577,6 +578,16 @@ func describe(n Note) copyOf {
 		return copyOf{title: name + " needs attention", heading: name + " needs attention",
 			intro: []string{"The support channel connection" + provider + " has remained unhealthy for at least 15 minutes. Test the connection and check its provider setup."},
 			cta:   "Open support channels", subjectTail: true}
+	case "whatsapp_delivery_alert":
+		name := or(str(n.Data, "name"), "A WhatsApp number")
+		why := map[string]string{
+			"stale_pending": "Messages it received have waited too long to be applied.",
+			"failed":        "Messages it received could not be applied and wait for an admin to queue them again.",
+			"backlog":       "Many messages it received are waiting to be applied.",
+		}[str(n.Data, "kind")]
+		return copyOf{title: name + " has deliveries that need attention", heading: name + " has deliveries that need attention",
+			intro: []string{or(why, "Messages it received need attention.") + " Nothing is lost: they are kept until applied."},
+			cta:   "Open WhatsApp settings", subjectTail: true}
 	}
 	return copyOf{title: "New notification", heading: "You have a new notification", cta: "Open opendesk", subjectTail: true}
 }
@@ -604,6 +615,7 @@ var TypeLabels = map[string]string{
 	"auto_recharge_failed":      "auto-recharge problems",
 	"import_finished":           "finished imports",
 	"support_channel_unhealthy": "support channel connection problems",
+	"whatsapp_delivery_alert":   "WhatsApp deliveries that stall or fail",
 }
 
 func typeLabel(t string) string {
@@ -670,6 +682,8 @@ func noteURL(s Site, wid uuid.UUID, n Note) string {
 		return s.App("/settings/import", "ws", ws, "id", id)
 	case "support_channel_unhealthy":
 		return s.App("/settings/support-channels", "ws", ws)
+	case "whatsapp_delivery_alert":
+		return s.App("/settings/whatsapp", "ws", ws)
 	}
 	if n.TicketID != nil {
 		folder := "mine"
@@ -691,7 +705,7 @@ func toneOf(n Note) string {
 		return "#14B8A6"
 	case "new_ticket":
 		return "#22C55E"
-	case "sla_breached", "scheduled_reply_failed", "ai_balance_out", "auto_recharge_failed", "ai_key_failed", "support_channel_unhealthy":
+	case "sla_breached", "scheduled_reply_failed", "ai_balance_out", "auto_recharge_failed", "ai_key_failed", "support_channel_unhealthy", "whatsapp_delivery_alert":
 		return "#EF4444"
 	case "ai_handoff", "ai_cap_reached":
 		return "#8B5CF6"

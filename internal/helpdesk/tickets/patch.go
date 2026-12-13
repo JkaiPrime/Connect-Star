@@ -283,6 +283,15 @@ func applyPatch(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, tid uuid.UUID
 			if err := hd.CheckRef(ctx, tx, wid, "team", *to); err != nil {
 				return nil, err
 			}
+		} else if cur.Team != nil {
+			// A strict workspace has no ticket without a department: it would show to everyone.
+			var strict bool
+			if err := tx.QueryRow(ctx, `SELECT strict_departments FROM workspaces WHERE id = $1`, wid).Scan(&strict); err != nil {
+				return nil, err
+			}
+			if strict {
+				return nil, httpx.E(422, "strict_departments", "Move the ticket to a department; it cannot be left without one.")
+			}
 		}
 		if !sameID(cur.Team, to) {
 			next.Team, teamChanged = to, true

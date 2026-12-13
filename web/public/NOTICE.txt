@@ -1,0 +1,22 @@
+ConnectStar legal notices
+=========================
+
+ConnectStar is built on open-source software. Their licences and notices stay with the code and are
+kept in full in the source repositories; this page only tells where the product comes from.
+
+Help desk platform (the application): OpenDesk, Apache License 2.0
+  https://github.com/useopendesk/opendesk (LICENSE in the repository root)
+  Copyright remains with the OpenDesk authors and contributors.
+
+WhatsApp connectivity provider: WuzAPI, MIT License
+  Copyright (c) 2025 Nicolas Gudino and contributors.
+
+WhatsApp protocol library: whatsmeow, Mozilla Public License 2.0.
+
+Fonts: Geist and Geist Mono, SIL Open Font License 1.1, Copyright 2024 The Geist Project Authors.
+
+Other components are listed in THIRD_PARTY_NOTICES.md and carry their own licences.
+Additions made for ConnectStar are covered by their own documents; ownership and licence terms of those
+additions are pending verification and legal review and are not stated here.
+
+Os textos acima são avisos de origem; não alteram nenhuma licença.

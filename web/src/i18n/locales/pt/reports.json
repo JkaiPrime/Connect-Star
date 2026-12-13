@@ -1,0 +1,175 @@
+{
+  "title": "Relatórios",
+  "compared_one": "Comparado com o dia anterior",
+  "compared_many": "Comparado com os {{count}} de dias anteriores",
+  "compared_other": "Comparado com os {{count}} dias anteriores",
+  "loading": "Carregando relatórios",
+  "error": {
+    "title": "Não foi possível carregar os relatórios",
+    "description": "Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente"
+  },
+  "empty": {
+    "title": "Nada para relatar ainda",
+    "description": "Os relatórios são preenchidos conforme os chamados chegam. Os números atrás deste cartão são dados de exemplo.",
+    "sample": "Dados de exemplo",
+    "sampleHint": "Uma prévia do que esta página mostra quando os chamados chegarem. Nenhum destes números é real."
+  },
+  "unit": {
+    "tickets_one": "{{count}} chamado",
+    "tickets_many": "{{count}} de chamados",
+    "tickets_other": "{{count}} chamados"
+  },
+  "kpi": {
+    "created": "Criados",
+    "solved": "Resolvidos",
+    "openNow": "Abertos agora",
+    "rightNow": "Neste momento",
+    "firstResponse": "Primeira resposta",
+    "resolution": "Resolução",
+    "median": "Mediana",
+    "csat": "CSAT",
+    "ratings_one": "{{count}} avaliação",
+    "ratings_many": "{{count}} de avaliações",
+    "ratings_other": "{{count}} avaliações",
+    "slaBreached": "SLA estourado"
+  },
+  "delta": {
+    "none": "Sem alteração",
+    "title": "Comparado com o período anterior",
+    "better": "melhor que o período anterior",
+    "worse": "pior que o período anterior"
+  },
+  "volume": {
+    "title": "Volume ao longo do tempo",
+    "subtitle": "Chamados criados e resolvidos por dia",
+    "chart": "Gráfico",
+    "table": "Tabela",
+    "avg": "Média diária",
+    "perDay": "criados por dia",
+    "busiest": "Dia mais movimentado",
+    "solveRate": "Taxa de resolução",
+    "solvedOfCreated": "resolvidos dos criados"
+  },
+  "backlog": {
+    "title": "Pendências",
+    "subtitle": "Trabalho em aberto agora, por status",
+    "open": "Trabalho em aberto",
+    "tickets": "chamados",
+    "unassigned": "Sem responsável",
+    "emptyTitle": "Caixa de entrada zerada",
+    "emptyDescription": "Nenhum chamado aberto no momento."
+  },
+  "channel": {
+    "title": "Por canal",
+    "subtitle": "Chamados criados no período"
+  },
+  "open": {
+    "subtitle": "Trabalho em aberto agora",
+    "sample": "Os {{count}} chamados abertos mais recentes"
+  },
+  "priority": {
+    "title": "Por prioridade"
+  },
+  "severity": {
+    "title": "Por severidade",
+    "subtitle": "Chamados criados no período",
+    "none": "Sem severidade"
+  },
+  "tags": {
+    "title": "Por etiqueta",
+    "emptyTitle": "Nenhuma etiqueta no trabalho em aberto",
+    "emptyDescription": "Etiquete os chamados para ver sobre o que as pessoas perguntam."
+  },
+  "agents": {
+    "title": "Ranking",
+    "subtitle": "Chamados resolvidos no período",
+    "caption": "Chamados resolvidos e tempo de primeira resposta por agente",
+    "agent": "Agente",
+    "solved": "Resolvidos",
+    "share": "Participação",
+    "firstResponse": "Primeira resposta",
+    "emptyTitle": "Nenhum chamado resolvido",
+    "emptyDescription": "Os agentes aparecem aqui quando resolverem chamados neste período."
+  },
+  "response": {
+    "title": "Tempos de resposta",
+    "subtitle": "Medianas do período",
+    "fastest": "Primeira resposta mais rápida",
+    "none": "Nenhuma resposta neste período ainda.",
+    "yours": "Sua primeira resposta"
+  },
+  "filter": {
+    "teamLabel": "Departamento: {{value}}",
+    "brandLabel": "Marca: {{value}}",
+    "personLabel": "Pessoa: {{value}}",
+    "allPeople": "Todas as pessoas",
+    "searchPeople": "Buscar pessoas",
+    "allTeams": "Todos os departamentos",
+    "noTeam": "Sem departamento",
+    "private": "Privado",
+    "mailboxLabel": "Caixa de e-mail: {{value}}",
+    "allMailboxes": "Todas as caixas de e-mail",
+    "noMailbox": "Sem caixa de e-mail",
+    "noMailboxHint": "Chat, telefone, API",
+    "searchMailboxes": "Buscar caixas de e-mail",
+    "allBrands": "Todas as marcas",
+    "searchTeams": "Buscar departamentos",
+    "searchBrands": "Buscar marcas"
+  },
+  "groups": {
+    "narrow": "Mostrar só isto no relatório"
+  },
+  "byTeam": {
+    "title": "Por departamento",
+    "subtitle": "Chamados criados e resolvidos no período, abertos agora",
+    "caption": "Chamados criados, resolvidos e abertos, e tempo de primeira resposta, por departamento",
+    "team": "Departamento",
+    "hidden": "Departamentos privados dos quais você não participa ficam fora daqui. Os totais acima contam os chamados deles.",
+    "emptyTitle": "Nenhum trabalho de departamento neste período",
+    "emptyDescription": "Os departamentos aparecem aqui quando seus chamados chegarem ou forem resolvidos."
+  },
+  "byBrand": {
+    "title": "Por marca",
+    "subtitle": "Chamados criados e resolvidos no período, abertos agora",
+    "caption": "Chamados criados, resolvidos e abertos, e tempo de primeira resposta, por marca",
+    "brand": "Marca",
+    "emptyTitle": "Nenhum trabalho de marca neste período",
+    "emptyDescription": "As marcas aparecem aqui quando seus chamados chegarem ou forem resolvidos."
+  },
+  "filtered": {
+    "emptyTitle": "Nada aqui neste período",
+    "emptyDescription": "Nenhum chamado corresponde a este departamento e marca no período. Tente um intervalo maior ou limpe os filtros.",
+    "clear": "Limpar filtros"
+  },
+  "work": {
+    "title": "Agentes",
+    "subtitle": "O trabalho de cada colega no período",
+    "subtitleSelf": "Seu trabalho no período",
+    "caption": "Chamados atribuídos e resolvidos, respostas, notas, tempos de resposta e de atendimento e tempo online por agente",
+    "agent": "Agente",
+    "assigned": "Atribuídos",
+    "assignedHint": "Chamados atribuídos a ele no período e novos chamados já criados atribuídos a ele",
+    "solved": "Resolvidos",
+    "solvedHint": "Chamados resolvidos no período que estão atribuídos a ele",
+    "replies": "Respostas",
+    "repliesHint": "Respostas que ele enviou a clientes no período",
+    "notes": "Notas",
+    "notesHint": "Notas internas que ele escreveu no período",
+    "perSolved": "Respostas por resolução",
+    "perSolvedHint": "Suas respostas nos chamados que resolveu, por chamado",
+    "firstResponse": "Primeira resposta",
+    "firstResponseHint": "Tempo mediano até a primeira resposta nos chamados dele criados no período",
+    "handle": "Tempo de atendimento",
+    "handleHint": "Tempo mediano da última atribuição a ele até o chamado ser resolvido",
+    "online": "Online",
+    "onlineHint": "Tempo no Tefway Atendimento com o status definido como Online",
+    "onlineNote": "Online conta o tempo em que cada colega manteve o Tefway Atendimento aberto com o status Online, seja qual for o filtro de departamento ou marca.",
+    "onlineSelf": "Você vê seu próprio trabalho e tempo online. Administradores veem o de todos.",
+    "onlineOff": "O tempo online está desativado neste espaço de trabalho, então nada é registrado nem exibido. Administradores podem ativá-lo em Configurações → Espaço de trabalho.",
+    "emptyTitle": "Nenhum agente para mostrar",
+    "emptyDescription": "Os agentes aparecem aqui quando trabalharem em chamados neste período.",
+    "emptySelf": "Seu trabalho aparece aqui quando você trabalhar em chamados neste período. Administradores veem o de todos.",
+    "errorTitle": "Não foi possível carregar os agentes"
+  }
+}

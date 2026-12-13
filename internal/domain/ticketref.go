@@ -78,3 +78,25 @@ func ResolveVisibleTicket(ctx context.Context, q db.Querier, p *auth.Principal, 
 	}
 	return id, nil
 }
+
+// ResolveReadableTicket is ResolveVisibleTicket for a read: a global reader (domain.ReadHiddenTeams)
+// finds any ticket of the workspace. Writes keep ResolveVisibleTicket.
+func ResolveReadableTicket(ctx context.Context, q db.Querier, p *auth.Principal, ref string) (uuid.UUID, error) {
+	id, err := ResolveTicket(ctx, q, p.WorkspaceID, ref)
+	if err != nil {
+		return id, err
+	}
+	var team, assignee *uuid.UUID
+	if err := q.QueryRow(ctx, `SELECT team_id, assignee_id FROM tickets WHERE workspace_id = $1 AND id = $2`,
+		p.WorkspaceID, id).Scan(&team, &assignee); err != nil {
+		return id, err
+	}
+	ok, err := CanRead(ctx, q, p, team, assignee)
+	if err != nil {
+		return id, err
+	}
+	if !ok {
+		return uuid.Nil, httpx.NotFound("Ticket")
+	}
+	return id, nil
+}

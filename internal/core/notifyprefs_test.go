@@ -39,6 +39,9 @@ func newNotifyFixture(t *testing.T, tag string) *notifyFixture {
 	f.wid = uuid.MustParse(c.newWorkspace("Margin " + tag))
 	f.exec(`UPDATE users SET email_verified_at = now() WHERE id = $1`, f.uid)
 	f.exec(`DELETE FROM river_job WHERE args->>'to' = $1`, email) // the sign-up's confirmation email
+	// The instance's send rate counts every log row of the last minute, including the future-dated ones other tests write with a
+	// simulated clock (later()), and the shared test database keeps them: start from a log that cannot throttle this test.
+	f.exec(`DELETE FROM notification_email_log WHERE sent_at > now() - interval '1 minute'`)
 	_, f.maya = e.memberOf(f.wid, tag+"maya", "agent")
 	f.exec(`UPDATE users SET name = 'Maya Chen' WHERE id = $1`, f.maya)
 	if err := e.d.DB.Pool.QueryRow(context.Background(), `SELECT id FROM brands WHERE workspace_id = $1 AND is_default`, f.wid).Scan(&f.brand); err != nil {
@@ -326,7 +329,9 @@ func TestNotificationEmailBatch(t *testing.T) {
 	f.notify(hd.NotifyAssigned, &t1, nil)
 	f.notify(hd.NotifyMentioned, &t1, map[string]any{"by": f.maya.String(), "preview": "<b>can you</b> check the metadata?"})
 	f.notify(hd.NotifyCustomerReplied, &t2, map[string]any{"contact": map[string]any{"name": "Dana Lee"}, "preview": "Still missing"})
-	f.exec(`UPDATE notifications SET email_due_at = now() - interval '1 minute' WHERE id = (SELECT id FROM notifications
+	// The sweep takes the oldest due users first, notificationSweepBatch at a time. The test database is shared and keeps
+	// what other runs left due, so this user is made the oldest due one: the sweep must queue it whatever the backlog.
+	f.exec(`UPDATE notifications SET email_due_at = '2000-01-01T00:00:00Z' WHERE id = (SELECT id FROM notifications
 		WHERE user_id = $1 ORDER BY created_at, id LIMIT 1)`, f.uid)
 	if err := f.e.s.sweepNotificationEmails(context.Background()); err != nil {
 		t.Fatal(err)
@@ -650,6 +655,9 @@ func TestNotificationEmailPacing(t *testing.T) {
 	// The instance's send rate: full, so the email waits a minute; nothing is dropped.
 	f.exec(`INSERT INTO notification_email_log (user_id, workspace_id, sent_at, notifications)
 		SELECT $1, $2, $3, 1 FROM generate_series(1, $4)`, f.maya, f.wid, at.Add(-10*time.Second), pace.InstancePerMinute)
+	// The instance's rate counts every workspace's rows, and these are dated in the future:
+	// left behind they would hold the next run's emails, so they go with this test.
+	t.Cleanup(func() { f.exec(`DELETE FROM notification_email_log WHERE user_id = $1`, f.maya) })
 	f.send(at)
 	if len(f.mails()) != 3 || f.count(`SELECT count(*) FROM notifications WHERE user_id = $1 AND emailed_at IS NULL AND email_due_at IS NOT NULL`, f.uid) != 1 {
 		t.Fatal("instance rate not held, or the notification was dropped")

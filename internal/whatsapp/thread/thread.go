@@ -25,6 +25,9 @@ type Thread struct {
 	// ConnectionID is the workspace's connection for PhoneNumberID, nil while the number is
 	// not connected.
 	ConnectionID *uuid.UUID
+	// Provider is the connection's provider ("meta" or "tefway"); empty while the number is
+	// not connected. A Tefway WhatsApp session has no reply window.
+	Provider string
 	// LastInbound is the customer's latest message to this number, from any ticket.
 	LastInbound *time.Time
 }
@@ -40,6 +43,9 @@ func (t Thread) ClosesAt() *time.Time {
 
 // Open reports whether a free-form reply may go out at now.
 func (t Thread) Open(now time.Time) bool {
+	if t.Provider == "tefway" {
+		return true
+	}
 	c := t.ClosesAt()
 	return c != nil && now.Before(*c)
 }
@@ -48,13 +54,13 @@ func (t Thread) Open(now time.Time) bool {
 // none (it was not opened by a WhatsApp message).
 func ForTicket(ctx context.Context, q db.Querier, wid, ticketID uuid.UUID) (Thread, error) {
 	var t Thread
-	err := q.QueryRow(ctx, `SELECT wt.phone_number_id, wt.wa_id, c.id, wc.last_inbound_at
+	err := q.QueryRow(ctx, `SELECT wt.phone_number_id, wt.wa_id, c.id, COALESCE(c.provider, ''), wc.last_inbound_at
 		FROM whatsapp_tickets wt
 		LEFT JOIN whatsapp_connections c ON c.workspace_id = wt.workspace_id AND c.phone_number_id = wt.phone_number_id
 		LEFT JOIN whatsapp_contacts wc ON wc.workspace_id = wt.workspace_id AND wc.phone_number_id = wt.phone_number_id
 			AND wc.wa_id = wt.wa_id
 		WHERE wt.workspace_id = $1 AND wt.ticket_id = $2`, wid, ticketID).
-		Scan(&t.PhoneNumberID, &t.WaID, &t.ConnectionID, &t.LastInbound)
+		Scan(&t.PhoneNumberID, &t.WaID, &t.ConnectionID, &t.Provider, &t.LastInbound)
 	return t, err
 }
 

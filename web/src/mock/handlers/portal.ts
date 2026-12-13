@@ -21,6 +21,11 @@ const messages = new Map<string, PortalMessage[]>([
   ]],
   [tickets[1].id, [{ id: uuid(), direction: "inbound", body_text: "Where do I find the API key?", created_at: ago(12 * 864e5), attachments: [] }]],
 ]);
+/** One request type for dev: a free text field and a catalog field fed by the options route. */
+const service = { slug: "access-change", name: "Access change", description: "Ask for access to be added or removed.", version: 1, schema: { fields: [
+  { key: "details", label: "Details", type: "long_text", required: true },
+  { key: "system", label: "System", type: "catalog", catalog: { kind: "system" } },
+] } };
 let created = 0;
 /** What a customer uploaded and has not sent yet, by id. */
 const uploads = new Map<string, PortalFile>();
@@ -63,6 +68,23 @@ export function registerPortalRoutes() {
     const f: PortalFile = { id, filename: file.name, content_type: file.type || "application/octet-stream", size_bytes: file.size, url: URL.createObjectURL(file) };
     uploads.set(id, f);
     return respond(201, { ...f, inline: false });
+  });
+  get("/v1/customer/portal/services", () => ({ data: [{ slug: service.slug, name: service.name, description: service.description }] }));
+  get("/v1/customer/portal/services/:slug", (ctx) => {
+    if (ctx.params.slug !== service.slug) throw notFound("Service");
+    return service;
+  });
+  get("/v1/customer/portal/services/:slug/compatibility", () => ({ brands: {} }));
+  get("/v1/customer/portal/services/:slug/options", () => ({ data: [{ code: "A", label: "Option A" }, { code: "B", label: "Option B" }] }));
+  post("/v1/customer/portal/service-requests", (ctx) => {
+    const values = ctx.body.values as Record<string, unknown> | undefined;
+    if (ctx.body.service !== service.slug || ctx.body.version !== service.version) throw new HttpError(409, "conflict", "The form changed.");
+    if (!String(values?.details ?? "").trim()) throw new HttpError(422, "validation_failed", "Invalid values.");
+    const now = nowIso();
+    const t: PortalTicket = { id: uuid(), number: Math.max(...tickets.map((x) => x.number)) + 1, subject: service.name, status: "open", created_at: now, updated_at: now };
+    tickets.push(t);
+    messages.set(t.id, [{ id: uuid(), direction: "inbound", body_text: String(values?.details), created_at: now, attachments: [] }]);
+    return respond(201, t);
   });
   post("/v1/customer/portal/tickets", (ctx) => {
     const subject = String(ctx.body.subject ?? "").split(/\s+/).filter(Boolean).join(" ");

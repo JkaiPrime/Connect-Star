@@ -31,6 +31,8 @@ type Input struct {
 	ContactID   *uuid.UUID
 	// TeamID is the team the caller asked for (API); it wins over the address's team.
 	TeamID *uuid.UUID
+	// Fixed makes TeamID final: routing rules do not move it. A service request's department is its definition's.
+	Fixed bool
 }
 
 // Result is the team the ticket goes to and why. TeamID nil means no team.
@@ -81,6 +83,9 @@ func Resolve(ctx context.Context, q db.Querier, in Input) (Result, error) {
 		if via == ViaTopic {
 			res.Routed.TopicID, res.Routed.TopicLabel = in.Topic, topicLabel
 		}
+	}
+	if in.Fixed && team != nil {
+		return res, nil
 	}
 	rules, err := loadRules(ctx, q, in.WorkspaceID, true)
 	if err != nil {

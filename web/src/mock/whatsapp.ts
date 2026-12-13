@@ -23,6 +23,7 @@ export function whatsappConnection(over: Partial<WhatsAppConnection> = {}): What
     display_phone_number: "+1 415-555-0100",
     verified_name: "Margin Support",
     api_version: "v26.0",
+    provider: "meta",
     status: "connected",
     last_error: "",
     last_event_at: iso(Date.now() - 20 * 60_000),

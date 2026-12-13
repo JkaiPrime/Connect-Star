@@ -154,6 +154,9 @@ type page struct {
 	Home              *homeData
 	Collection        *collectionData
 	Article           *kb.KbArticle
+	History           *kb.PublicHistory
+	ServiceLabel      string // the request action the article offers
+	ServiceURL        string // the portal's own request page; an id the portal resolves, never a free address
 	ArticleCollection *kb.KbCollection
 	More              []kb.KbArticle
 	Body              template.HTML

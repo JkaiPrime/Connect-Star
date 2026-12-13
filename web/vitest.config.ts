@@ -2,6 +2,10 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 import { appIndex } from "./indexer/plugin.ts";
 
+// The wiki's number and date tests expect en-US formatting; the workers inherit this, so a
+// machine set to another locale runs them the same as CI.
+process.env.LC_ALL = "en_US.UTF-8";
+
 export default defineConfig({
   // The settings and docs indexes (indexer/), which the search tests read.
   plugins: [appIndex()],

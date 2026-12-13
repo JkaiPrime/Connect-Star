@@ -877,7 +877,7 @@ func PickAssignee(ctx context.Context, tx pgx.Tx, wid uuid.UUID, team *uuid.UUID
 	requiredSkillIDs = slices.Compact(requiredSkillIDs)
 	key := "workspace"
 	q := `SELECT m.user_id, ` + domain.OpenTicketsSQL + ` FROM members m JOIN users u ON u.id = m.user_id JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.workspace_id = $1 AND m.role IN ('owner','admin','agent') AND ` + domain.PresenceSQL + ` = 'online'
+		WHERE m.workspace_id = $1 AND m.suspended_at IS NULL AND m.role IN ('owner','admin','agent') AND ` + domain.PresenceSQL + ` = 'online'
 		AND (m.max_open_tickets IS NULL OR ` + domain.OpenTicketsSQL + ` < m.max_open_tickets)`
 	args := []any{wid}
 	if team != nil {

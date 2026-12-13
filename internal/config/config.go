@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -57,8 +58,14 @@ type Config struct {
 	CookieSecure           bool
 	CORSOrigins            []string
 	SignupEnabled          bool
-	TrustProxy             bool
-	ProxyHops              int // TRUSTED_PROXY_HOPS: proxies in front that append to X-Forwarded-For
+	// ProductName is the product name the app shows in its header, sign-in and browser title (PRODUCT_NAME).
+	ProductName string
+	// DefaultLocale is the language the app opens in for someone who has not chosen one (DEFAULT_LOCALE, e.g. pt); empty follows the browser.
+	DefaultLocale string
+	// WorkspaceCreationClosed: only an operator (the admin panel) creates workspaces; members cannot start their own.
+	WorkspaceCreationClosed bool
+	TrustProxy              bool
+	ProxyHops               int // TRUSTED_PROXY_HOPS: proxies in front that append to X-Forwarded-For
 	// LogLevel is the least severe level logged (LOG_LEVEL): info in production,
 	// debug in development.
 	LogLevel slog.Level
@@ -144,6 +151,17 @@ type Config struct {
 	// (autoconfig.thunderbird.net), which sends it the domain name. Default: on when
 	// billing is configured (the hosted service), off otherwise.
 	MailhostISPDB bool
+	// TefwayWhatsAppURL is the one approved Tefway WhatsApp QR provider endpoint
+	// (TEFWAY_WHATSAPP_URL) and TefwayWhatsAppAdminToken its administrator credential
+	// (TEFWAY_WHATSAPP_ADMIN_TOKEN). Both empty: the provider is off and workspaces only
+	// see Meta's Cloud API. Only the operator sets them; a workspace never supplies a URL.
+	TefwayWhatsAppURL        string
+	TefwayWhatsAppAdminToken string
+	// TefwayWhatsAppInstances are the provider instances the operator approved, one per
+	// number (TEFWAY_WHATSAPP_INSTANCES, a JSON list of {id, url, admin_token, workspaces}).
+	// A workspace picks an instance by id and never supplies a URL; an instance with
+	// workspaces can be assigned only to those. The pair above is the instance "default".
+	TefwayWhatsAppInstances []TefwayInstance
 	// MailboxIMAP lets mailboxes receive over IMAP (MAILBOX_IMAP, default on): generic
 	// IMAP, and Google and Microsoft mailboxes connected to read the inbox. Off, every
 	// mailbox receives by forwarding and Google and Microsoft connect send-only; existing
@@ -471,45 +489,48 @@ func (n NotifyEmail) Validate() error {
 // Load reads the environment. It refuses to boot on unsafe secrets.
 func Load() (*Config, error) {
 	c := &Config{
-		Env:                env("OPENDESK_ENV", "development"),
-		Role:               env("OPENDESK_ROLE", "all"),
-		HTTPAddr:           env("HTTP_ADDR", ":8080"),
-		DataDir:            env("DATA_DIR", "./data"),
-		APIURL:             strings.TrimRight(env("API_URL", "http://localhost:8080"), "/"),
-		AppURL:             strings.TrimRight(env("APP_URL", "http://localhost:5173"), "/"),
-		GatewayURL:         strings.TrimRight(env("GATEWAY_URL", "ws://localhost:4000/socket"), "/"),
-		SiteURL:            strings.TrimRight(env("SITE_URL", "https://opendesk.sh"), "/"),
-		ServeWeb:           envBool("SERVE_WEB", false),
-		DatabaseURL:        env("DATABASE_URL", "postgres://opendesk:opendesk@localhost:5432/opendesk?sslmode=disable"),
-		DatabaseURLDirect:  env("DATABASE_URL_DIRECT", ""),
-		CookieDomain:       env("COOKIE_DOMAIN", ""),
-		SignupEnabled:      envBool("SIGNUP_ENABLED", true),
-		TrustProxy:         envBool("TRUST_PROXY", false),
-		UpdateCheck:        envBool("UPDATE_CHECK", true),
-		NATSURL:            env("NATS_URL", ""),
-		NATSToken:          env("NATS_TOKEN", ""),
-		NATSListen:         env("NATS_LISTEN", "127.0.0.1:4222"),
-		StorageDriver:      env("STORAGE_DRIVER", "local"),
-		S3Bucket:           env("S3_BUCKET", ""),
-		S3Region:           env("S3_REGION", "auto"),
-		S3Endpoint:         env("S3_ENDPOINT", ""),
-		S3AccessKey:        env("S3_ACCESS_KEY_ID", ""),
-		S3SecretKey:        env("S3_SECRET_ACCESS_KEY", ""),
-		S3ForcePathStyle:   envBool("S3_FORCE_PATH_STYLE", false),
-		MailDriver:         env("MAIL_DRIVER", "log"),
-		MailFrom:           env("MAIL_FROM", "opendesk <notifications@localhost>"),
-		SMTPHost:           env("SMTP_HOST", ""),
-		SMTPPort:           envInt("SMTP_PORT", 587),
-		SMTPUsername:       env("SMTP_USERNAME", ""),
-		SMTPPassword:       env("SMTP_PASSWORD", ""),
-		SMTPTLS:            env("SMTP_TLS", "starttls"),
-		SESRegion:          env("SES_REGION", "us-east-1"),
-		InboundDomain:      env("INBOUND_DOMAIN", "in.localhost"),
-		InboundSecret:      env("INBOUND_SECRET", ""),
-		InboundSMTPAddr:    env("INBOUND_SMTP_ADDR", ""),
-		InboundSMTPTLSCert: env("INBOUND_SMTP_TLS_CERT", ""),
-		InboundSMTPTLSKey:  env("INBOUND_SMTP_TLS_KEY", ""),
-		InboundAuthservIDs: envList("INBOUND_AUTHSERV_ID"),
+		Env:                     env("OPENDESK_ENV", "development"),
+		Role:                    env("OPENDESK_ROLE", "all"),
+		HTTPAddr:                env("HTTP_ADDR", ":8080"),
+		DataDir:                 env("DATA_DIR", "./data"),
+		APIURL:                  strings.TrimRight(env("API_URL", "http://localhost:8080"), "/"),
+		AppURL:                  strings.TrimRight(env("APP_URL", "http://localhost:5173"), "/"),
+		GatewayURL:              strings.TrimRight(env("GATEWAY_URL", "ws://localhost:4000/socket"), "/"),
+		SiteURL:                 strings.TrimRight(env("SITE_URL", "https://opendesk.sh"), "/"),
+		ServeWeb:                envBool("SERVE_WEB", false),
+		DatabaseURL:             env("DATABASE_URL", "postgres://opendesk:opendesk@localhost:5432/opendesk?sslmode=disable"),
+		DatabaseURLDirect:       env("DATABASE_URL_DIRECT", ""),
+		CookieDomain:            env("COOKIE_DOMAIN", ""),
+		SignupEnabled:           envBool("SIGNUP_ENABLED", true),
+		ProductName:             env("PRODUCT_NAME", "ConnectStar"),
+		DefaultLocale:           env("DEFAULT_LOCALE", ""),
+		WorkspaceCreationClosed: !envBool("WORKSPACE_CREATION_ENABLED", true),
+		TrustProxy:              envBool("TRUST_PROXY", false),
+		UpdateCheck:             envBool("UPDATE_CHECK", true),
+		NATSURL:                 env("NATS_URL", ""),
+		NATSToken:               env("NATS_TOKEN", ""),
+		NATSListen:              env("NATS_LISTEN", "127.0.0.1:4222"),
+		StorageDriver:           env("STORAGE_DRIVER", "local"),
+		S3Bucket:                env("S3_BUCKET", ""),
+		S3Region:                env("S3_REGION", "auto"),
+		S3Endpoint:              env("S3_ENDPOINT", ""),
+		S3AccessKey:             env("S3_ACCESS_KEY_ID", ""),
+		S3SecretKey:             env("S3_SECRET_ACCESS_KEY", ""),
+		S3ForcePathStyle:        envBool("S3_FORCE_PATH_STYLE", false),
+		MailDriver:              env("MAIL_DRIVER", "log"),
+		MailFrom:                env("MAIL_FROM", "opendesk <notifications@localhost>"),
+		SMTPHost:                env("SMTP_HOST", ""),
+		SMTPPort:                envInt("SMTP_PORT", 587),
+		SMTPUsername:            env("SMTP_USERNAME", ""),
+		SMTPPassword:            env("SMTP_PASSWORD", ""),
+		SMTPTLS:                 env("SMTP_TLS", "starttls"),
+		SESRegion:               env("SES_REGION", "us-east-1"),
+		InboundDomain:           env("INBOUND_DOMAIN", "in.localhost"),
+		InboundSecret:           env("INBOUND_SECRET", ""),
+		InboundSMTPAddr:         env("INBOUND_SMTP_ADDR", ""),
+		InboundSMTPTLSCert:      env("INBOUND_SMTP_TLS_CERT", ""),
+		InboundSMTPTLSKey:       env("INBOUND_SMTP_TLS_KEY", ""),
+		InboundAuthservIDs:      envList("INBOUND_AUTHSERV_ID"),
 
 		GoogleClientID:        env("GOOGLE_CLIENT_ID", ""),
 		GoogleClientSecret:    env("GOOGLE_CLIENT_SECRET", ""),
@@ -674,6 +695,13 @@ func Load() (*Config, error) {
 	}
 	c.MicrosoftMailboxOAuth = mailboxOAuth("MICROSOFT_MAILBOX_OAUTH", c.MicrosoftMailboxClientID, c.MicrosoftMailboxClientSecret)
 	c.MailhostISPDB = envBool("MAILHOST_ISPDB", c.BillingEnabled())
+	c.TefwayWhatsAppURL = strings.TrimSpace(env("TEFWAY_WHATSAPP_URL", ""))
+	c.TefwayWhatsAppAdminToken = strings.TrimSpace(env("TEFWAY_WHATSAPP_ADMIN_TOKEN", ""))
+	insts, err := parseTefwayInstances(env("TEFWAY_WHATSAPP_INSTANCES", ""))
+	if err != nil {
+		return nil, err
+	}
+	c.TefwayWhatsAppInstances = insts
 	c.MailboxIMAP = envBool("MAILBOX_IMAP", true)
 	c.MailboxSystemSend = envBool("MAILBOX_SYSTEM_SEND", true)
 	c.Collab = envBool("COLLAB", true)
@@ -958,4 +986,32 @@ func envList(k string) []string {
 		}
 	}
 	return out
+}
+
+// TefwayInstance is one approved Tefway WhatsApp provider instance.
+type TefwayInstance struct {
+	ID         string   `json:"id"`
+	URL        string   `json:"url"`
+	AdminToken string   `json:"admin_token"`
+	Workspaces []string `json:"workspaces,omitempty"`
+}
+
+var tefwayInstanceID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
+
+func parseTefwayInstances(raw string) ([]TefwayInstance, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var out []TefwayInstance
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return nil, fmt.Errorf("TEFWAY_WHATSAPP_INSTANCES is not a valid JSON list")
+	}
+	seen := map[string]bool{}
+	for _, in := range out {
+		if !tefwayInstanceID.MatchString(in.ID) || in.ID == "default" || seen[in.ID] || in.URL == "" || in.AdminToken == "" {
+			return nil, fmt.Errorf("TEFWAY_WHATSAPP_INSTANCES: every instance needs a unique id (not \"default\"), url and admin_token")
+		}
+		seen[in.ID] = true
+	}
+	return out, nil
 }

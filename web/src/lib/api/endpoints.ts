@@ -382,6 +382,9 @@ export const api = {
     list: (q?: ListQuery) => http.get<T.Page<T.Member>>("/v1/members", { query: q }),
     update: (userId: string, role: T.Role) => http.patch<T.Member>(`/v1/members/${userId}`, { role }),
     remove: (userId: string) => http.del(`/v1/members/${userId}`),
+    /** Reversible: ends access to this workspace, keeps the history; owners, admins and a department's leads. */
+    suspend: (userId: string) => http.post<T.Member>(`/v1/members/${userId}/suspend`),
+    reactivate: (userId: string) => http.post<T.Member>(`/v1/members/${userId}/reactivate`),
     /** `userId` may be "me". Members set their own availability; admins anyone's, and the cap. */
     setAvailability: (userId: string, b: { availability?: T.Availability; max_open_tickets?: number | null }) =>
       http.patch<T.Member>(`/v1/members/${userId}/availability`, b),
@@ -423,13 +426,18 @@ export const api = {
   },
   invitations: {
     list: (q?: ListQuery) => http.get<T.Page<T.Invitation>>("/v1/invitations", { query: q }),
-    create: (b: { email: string; role: T.Role }) => http.create<T.Invitation>("/v1/invitations", b),
+    create: (b: { email: string; role: T.Role; team_ids?: string[] }) => http.create<T.Invitation>("/v1/invitations", b),
     revoke: (id: string) => http.del(`/v1/invitations/${id}`),
     link: (id: string) => http.post<{ url: string; expires_at: string }>(`/v1/invitations/${id}/link`),
     resend: (id: string) => http.post<T.Invitation>(`/v1/invitations/${id}/resend`),
     accept: (token: string) => http.post<T.Membership>("/v1/invitations/accept", { token }, { workspace: false }),
     lookup: (token: string) =>
       http.post<{ workspace_name: string; email: string; role: T.Role }>("/v1/invitations/lookup", { token }, pub),
+  },
+  accessPolicy: {
+    get: () => http.get<T.AccessPolicy>("/v1/access-policy"),
+    /** Needs every team private and a triage team; admins with a recent second factor. */
+    setStrict: (strict_departments: boolean) => http.patch<T.AccessPolicy>("/v1/access-policy", { strict_departments }),
   },
   teams: {
     ...crud<T.Team, TeamBody>("/v1/teams"),
@@ -557,6 +565,29 @@ export const api = {
     /** Points the Meta app's webhook at this connection. */
     subscribe: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/subscribe`),
     disconnect: (id: string) => http.del(`/v1/whatsapp/connections/${id}`),
+    /** Which providers this instance offers (Meta always; Tefway WhatsApp when the operator configured it). */
+    providers: () => http.get<T.WhatsAppProviders>("/v1/whatsapp/providers"),
+    /** Adds a QR-paired connection; the session stays stopped until it is started. */
+    connectTefway: (b: { name?: string; brand_id?: string }) => http.create<T.WhatsAppConnection>("/v1/whatsapp/tefway/connections", b),
+    session: (id: string) => http.get<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session`),
+    startSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/start`),
+    stopSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/stop`),
+    /** Ends the pairing; the server refuses it without the explicit confirmation. */
+    logoutSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/logout`, { confirm: true }),
+    /** The pairing QR, read on demand and never cached. */
+    assignInstance: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/instance`, {}),
+    /** Accepted deliveries by state, and the failed ones; an admin queues a failed one again. */
+    events: () => http.get<T.WhatsAppEventReport>("/v1/whatsapp/events"),
+    retryEvent: (id: string) => http.post<void>(`/v1/whatsapp/events/${id}/retry`),
+    /** Provider sessions kept after their connection was removed; retrying is safe, discarding erases what the provider holds. */
+    sessionCleanups: () => http.get<{ data: T.WhatsAppSessionCleanup[] }>("/v1/whatsapp/session-cleanups"),
+    retryCleanup: (sessionId: string) => http.post<void>(`/v1/whatsapp/session-cleanups/${encodeURIComponent(sessionId)}/retry`),
+    discardCleanup: (sessionId: string) => http.post<void>(`/v1/whatsapp/session-cleanups/${encodeURIComponent(sessionId)}/discard`),
+    retryMedia: (messageId: string) => http.post<{ queued: boolean }>(`/v1/whatsapp/messages/${messageId}/media/retry`),
+    qr: (id: string) => http.get<T.WhatsAppQR>(`/v1/whatsapp/connections/${id}/session/qr`),
+    reconcile: (id: string) => http.post<void>(`/v1/whatsapp/connections/${id}/reconcile`),
+    /** Disconnects a QR-paired connection; its session at the provider is destroyed with it. */
+    deleteSession: (id: string) => http.del(`/v1/whatsapp/connections/${id}`),
     /** Synced templates; every connection's when none is named. */
     templates: (connectionId?: string) =>
       http.get<{ data: T.WhatsAppTemplate[] }>("/v1/whatsapp/templates", { query: connectionId ? { connection_id: connectionId } : undefined }),
@@ -831,7 +862,10 @@ export const api = {
   kb: {
     collections: crud<T.KbCollection, { name: string; slug?: string; description: string; position?: number; brand_id?: string | null }>("/v1/kb/collections"),
     articles: {
-      ...crud<T.KbArticle, { title: string; slug?: string; collection_id: string | null; body_html: string; excerpt?: string; status: T.KbArticle["status"]; brand_id?: string | null }>("/v1/kb/articles"),
+      ...crud<T.KbArticle, { title: string; slug?: string; collection_id: string | null; body_html: string; excerpt?: string; status: T.KbArticle["status"]; brand_id?: string | null; version?: number; revision_summary?: string; revision_note?: string; service_definition_id?: string | null }>("/v1/kb/articles"),
+      revisions: (id: string) => http.get<T.Page<T.KbRevision>>(`/v1/kb/articles/${id}/revisions`),
+      revision: (id: string, number: number) => http.get<T.KbRevision>(`/v1/kb/articles/${id}/revisions/${number}`),
+      restoreRevision: (id: string, number: number, version?: number) => http.post<T.KbArticle>(`/v1/kb/articles/${id}/revisions/${number}/restore`, { version }),
       /** `for_brand_id`: what that brand's help center shows, its own articles and those of every brand. */
       search: (q: ListQuery & { collection_id?: string; status?: T.KbArticle["status"]; q?: string; for_brand_id?: string }) =>
         http.get<T.Page<T.KbArticle>>("/v1/kb/articles", { query: q }),
@@ -839,6 +873,21 @@ export const api = {
       fromWiki: (b: { page_id: string; title?: string; collection_id?: string; brand_id?: string | null }) =>
         http.create<{ article: T.KbArticle; left_out: number }>("/v1/kb/articles/from-wiki", b),
     },
+  },
+  serviceRequests: {
+    /** null when the ticket has no structured request. */
+    ofTicket: (id: string) => http.get<T.TicketServiceRequest | null>(`/v1/tickets/${encodeURIComponent(id)}/service-request`),
+    /** Sensitive values by field path; a 404 means the reader may not change the ticket. */
+    reveal: (id: string) => http.post<{ values: Record<string, string> }>(`/v1/tickets/${encodeURIComponent(id)}/service-request/reveal`),
+    revealGrants: () => http.get<{ data: T.ServiceRevealGrant[] }>("/v1/service-reveal-grants"),
+    grantReveal: (userId: string) => http.put<void>(`/v1/service-reveal-grants/${userId}`),
+    revokeReveal: (userId: string) => http.del(`/v1/service-reveal-grants/${userId}`),
+    definitions: () => http.get<T.Page<T.ServiceDefinition>>("/v1/service-definitions"),
+    definition: (id: string) => http.get<T.ServiceDefinition>(`/v1/service-definitions/${id}`),
+    updateDefinition: (id: string, b: T.ServiceDefinitionPatch) => http.patch<T.ServiceDefinition>(`/v1/service-definitions/${id}`, b),
+    importDefinitions: (definitions: unknown[]) => http.post<T.Page<T.ServiceDefinition>>("/v1/service-definitions/import", { definitions }),
+    catalogs: () => http.get<T.Page<T.ServiceCatalog>>("/v1/service-catalogs"),
+    importCatalog: (b: unknown) => http.post<T.ServiceCatalog>("/v1/service-catalogs/import", b),
   },
   changelog: {
     entries: {

@@ -259,7 +259,7 @@ func (s *svc) registerPlatform(api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			hidden, err := domain.HiddenTeams(ctx, s.d.DB.Pool, p)
+			hidden, err := domain.ReadHiddenTeams(ctx, s.d.DB.Pool, p)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

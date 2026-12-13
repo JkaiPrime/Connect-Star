@@ -130,6 +130,10 @@ const portalResetRoute = createRoute({
   component: portalPage,
 });
 const portalNewRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/new", component: portalPage });
+const portalGeneralRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/general", component: portalPage });
+const portalServicesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/services", component: portalPage });
+const portalServiceRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/request/$service", component: portalPage });
+const portalTicketsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/tickets", component: portalPage });
 const portalTicketRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/tickets/$ticketId", component: portalPage });
 
 // ─── Auth ──────────────────────────────────────────────────────────────────
@@ -906,6 +910,9 @@ const sPhone = settingsPage("/phone", "phone", () => import("./pages/settings/Ph
 const sWhatsApp = settingsPage("/whatsapp", "whatsapp", () => import("./pages/settings/WhatsApp"), (qc) =>
   Promise.all([qc.ensureQueryData(q.whatsappConnections()), qc.ensureQueryData(q.whatsappTemplates())]),
 );
+const sServiceRequests = settingsPage("/service-requests", "serviceRequests", () => import("./pages/settings/ServiceRequests"), (qc) =>
+  Promise.all([qc.ensureQueryData(q.serviceDefinitions()), qc.ensureQueryData(q.teams())]),
+);
 const sMailboxNew = createRoute({
   getParentRoute: () => settingsLayout,
   path: "/mailboxes/new",
@@ -1175,7 +1182,7 @@ const routeTree = rootRoute.addChildren([
   csatRoute,
   csatLegacyRoute,
   chatVerifyRoute,
-  portalRoute, portalForgotRoute, portalResetRoute, portalNewRoute, portalTicketRoute,
+  portalRoute, portalForgotRoute, portalResetRoute, portalNewRoute, portalGeneralRoute, portalServicesRoute, portalServiceRoute, portalTicketsRoute, portalTicketRoute,
   ticketPrintRoute,
   authLayout.addChildren([
     loginRoute,
@@ -1233,6 +1240,7 @@ const routeTree = rootRoute.addChildren([
       sSupportChannels,
       sPhone,
       sWhatsApp,
+      sServiceRequests,
       sMailboxNew,
       sMailboxDetail,
       sMailAccounts,

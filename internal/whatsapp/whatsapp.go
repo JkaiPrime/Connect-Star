@@ -47,6 +47,10 @@ type Service struct {
 	http *http.Client
 	// graphURL replaces the Graph API host in tests; empty is Meta's.
 	graphURL string
+	// tefway holds the approved Tefway WhatsApp provider clients by instance id, built from
+	// the operator's configuration on first use.
+	tefway     map[string]*TefwayClient
+	tefwayOnce sync.Once
 }
 
 var services sync.Map
@@ -83,14 +87,22 @@ func RegisterWorkers(d *deps.Deps, w *river.Workers) {
 	river.AddWorker(w, &inboundWorker{s: s})
 	river.AddWorker(w, &sendWorker{s: s})
 	river.AddWorker(w, &pruneWorker{s: s})
+	river.AddWorker(w, &alertWorker{s: s})
 	river.AddWorker(w, &templateSyncWorker{s: s})
+	river.AddWorker(w, &reconcileWorker{s: s})
+	river.AddWorker(w, &mediaWorker{s: s})
 }
 
 // Periodic adds the engine's periodic jobs.
 func Periodic(*deps.Deps) []*river.PeriodicJob {
 	return []*river.PeriodicJob{
-		river.NewPeriodicJob(river.PeriodicInterval(6*time.Hour),
+		river.NewPeriodicJob(river.PeriodicInterval(recoverAfter),
 			func() (river.JobArgs, *river.InsertOpts) { return jobs.WhatsAppPruneArgs{}, nil }, nil),
+		// Stalled, failed or piling-up deliveries tell the workspace's admins (alerts.go).
+		river.NewPeriodicJob(river.PeriodicInterval(5*time.Minute),
+			func() (river.JobArgs, *river.InsertOpts) {
+				return jobs.WhatsAppAlertArgs{}, &river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByPeriod: 5 * time.Minute}}
+			}, &river.PeriodicJobOpts{ID: jobs.WhatsAppAlertArgs{}.Kind()}),
 		// Templates Meta paused or rejected must stop being offered without an admin syncing.
 		river.NewPeriodicJob(river.PeriodicInterval(6*time.Hour),
 			func() (river.JobArgs, *river.InsertOpts) { return jobs.WhatsAppTemplateSyncArgs{}, nil }, nil),
@@ -105,8 +117,12 @@ func (s *Service) Register(api huma.API, r chi.Router) {
 	s.registerAPI(api, r)
 	s.registerTemplateAPI(api, r)
 	s.registerTicketAPI(api)
+	s.registerTefwayAPI(api)
+	s.registerTefwayMediaAPI(api)
+	s.registerCleanupAPI(api)
 	r.Get("/v1/whatsapp/hooks/{connection}", s.verifyWebhook)
 	r.Post("/v1/whatsapp/hooks/{connection}", s.webhook)
+	r.Post("/v1/whatsapp/tefway/hooks/{connection}", s.tefwayWebhook)
 }
 
 // Credentials is what a connection stores sealed: the Meta system-user token, the app secret
@@ -143,6 +159,27 @@ type connection struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	credentialsEnc []byte
+	// Provider is "meta" (Cloud API, the default) or "tefway" (a Tefway WhatsApp QR session).
+	Provider           string
+	SessionID          string
+	SessionState       string
+	SessionStateReason string
+	SessionStateAt     *time.Time
+	ReconciledAt       *time.Time
+	ReconcileStatus    string
+	// ProviderInstance is the operator-approved provider instance the session runs on.
+	ProviderInstance string
+	// LifecycleEpoch counts the lifecycle operations taken on the session: a write made under
+	// an older epoch is stale and changes nothing.
+	LifecycleEpoch int64
+}
+
+// provider is the connection's provider, "meta" for a row that predates the column.
+func (c connection) provider() string {
+	if c.Provider == "" {
+		return ProviderMeta
+	}
+	return c.Provider
 }
 
 // ConnectionView is one connection as the settings API shows it: no credentials, ever.
@@ -161,6 +198,17 @@ type ConnectionView struct {
 	LastEventAt   *time.Time `json:"last_event_at,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
+	// Provider is "meta" or "tefway"; the fields below are the Tefway WhatsApp session's.
+	Provider           string     `json:"provider" enum:"meta,tefway"`
+	SessionState       string     `json:"session_state,omitempty"`
+	SessionStateReason string     `json:"session_state_reason,omitempty"`
+	SessionStateAt     *time.Time `json:"session_state_at,omitempty"`
+	ReconciledAt       *time.Time `json:"reconciled_at,omitempty"`
+	ReconcileStatus    string     `json:"reconcile_status,omitempty"`
+	Capabilities       *Caps      `json:"capabilities,omitempty"`
+	// NeedsInstance: a session parked without a provider instance (several sessions once shared the
+	// one endpoint); an admin assigns it one of the free instances the operator configured.
+	NeedsInstance bool `json:"needs_instance,omitempty"`
 	// WebhookURL is only set for admins: it is the URL Meta's app points at this connection.
 	WebhookURL string `json:"webhook_url,omitempty"`
 }
@@ -170,7 +218,16 @@ func (s *Service) view(c connection, showWebhook bool) ConnectionView {
 	v := ConnectionView{ID: c.ID, WorkspaceID: c.WorkspaceID, BrandID: c.BrandID, Name: c.Name,
 		PhoneNumberID: c.PhoneNumberID, WABAID: c.WABAID, DisplayPhone: c.DisplayPhone,
 		VerifiedName: c.VerifiedName, APIVersion: c.APIVersion, Status: c.Status,
-		LastError: c.LastError, LastEventAt: c.LastEventAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt}
+		LastError: c.LastError, LastEventAt: c.LastEventAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+		Provider: c.provider()}
+	if c.provider() == ProviderTefway {
+		caps := TefwayCaps
+		v.SessionState, v.SessionStateReason, v.SessionStateAt = c.SessionState, c.SessionStateReason, c.SessionStateAt
+		v.ReconciledAt, v.ReconcileStatus, v.Capabilities = c.ReconciledAt, c.ReconcileStatus, &caps
+		v.APIVersion, v.PhoneNumberID, v.WABAID = "", "", ""
+		v.NeedsInstance = strings.HasPrefix(c.ProviderInstance, unassignedPrefix)
+		showWebhook = false // a QR session's webhook is internal: the provider is configured, never the admin
+	}
 	if showWebhook {
 		v.WebhookURL = s.webhookURL(c)
 	}
@@ -203,6 +260,9 @@ func (s *Service) sealCredentials(creds Credentials) ([]byte, error) { return s.
 
 // account returns the Graph API identity of a connection and its credentials.
 func (s *Service) account(c connection) (Account, Credentials, error) {
+	if c.provider() != ProviderMeta {
+		return Account{}, Credentials{}, errNotMeta
+	}
 	creds, err := s.openCredentials(c)
 	if err != nil {
 		return Account{}, Credentials{}, err
@@ -227,12 +287,29 @@ func requireAdminUser(ctx context.Context) (*auth.Principal, error) {
 	return p, nil
 }
 
-// pruneWorker removes applied deliveries past eventRetention.
+// recoverAfter is how old a pending delivery with no live job is before the sweep queues it.
+const recoverAfter = 15 * time.Minute
+
+// pruneWorker removes applied deliveries past eventRetention and queues the pending ones that
+// lost their job.
 type pruneWorker struct {
 	river.WorkerDefaults[jobs.WhatsAppPruneArgs]
 	s *Service
 }
 
 func (w *pruneWorker) Work(ctx context.Context, _ *river.Job[jobs.WhatsAppPruneArgs]) error {
-	return pruneEvents(ctx, w.s.d.DB.Pool)
+	if err := pruneEvents(ctx, w.s.d.DB.Pool); err != nil {
+		return err
+	}
+	// A provider session whose connection is gone is destroyed here when the request that
+	// removed it could not (provider down, process restarted).
+	w.s.runSessionCleanups(ctx)
+	n, err := w.s.recoverPending(ctx, recoverAfter)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		w.s.d.Log.Warn("whatsapp deliveries without a job queued again", "count", n)
+	}
+	return nil
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/useopendesk/opendesk/internal/audit"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/ids"
 	"github.com/useopendesk/opendesk/internal/jobs"
@@ -122,6 +123,19 @@ func (s *service) ingestRef(ctx context.Context, m *mailboxRow, raw []byte, rcpt
 			return nil
 		}
 		inserted = true
+		// A different message reusing a Message-ID is kept (it is not the same message), and the
+		// pair is recorded so an operator can tell a buggy sender from a forged id.
+		var earlier uuid.UUID
+		switch err := tx.QueryRow(ctx, `SELECT id FROM inbound_emails WHERE mailbox_id = $1 AND message_id_hdr = $2 AND id <> $3
+			ORDER BY received_at LIMIT 1`, m.ID, msgID, id).Scan(&earlier); {
+		case err == nil:
+			if err := audit.Log(ctx, tx, nil, m.WorkspaceID, "email.message_id_conflict", "mailbox", &m.ID,
+				map[string]any{"inbound_email_id": id, "earlier_inbound_email_id": earlier}); err != nil {
+				return err
+			}
+		case !db.IsNotFound(err):
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE mailboxes SET last_received_at = now() WHERE id = $1`, m.ID); err != nil {
 			return err
 		}

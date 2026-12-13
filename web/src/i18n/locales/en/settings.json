@@ -197,7 +197,22 @@
       "description": "They get an email with a link to join. You can also copy the link from the pending invitations. Links expire after 7 days.",
       "send": "Send invitations",
       "emails": "Email addresses",
-      "emailsHint": "Separate addresses with commas or spaces."
+      "emailsHint": "Separate addresses with commas or spaces.",
+      "badEmail": "{{email}} doesn't look like an email address.",
+      "needEmail": "Add at least one email address.",
+      "needTeam": "Choose at least one department you lead.",
+      "sent_one": "Invitation sent",
+      "sent_other": "{{count}} invitations sent",
+      "remove": "Remove {{email}}",
+      "placeholder": "name@company.com, another@company.com",
+      "departments": "Department",
+      "departmentsHintAdmin": "Optional. The person joins these departments when they accept.",
+      "departmentsHintLead": "The person joins these departments when they accept. You can invite only into departments you lead.",
+      "hint": {
+        "admin": "Manages settings, mailboxes and members",
+        "agent": "Works tickets, contacts and articles",
+        "viewer": "Reads everything, changes nothing"
+      }
     },
     "emptyTips": {
       "roles": "Roles decide what each person can do",
@@ -216,7 +231,16 @@
       "off": "Deletes no messages",
       "own": "Deletes their own notes",
       "all": "Deletes any agent’s notes and replies"
-    }
+    },
+    "roleFor": "Role for {{name}}",
+    "suspend": "Suspend",
+    "reactivate": "Reactivate",
+    "suspendedBadge": "Suspended",
+    "suspendTitle": "Suspend this person?",
+    "suspendBody": "{{name}} loses access to this workspace at once. Their open tickets go back to the queue and their history stays. Other workspaces are not affected. You can reactivate them at any time.",
+    "suspendConfirm": "Suspend",
+    "suspended": "{{name}} suspended",
+    "reactivated": "{{name}} reactivated"
   },
   "teams": {
     "title": "Teams",
@@ -415,7 +439,10 @@
     "productMailHint": "Members’ own mail accounts, synced with their inboxes.",
     "productPages": "Pages",
     "productPagesHint": "Your team's own pages, databases and canvases, apart from the wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail is turned off for this instance.", "plan": "Mail is on the Pro and Premium plans. Upgrade to use it."},
+    "mailUnavailable": {
+      "instance_disabled": "Mail is turned off for this instance.",
+      "plan": "Mail is on the Pro and Premium plans. Upgrade to use it."
+    },
     "productKept": "Nothing is deleted",
     "productKeptHint": "Tickets, mail, pages and connections are kept while a product is off. Incoming email, calls and chat messages wait and resume when Tickets is back on.",
     "helpCenter": "Help center",

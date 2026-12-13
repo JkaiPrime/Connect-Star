@@ -220,7 +220,7 @@ func (s *svc) applyEffectiveMail(ctx context.Context, q db.Querier, w *CoreWorks
 
 func (s *svc) loadMemberships(ctx context.Context, q db.Querier, uid uuid.UUID) ([]CoreMembership, error) {
 	rows, err := q.Query(ctx, `SELECT `+workspaceCols+`, m.role, w.suspended_at IS NOT NULL FROM members m JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.user_id = $1 ORDER BY m.created_at LIMIT 200`, uid)
+		WHERE m.user_id = $1 AND m.suspended_at IS NULL ORDER BY m.created_at LIMIT 200`, uid)
 	if err != nil {
 		return nil, err
 	}
@@ -450,6 +450,12 @@ func (s *svc) createWorkspace(ctx context.Context, tx pgx.Tx, p *auth.Principal,
 		{"My open tickets", map[string]any{"status": []string{"open", "pending"}, "assignee": "me"}},
 		{"All open", map[string]any{"status": []string{"open"}}},
 	}
+	// The default views are named in the deployment's language (DEFAULT_LOCALE) when it has them.
+	if strings.HasPrefix(strings.ToLower(s.d.Cfg.DefaultLocale), "pt") {
+		for i, n := range []string{"Não atribuídos", "Meus chamados", "Todos os abertos"} {
+			views[i].name = n
+		}
+	}
 	for i, v := range views {
 		if _, err := tx.Exec(ctx, `INSERT INTO views (id, workspace_id, user_id, name, filters, position) VALUES ($1, $2, NULL, $3, $4, $5)`,
 			ids.New(), wid, v.name, v.filters, i); err != nil {
@@ -562,6 +568,11 @@ func (s *svc) deleteWorkspace(ctx context.Context, tx pgx.Tx, wid uuid.UUID) ([]
 			return nil, nil, err
 		}
 	}
+	// Deleting the workspace is the owner's authorized erasure: its WhatsApp provider sessions are
+	// destroyed with whatever they still hold (whatsapp_queue_session_cleanup).
+	if _, err := tx.Exec(ctx, `SELECT set_config('opendesk.discard_unresolved', 'on', true)`); err != nil {
+		return nil, nil, err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM workspaces WHERE id = $1`, wid); err != nil {
 		return nil, nil, err
 	}
@@ -581,6 +592,9 @@ func (s *svc) registerWorkspaces(api huma.API) {
 			p, err := auth.RequireUser(ctx)
 			if err != nil {
 				return nil, httpx.Wrap(err)
+			}
+			if s.d.Cfg.WorkspaceCreationClosed {
+				return nil, httpx.E(403, "workspace_creation_disabled", "Workspaces are created by the instance operator on this instance.")
 			}
 			if err := s.limit("workspace:create:"+p.UserID.String(), 10, time.Hour); err != nil {
 				return nil, err

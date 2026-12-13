@@ -1,7 +1,7 @@
 import { ApiError, send } from "@/lib/api/client";
 import { config } from "@/lib/config";
 import { queryClient } from "@/lib/queryClient";
-import type { CustomerToken, CustomerLogin, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page } from "./types";
+import type { CustomerToken, CustomerLogin, HelpHome, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page, ServiceSummary, ServiceForm, CatalogOption, Compatibility, ServiceRequestBody } from "./types";
 
 let accessToken: string | null = null;
 let activeSlug: string | null = null;
@@ -93,6 +93,8 @@ async function uploadFile(slug: string, file: File): Promise<CustomerUpload> {
 }
 export const customerPortal = {
   config: (slug: string) => request<PortalConfig>(`${publicPath(slug)}/config`),
+  /** The help center's topics and featured articles; public, so the home shows them before sign-in. */
+  help: (slug: string) => request<HelpHome>(`/v1/public/help/${encodeURIComponent(slug)}`),
   login: async (slug: string, email: string, password: string, turnstile_token?: string) => {
     clearCustomer();
     const result = await request<CustomerLogin>(`${publicPath(slug)}/auth/login`, { email, password, turnstile_token });
@@ -114,5 +116,15 @@ export const customerPortal = {
     authed<CustomerTicket>(slug, "/v1/customer/portal/tickets", { workspace_slug: slug, subject, body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),
   /** Uploads one file for a request; the answer's id goes in the request's attachment ids. */
   upload: (slug: string, file: File) => uploadFile(slug, file),
-  reply: (slug: string, id: string, body: string) => authed<CustomerMessage>(slug, `/v1/customer/portal/tickets/${encodeURIComponent(id)}/messages`, { body }),
+  services: (slug: string) => authed<{ data: ServiceSummary[] }>(slug, "/v1/customer/portal/services"),
+  service: (slug: string, service: string) => authed<ServiceForm>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}`),
+  /** The catalog items a field offers, narrowed by the product and the sibling item chosen so far. */
+  serviceOptions: (slug: string, service: string, field: string, product = "", withCode = "") =>
+    authed<{ data: CatalogOption[] }>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}/options?${new URLSearchParams({ field, product, with: withCode })}`),
+  /** Which authorizers each brand allows, for a routing group's authorizer field. */
+  serviceCompatibility: (slug: string, service: string, field: string, product = "") =>
+    authed<Compatibility>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}/compatibility?${new URLSearchParams({ field, product })}`),
+  createService: (slug: string, body: ServiceRequestBody) => authed<CustomerTicket>(slug, "/v1/customer/portal/service-requests", { workspace_slug: slug, ...body }),
+  reply: (slug: string, id: string, body: string, attachmentIds: string[] = []) =>
+    authed<CustomerMessage>(slug, `/v1/customer/portal/tickets/${encodeURIComponent(id)}/messages`, { body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),
 };

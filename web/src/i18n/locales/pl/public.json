@@ -20,6 +20,10 @@
     "article_not_found_title": "Nie znaleziono artykułu",
     "article_not_found_body": "Mógł zostać przeniesiony lub wycofany z publikacji.",
     "updated": "Zaktualizowano {{date}}",
+    "request": "Request {{name}}",
+    "revisions": "Revision history",
+    "revisionCurrent": "Current revision: {{number}}",
+    "revisionOriginal": "Original author: {{name}}",
     "breadcrumb": "Ścieżka nawigacji",
     "search": "Wyszukiwanie",
     "search_min": "Wpisz co najmniej dwa znaki",
@@ -167,6 +171,106 @@
       "upload_failed": "Nie udało się przesłać pliku {{name}}.",
       "uploading": "Przesyłanie…"
     },
-    "attachments": "Załączniki"
+    "service": {
+      "request": "Poproś o usługę",
+      "back_home": "Wróć na stronę główną",
+      "title": "Poproś o usługę",
+      "subtitle": "Wybierz rodzaj zgłoszenia i wypełnij formularz.",
+      "empty": "Obecnie nie ma dostępnych usług",
+      "back_catalog": "Wróć do usług",
+      "search": "Szukaj",
+      "no_match": "Brak wyników",
+      "no_options": "Brak dostępnych opcji dla tego wyboru.",
+      "pick_first": "Najpierw wybierz poprzednie pole",
+      "choose": "Wybierz",
+      "hint_month": "Użyj formatu RRRR-MM, na przykład 2026-03.",
+      "hint_cnpj": "14 znaków, cyfry i litery.",
+      "row": "Pozycja {{n}}",
+      "remove_row": "Usuń pozycję {{n}}",
+      "add_row": "Dodaj",
+      "gone": "Ta usługa nie jest już dostępna.",
+      "changed": "Formularz został zaktualizowany. Sprawdź pola i wyślij ponownie.",
+      "fix": "Sprawdź wyróżnione pola.",
+      "required_hint": "Pola oznaczone * są wymagane.",
+      "send": "Wyślij zgłoszenie",
+      "error": {
+        "required": "Wypełnij to pole.",
+        "invalid": "Nieprawidłowa wartość.",
+        "invalid_cnpj": "Nieprawidłowy CNPJ.",
+        "invalid_cpf": "Nieprawidłowy CPF.",
+        "invalid_email": "Nieprawidłowy adres e-mail.",
+        "invalid_phone": "Nieprawidłowy numer telefonu.",
+        "invalid_month": "Nieprawidłowy miesiąc. Użyj RRRR-MM.",
+        "out_of_range": "Wartość poza dozwolonym zakresem.",
+        "unknown_option": "Wybierz jedną z opcji z listy.",
+        "not_allowed": "Ta opcja nie jest dozwolona dla poprzedniego wyboru.",
+        "duplicate": "Ta wartość została już podana w innej pozycji.",
+        "too_long": "Tekst jest za długi."
+      },
+      "routing": {
+        "bulk_pick": "Authorizer for several brands",
+        "select_compatible": "Select compatible brands",
+        "apply": "Apply to selected ({{n}})",
+        "clear_selection": "Clear selection",
+        "result": "Applied to {{done}} brands. {{skipped}} selected brands are not compatible and were left as they were.",
+        "search": "Search brand or modality",
+        "only_compatible": "Only brands compatible with it",
+        "count": "{{done}} of {{total}} brands configured",
+        "select": "Select {{brand}}",
+        "authorizer_of": "Authorizer for {{brand}}",
+        "unconfigured": "Not configured",
+        "none_compatible": "No compatible authorizer",
+        "unset": "Leave {{brand}} unconfigured",
+        "summary": "Routing summary: {{done}} configured, {{rest}} not configured",
+        "summary_empty": "No brand configured. Brands you leave alone stay unconfigured in this request.",
+        "invalid": "Some routing rules need attention."
+      }
+    },
+    "attachments": "Załączniki",
+    "powered_by": "Powered by {{product}}",
+    "theme": {
+      "label": "Theme: {{value}}",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "nav": {
+      "label": "Help center",
+      "home": "Home",
+      "help": "Knowledge base",
+      "tickets": "My requests",
+      "new": "New request",
+      "sign_in": "Sign in"
+    },
+    "home": {
+      "title": "How can we help?",
+      "subtitle": "Search the knowledge base, browse a topic, or open a request.",
+      "search": "Search the knowledge base",
+      "topics": "Topics",
+      "featured": "Featured articles",
+      "recent": "Your recent requests",
+      "recent_hint": "Follow up on what you already asked.",
+      "cant_find": "Cannot find an answer?",
+      "cant_find_hint": "Open a request and the team will reply.",
+      "articles_one": "{{count}} article",
+      "articles_few": "{{count}} articles",
+      "articles_many": "{{count}} articles",
+      "articles_other": "{{count}} articles"
+    },
+    "list": {
+      "search": "Search by subject or number",
+      "filter": "Filter by status",
+      "all": "All",
+      "no_match": "No request matches your search.",
+      "updated": "Updated {{when}}"
+    },
+    "reply_files": {
+      "attach": "Attach files",
+      "limit": "You can attach up to {{count}} files.",
+      "too_big": "A file is larger than 10 MB.",
+      "failed": "A file could not be uploaded.",
+      "uploading": "Uploading",
+      "remove": "Remove {{name}}"
+    }
   }
 }

@@ -199,6 +199,18 @@
     "manyReplying": "{{name}} replying… +{{others}}"
   },
   "empty": {
+    "whatsapp": {
+      "title": "No WhatsApp conversations",
+      "description": "Open conversations that reached you on WhatsApp appear here. Tickets stay one per customer request, whatever the channel."
+    },
+    "email": {
+      "title": "No email conversations",
+      "description": "Open conversations that reached you by email appear here."
+    },
+    "portal": {
+      "title": "No customer portal requests",
+      "description": "Requests your customers send from the portal appear here."
+    },
     "unassigned": {
       "title": "Inbox zero",
       "description": "Every conversation has an owner. New ones land here until someone picks them up."
@@ -693,8 +705,10 @@
     "whatsappWindowOpen": "WhatsApp window open. {{left}} left to reply.",
     "whatsappWindowClosed": "The 24 hour window is closed, so only a template can go out.",
     "whatsappDisconnected": "This WhatsApp number is not connected. An admin can connect it again in Settings > WhatsApp.",
+    "whatsappQr": "Connected by QR code. There is no reply window, and templates and files are not available.",
     "whatsappTemplate": "Send template",
-    "whatsappOneFile": "WhatsApp takes one file per message. Remove the file to attach another."
+    "whatsappOneFile": "WhatsApp takes one file per message. Remove the file to attach another.",
+    "whatsappGroup": "This is a WhatsApp group. Your reply goes to everyone in it."
   },
   "sharedDraft": {
     "label": "Shared draft",
@@ -773,6 +787,9 @@
     "refused": "The mail server refused this message",
     "bounced": "Bounced",
     "notDelivered": "Not delivered",
+    "notConfirmed": "Delivery not confirmed",
+    "resendConfirm": "WhatsApp may already have delivered this message. Send it again only if the customer did not get it.",
+    "resendConfirmLabel": "Send again",
     "loadingOriginal": "Loading the original",
     "originalMissing": "The original message isn't available.",
     "showOriginal": "Show original",
@@ -836,6 +853,25 @@
       "delivered": "Delivered",
       "read": "Read",
       "failed": "Not delivered"
+    },
+    "media": {
+      "pending": "Receiving the file…",
+      "failed": "File not received",
+      "retrying": "Trying to get the file again.",
+      "retry": "Try again",
+      "reason": {
+        "expired": "WhatsApp no longer has this file. Ask the customer to send it again.",
+        "integrity": "The file arrived damaged and was not kept.",
+        "too_large": "The file is larger than this inbox accepts.",
+        "disk_full": "The provider ran out of storage space. Tell your administrator.",
+        "unavailable": "The provider could not deliver the file yet.",
+        "unsupported": "This kind of file is not supported.",
+        "refused": "The file type is not allowed and was not kept."
+      }
+    },
+    "replyContext": {
+      "team": "Our reply",
+      "customer": "Customer"
     }
   },
   "merge": {

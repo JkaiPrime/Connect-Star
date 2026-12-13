@@ -146,7 +146,7 @@ func TicketAudience(ctx context.Context, tx pgx.Tx, wid uuid.UUID, team *uuid.UU
 			WHERE t.workspace_id = $1 AND t.id = $2 AND tm.role <> 'observer' AND m.role <> 'viewer'
 			ORDER BY tm.user_id LIMIT $3`, wid, *team, limit)
 	} else {
-		rows, err = tx.Query(ctx, `SELECT user_id FROM members WHERE workspace_id = $1 AND role <> 'viewer'
+		rows, err = tx.Query(ctx, `SELECT user_id FROM members WHERE workspace_id = $1 AND suspended_at IS NULL AND role <> 'viewer'
 			ORDER BY user_id LIMIT $2`, wid, limit)
 	}
 	if err != nil {
@@ -172,7 +172,7 @@ func TicketLeads(ctx context.Context, tx pgx.Tx, wid uuid.UUID, team *uuid.UUID,
 			return leads, err
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT user_id FROM members WHERE workspace_id = $1 AND role IN ('owner', 'admin')
+	rows, err := tx.Query(ctx, `SELECT user_id FROM members WHERE workspace_id = $1 AND suspended_at IS NULL AND role IN ('owner', 'admin')
 		ORDER BY user_id LIMIT $2`, wid, limit)
 	if err != nil {
 		return nil, err

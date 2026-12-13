@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, useBlocker, useNavigate } from "@tanstack/react-router";
 import type { Editor } from "@tiptap/react";
-import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, Folder, MoreHorizontal, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, Folder, History, MoreHorizontal, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BackLink } from "@/components/layout";
 import { RichEditor, Toolbar, type RichEditorHandle } from "@/components/editor/RichEditor";
@@ -10,7 +10,9 @@ import { ArticleStatus } from "@/components/kb/ArticleStatus";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty";
-import { TextInput } from "@/components/ui/input";
+import { Field, TextInput, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { RevisionDrawer } from "@/components/kb/RevisionDrawer";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { Picker } from "@/components/ui/picker";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +24,7 @@ import { toast } from "@/components/ui/toast";
 import { useDocumentTitle } from "@/app/RootLayout";
 import { usePageCrumb } from "@/app/useBreadcrumbs";
 import { api } from "@/lib/api/endpoints";
-import { errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/lib/api/client";
 import type { KbArticle } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { compact, fullDate, relLong, shortDate } from "@/lib/format";
@@ -44,10 +46,11 @@ import { useTranslation } from "react-i18next";
 
 const route = getRouteApi("/app/kb/articles/$articleId");
 
-type Draft = { title: string; excerpt: string; slug: string; collection_id: string | null; body_html: string; brand_id: string | null };
+type Draft = { title: string; excerpt: string; slug: string; collection_id: string | null; body_html: string; brand_id: string | null; service_definition_id: string | null };
+const NO_SERVICE = "__none";
 
 const same = (a: Draft, b: Draft) =>
-  a.title === b.title && a.excerpt === b.excerpt && a.slug === b.slug && a.collection_id === b.collection_id && a.body_html === b.body_html && a.brand_id === b.brand_id;
+  a.title === b.title && a.excerpt === b.excerpt && a.slug === b.slug && a.collection_id === b.collection_id && a.body_html === b.body_html && a.brand_id === b.brand_id && a.service_definition_id === b.service_definition_id;
 
 const WIDE = "(min-width: 1280px)";
 function useWide() {
@@ -96,7 +99,11 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const ws = useWorkspace();
-  const canEdit = atLeast(useRole(), "agent");
+  const role = useRole();
+  const canEdit = atLeast(role, "agent");
+  // The request types list is an admin route.
+  const canLink = atLeast(role, "admin");
+  const services = useQuery({ ...q.serviceDefinitions(), enabled: canLink });
   const collections = useQuery(q.kbCollections());
 
   const initial: Draft = useMemo(
@@ -107,6 +114,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
       collection_id: article ? article.collection_id : (search.collection ?? null),
       body_html: article?.body_html ?? "",
       brand_id: article?.brand_id ?? null,
+      service_definition_id: article?.service_definition_id ?? null,
     }),
     // The baseline is the article as loaded; later saves move it explicitly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,6 +127,11 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
   const [current, setCurrent] = useState<KbArticle | null>(article);
   const [slugTouched, setSlugTouched] = useState(!!article);
   const [advanced, setAdvanced] = useState(false);
+  const [summary, setSummary] = useState("");
+  const [note, setNote] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // The article as someone else saved it, when this editor's version is stale.
+  const [conflict, setConflict] = useState<KbArticle | null>(null);
   const dirty = !same(draft, saved);
   useDocumentTitle(draft.title || (current ? t("untitled") : t("newArticle")));
   usePageCrumb(saved.title || (current ? t("untitled") : t("newArticle")));
@@ -136,6 +149,10 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
         body_html: draft.body_html,
         status: nextStatus,
         ...(showBrand ? { brand_id: draft.brand_id } : {}),
+        ...(current?.version ? { version: current.version } : {}),
+        ...(summary.trim() ? { revision_summary: summary.trim() } : {}),
+        ...(note.trim() ? { revision_note: note.trim() } : {}),
+        ...(canLink && draft.service_definition_id !== saved.service_definition_id ? { service_definition_id: draft.service_definition_id } : {}),
       };
       return current ? api.kb.articles.update(current.id, body) : api.kb.articles.create(body);
     },
@@ -144,8 +161,10 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
       qc.setQueryData(qk.kbArticle(a.id), a);
       void qc.invalidateQueries({ queryKey: qk.kbArticleLists });
       void qc.invalidateQueries({ queryKey: qk.kbCollections });
-      const next: Draft = { title: a.title, excerpt: a.excerpt, slug: a.slug, collection_id: a.collection_id, body_html: draft.body_html, brand_id: a.brand_id ?? null };
+      const next: Draft = { title: a.title, excerpt: a.excerpt, slug: a.slug, collection_id: a.collection_id, body_html: draft.body_html, brand_id: a.brand_id ?? null, service_definition_id: a.service_definition_id ?? null };
       setSaved(next);
+      setSummary("");
+      setNote("");
       setDraft((d) => ({ ...d, title: a.title, slug: a.slug, excerpt: a.excerpt }));
       setCurrent(a);
       setStatus(a.status);
@@ -155,8 +174,41 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
       );
       if (wasNew) void navigate({ to: "/kb/articles/$articleId", params: { articleId: a.id }, search: { collection: undefined }, replace: true, ignoreBlocker: true });
     },
-    onError: (e) => toast.error(e),
+    onError: (e) => {
+      // A 409 is also a slug taken, so it is a stale version only when the article's version moved on.
+      if (e instanceof ApiError && e.status === 409 && current) {
+        api.kb.articles.get(current.id).then(
+          (fresh) => (fresh.version !== current.version ? setConflict(fresh) : toast.error(e)),
+          () => toast.error(e),
+        );
+        return;
+      }
+      toast.error(e);
+    },
   });
+
+  /** Takes an article as the server has it (a reload, a restored revision) as the editor's saved state. */
+  const applyArticle = (a: KbArticle) => {
+    qc.setQueryData(qk.kbArticle(a.id), a);
+    void qc.invalidateQueries({ queryKey: qk.kbArticleLists });
+    editorRef.current?.setHtml(a.body_html, { silent: true });
+    const ed = editorRef.current?.editor;
+    const next: Draft = {
+      title: a.title,
+      excerpt: a.excerpt,
+      slug: a.slug,
+      collection_id: a.collection_id,
+      body_html: ed ? (ed.isEmpty ? "" : ed.getHTML()) : a.body_html,
+      brand_id: a.brand_id ?? null,
+      service_definition_id: a.service_definition_id ?? null,
+    };
+    setSaved(next);
+    setDraft(next);
+    setCurrent(a);
+    setStatus(a.status);
+    setSummary("");
+    setNote("");
+  };
 
   const remove = useMutation({
     mutationFn: () => api.kb.articles.remove(current!.id),
@@ -256,6 +308,32 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
     </>
   );
 
+  const revisionFields = canEdit && (
+    <div className="flex flex-col gap-3">
+      <Field label={t("editor.summary")} hint={t("editor.summaryHint")} optional>
+        {(p) => <TextInput {...p} maxLength={300} value={summary} onChange={(e) => setSummary(e.target.value)} />}
+      </Field>
+      <Field label={t("editor.note")} hint={t("editor.noteHint")} optional>
+        {(p) => <Textarea {...p} maxLength={2000} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
+      </Field>
+    </div>
+  );
+  const serviceField = canLink && (
+    <Field label={t("editor.service")} hint={t("editor.serviceHint")}>
+      {({ id }) => (
+        <Select
+          id={id}
+          value={draft.service_definition_id ?? NO_SERVICE}
+          onChange={(v) => set({ service_definition_id: v === NO_SERVICE ? null : v })}
+          options={[
+            { value: NO_SERVICE, label: t("editor.noService") },
+            ...(services.data ?? []).filter((d) => d.active || d.id === draft.service_definition_id).map((d) => ({ value: d.id, label: d.name })),
+          ]}
+        />
+      )}
+    </Field>
+  );
+
   const slugField = (
     <div className="flex items-center gap-1.5 rounded-md border border-line bg-sunken py-1 pl-2.5 pr-1">
       <label htmlFor="kb-slug" className="mono shrink-0 truncate text-xs text-fg-4">
@@ -336,6 +414,11 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
                 </a>
               </Button>
             </Tooltip>
+          )}
+          {current && canEdit && (
+            <Button variant="ghost" size="sm" icon={<History />} onClick={() => setHistoryOpen(true)}>
+              <span className="hidden sm:inline">{t("editor.history")}</span>
+            </Button>
           )}
           {canEdit && ai.enabled && (
             <AiTooltip feature="kb_draft" label={tai("kb_draft.tooltip")}>
@@ -438,7 +521,9 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
               </button>
               {advanced && (
                 <div className="mt-2 flex max-w-[480px] flex-col gap-4">
+                  {revisionFields}
                   {slugField}
+                  {serviceField}
                   {showBrand && (
                     <div>
                       <h2 className="label-caps mb-2">{t("brand.label")}</h2>
@@ -516,6 +601,7 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
                 </span>
               </Meta>
             </dl>
+            {revisionFields && <div className="mt-6">{revisionFields}</div>}
             <h2 className="label-caps mb-2 mt-7">{t("details.url")}</h2>
             {slugField}
             <p className="mt-2 text-xs leading-[18px] text-fg-3">{t("details.urlHint")}</p>
@@ -525,11 +611,38 @@ function EditorScreen({ article }: { article: KbArticle | null }) {
                 {brandField}
               </>
             )}
+            {serviceField && <div className="mt-7">{serviceField}</div>}
           </aside>
         )}
       </div>
 
       {ai.enabled && <KbDraftDialog open={draftOpen} onOpenChange={setDraftOpen} onDraft={applyDraft} />}
+
+      {current && <RevisionDrawer article={current} open={historyOpen} onOpenChange={setHistoryOpen} canRestore={canEdit} dirty={dirty} onRestored={applyArticle} />}
+
+      <Dialog
+        open={!!conflict}
+        onOpenChange={(o) => !o && setConflict(null)}
+        title={t("editor.conflictTitle")}
+        description={t("editor.conflictBody")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConflict(null)}>
+              {t("editor.keepEditing")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (conflict) applyArticle(conflict);
+                setConflict(null);
+              }}
+            >
+              {t("editor.reload")}
+            </Button>
+          </>
+        }
+      />
 
       <Dialog
         open={blocker.status === "blocked"}

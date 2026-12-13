@@ -7,7 +7,7 @@
 // itself loads only `common`, so a help center or CSAT visitor never downloads
 // the agent app's catalogs.
 //
-// The agent app ships English, Spanish, French, German, Czech and Chinese (AGENT_LOCALES),
+// The agent app ships English, Spanish, French, German, Czech, Chinese and Brazilian Portuguese (AGENT_LOCALES; Portuguese is partial: what it lacks reads in English),
 // following the browser's language. A key a translation does not have yet falls
 // back to English (fallbackLng), so a new English string never shows a raw key.
 // The customer-facing surfaces (help center, CSAT,
@@ -16,6 +16,7 @@
 
 import i18n, { type BackendModule, type ReadCallback } from "i18next";
 import { initReactI18next } from "react-i18next";
+import { config } from "@/lib/config";
 import { en, NAMESPACES, type Namespace } from "./resources";
 
 export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"] as const;
@@ -61,17 +62,41 @@ export function pickLocale(opts: { explicit?: string | null; browser?: readonly 
   return matchLocale(opts.explicit) ?? browser.map(matchLocale).find((x): x is Locale => !!x) ?? matchLocale(opts.workspaceDefault) ?? "en";
 }
 
+/** The language someone chose: `?lang=` on the address (kept), else what they chose before. */
+function chosenLocale(): string | null {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    if (asked && matchLocale(asked)) {
+      localStorage.setItem("od-lang", asked);
+      return asked;
+    }
+    return localStorage.getItem("od-lang");
+  } catch {
+    return null;
+  }
+}
+
 /** The languages the agent app is translated into. */
-export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN"] as const;
+export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN", "pt"] as const;
 export type AgentLocale = (typeof AGENT_LOCALES)[number];
 
 /** The agent app's language from the browser's; a language it is not translated into gets English. */
 export function pickAgentLocale(browser?: readonly string[]): AgentLocale {
-  const lng = pickLocale({ browser });
+  // An explicit choice (?lang=xx, kept in od-lang) wins, then the deployment's default (DEFAULT_LOCALE), then the browser.
+  const lng = pickLocale({ explicit: chosenLocale(), browser: [...(config.defaultLocale ? [config.defaultLocale] : []), ...(browser ?? (typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : []))] });
   return (AGENT_LOCALES as readonly string[]).includes(lng) ? (lng as AgentLocale) : "en";
 }
 
 const loaders = import.meta.glob<{ default: Record<string, unknown> }>(["./locales/*/*.json", "!./locales/en/*.json"]);
+
+/** The Brazilian catalogs name the first deployment's product literally; they follow PRODUCT_NAME (the other catalogs say "opendesk" and keep it). */
+const CATALOG_PRODUCT = "Tefway Atendimento";
+export function withProductName<T>(catalog: T, product: string = config.productName): T {
+  if (product === CATALOG_PRODUCT) return catalog;
+  const walk = (v: unknown): unknown =>
+    typeof v === "string" ? v.replaceAll(CATALOG_PRODUCT, product) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  return walk(catalog) as T;
+}
 
 const lazyBackend: BackendModule = {
   type: "backend",
@@ -80,7 +105,7 @@ const lazyBackend: BackendModule = {
     const load = loaders[`./locales/${lng}/${ns}.json`];
     if (!load) return cb(null, {});
     load().then(
-      (m) => cb(null, m.default),
+      (m) => cb(null, lng === "pt" ? withProductName(m.default) : m.default),
       (e: unknown) => cb(e instanceof Error ? e : new Error(String(e)), null),
     );
   },
@@ -119,7 +144,7 @@ export function loadAgentCatalogs(lng: string = pickAgentLocale()): Promise<void
     pending = Promise.allSettled(
       NAMESPACES.filter((ns) => !i18n.hasResourceBundle(lng, ns) && loaders[`./locales/${lng}/${ns}.json`]).map(async (ns) => {
         const m = await loaders[`./locales/${lng}/${ns}.json`]();
-        i18n.addResourceBundle(lng, ns, m.default, true, false);
+        i18n.addResourceBundle(lng, ns, lng === "pt" ? withProductName(m.default) : m.default, true, false);
       }),
     ).then((results) => {
       if (results.some((r) => r.status === "rejected")) agentLoads.delete(lng);

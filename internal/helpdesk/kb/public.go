@@ -3,6 +3,7 @@ package kb
 import (
 	"context"
 	"encoding/json"
+	"github.com/google/uuid"
 	"net/http"
 	"time"
 
@@ -165,6 +166,11 @@ func registerPublic(d *deps.Deps, api huma.API) {
 				hc.WorkspaceID, a.ID).Scan(&a.Views); err != nil && !db.IsNotFound(err) {
 				return nil, httpx.Wrap(err)
 			}
+			if svc, err := articleService(ctx, d, hc, a.ID); err != nil {
+				return nil, httpx.Wrap(err)
+			} else {
+				a.Service = svc
+			}
 			return &articleOut{publicBodies(d, hc, []KbArticle{a})[0]}, nil
 		})
 
@@ -187,4 +193,10 @@ func registerPublic(d *deps.Deps, api huma.API) {
 		})
 
 	registerPublicChangelog(d, api, limited, public1)
+}
+
+// articleService is the active, customer-visible request type an article offers, or nil. An inactive,
+// hidden or removed one reads as no offer.
+func articleService(ctx context.Context, d *deps.Deps, hc HelpCenter, article uuid.UUID) (*ArticleService, error) {
+	return ArticleOffer(ctx, d.DB.Pool, hc, article)
 }

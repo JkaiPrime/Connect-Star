@@ -81,7 +81,7 @@ export function LanguageSwitcher({ current, className }: { current: Locale; clas
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={t("footer.language")}
-        className={cn("flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-fg-4 outline-none hover:bg-hover hover:text-fg-2 focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover data-[state=open]:text-fg-2", className)}
+        className={cn("flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-fg-3 outline-none hover:bg-hover hover:text-fg-2 focus-visible:shadow-[0_0_0_2px_var(--focus)] data-[state=open]:bg-hover data-[state=open]:text-fg-2", className)}
       >
         <Globe className="size-3.5" />
         <span>{LOCALE_NAMES[current]}</span>

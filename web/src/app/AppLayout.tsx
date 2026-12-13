@@ -90,6 +90,7 @@ function notificationText(n: Notification) {
     case "team_joined":
     case "import_finished":
     case "support_channel_unhealthy":
+    case "whatsapp_delivery_alert":
     case "collab_assigned":
     case "collab_mention":
     case "wiki_mention":
@@ -214,6 +215,8 @@ function useRealtimeConnection() {
                 }
               : n.type === "import_finished"
                 ? { label: "View import", onClick: go(() => void navigate({ to: "/settings/import" })) }
+              : n.type === "whatsapp_delivery_alert"
+                ? { label: "View deliveries", onClick: go(() => void navigate({ to: "/settings/whatsapp" })) }
               : n.type === "support_channel_unhealthy"
                 ? { label: "View connection", onClick: go(() => void navigate({ to: "/settings/support-channels" })) }
               : collabThread(n)

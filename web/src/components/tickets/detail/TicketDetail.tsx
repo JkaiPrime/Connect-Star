@@ -43,6 +43,7 @@ import { useTicketViewers } from "../presence";
 import { useDeleteTicket, useUpdateTicket } from "../useTicketActions";
 import { Timeline } from "./Timeline";
 import { Composer, type ComposerHandle } from "./Composer";
+import { ServiceRequestCard } from "./ServiceRequestCard";
 import { TicketProperties, TicketPropertiesBar, type PropPicker } from "./TicketProperties";
 import { useTicketPropertiesPlace } from "@/lib/ticketPropertiesPlace";
 import { MergeDialog } from "./MergeDialog";
@@ -496,6 +497,7 @@ export default function TicketDetail({
       {t?.channel === "chat" && <ChatPresence ticket={t} />}
       <div ref={rowRef} className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
+          {realId && <ServiceRequestCard ticketId={realId} />}
           <Timeline
             ticketId={realId}
             messages={messages.data}

@@ -332,7 +332,7 @@ func registerContacts(d *deps.Deps, api huma.API) {
 			if in.Cursor != "" {
 				curT = &cur.T
 			}
-			hidden, err := domain.HiddenTeams(ctx, d.DB.Pool, p)
+			hidden, err := domain.ReadHiddenTeams(ctx, d.DB.Pool, p)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

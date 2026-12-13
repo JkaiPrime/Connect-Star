@@ -203,6 +203,18 @@ func CreateTicket(ctx context.Context, tx pgx.Tx, nt NewTicket) (Ticket, error) 
 		return Ticket{}, err
 	}
 	if nt.TeamID == nil {
+		// A strict workspace sends what nobody routed to its triage team, never to everyone.
+		var triage uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT t.id FROM teams t JOIN workspaces w ON w.id = t.workspace_id
+			WHERE t.workspace_id = $1 AND t.triage AND w.strict_departments`, nt.WorkspaceID).Scan(&triage)
+		if err != nil && !db.IsNotFound(err) {
+			return Ticket{}, fmt.Errorf("triage team: %w", err)
+		}
+		if err == nil {
+			nt.TeamID, nt.Routed = &triage, &TicketRouted{Via: "triage"}
+		}
+	}
+	if nt.TeamID == nil {
 		nt.Routed = nil
 	}
 	var created *time.Time // now, unless imported history has its own time
@@ -714,4 +726,25 @@ func ClearTicketDraft(ctx context.Context, tx pgx.Tx, wid, tid uuid.UUID) error 
 	_, err = events.Publish(ctx, tx, events.Event{WorkspaceID: wid, Type: "ticket_draft.updated", TicketID: &tid,
 		Data: map[string]any{"ticket_id": tid, "draft": nil}})
 	return err
+}
+
+// ContactWithoutPhone creates a contact known only by the channel identity that wrote (a
+// WhatsApp @lid): no phone is invented for it. The caller links the identity to it and finds
+// it again through that link.
+func ContactWithoutPhone(ctx context.Context, tx pgx.Tx, wid uuid.UUID, name string) (uuid.UUID, error) {
+	if name = displayname.Clean(name, displayname.Person); name == "" {
+		name = "WhatsApp customer"
+	}
+	id := ids.New()
+	if _, err := tx.Exec(ctx, `INSERT INTO contacts (id, workspace_id, name) VALUES ($1, $2, $3)`, id, wid, name); err != nil {
+		return uuid.Nil, fmt.Errorf("create contact: %w", err)
+	}
+	c, err := LoadContact(ctx, tx, wid, id)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if _, err := events.Publish(ctx, tx, events.Event{WorkspaceID: wid, Type: "contact.created", Data: map[string]any{"contact": c}}); err != nil {
+		return uuid.Nil, err
+	}
+	return id, nil
 }

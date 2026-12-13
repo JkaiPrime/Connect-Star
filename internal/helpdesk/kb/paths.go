@@ -111,7 +111,7 @@ func ArticleIn(ctx context.Context, q db.Querier, hc HelpCenter, collectionSlug,
 	}
 	a, err := scanArticle(q.QueryRow(ctx, articleSelect+` WHERE a.workspace_id = $1 AND a.slug = $2 AND `+where+`
 		AND a.status = 'published' AND `+forBrand(3), args...))
-	return public(a), err
+	return public(hc, a), err
 }
 
 // Moved is where an address that is no longer an article's or a collection's leads now: the

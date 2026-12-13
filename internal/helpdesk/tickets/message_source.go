@@ -40,7 +40,7 @@ func messageSource(ctx context.Context, d *deps.Deps, p *auth.Principal, rawID s
 	if err != nil {
 		return nil, "", httpx.Wrap(err)
 	}
-	if _, err := domain.ResolveVisibleTicket(ctx, d.DB.Pool, p, tid.String()); err != nil {
+	if _, err := domain.ResolveReadableTicket(ctx, d.DB.Pool, p, tid.String()); err != nil {
 		return nil, "", httpx.NotFound("Message source")
 	}
 	rc, err := d.Storage.Get(ctx, key)

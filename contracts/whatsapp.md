@@ -54,7 +54,7 @@ type WhatsAppTemplateSendBody = { template_id: string;
 An outbound message's `delivery_meta` is the channel's own record of what Meta reported:
 
 ```ts
-type WhatsAppDeliveryMeta = { provider_status?: "sent" | "delivered" | "read" | "failed";
+type WhatsAppDeliveryMeta = { provider_status?: "sent" | "delivered" | "read" | "failed" | "unknown";
   provider_status_updated_at?: string; provider_sent_at?: string; provider_failed_at?: string;
   provider_error?: string;       // Meta's safe reason, the text delivery_error also carries
   provider_error_code?: number;  // Meta's error code
@@ -88,7 +88,7 @@ type WhatsAppTicketState = {
 | PATCH | `/v1/whatsapp/connections/{id}` | admin user | `{name?, credentials?}` → `WhatsAppConnection`; an empty body returns it unchanged; 404; 422 `whatsapp_credentials_refused`; 422 `validation_failed` when the credentials name another number; 422 `invalid_name` |
 | POST | `/v1/whatsapp/connections/{id}/test` | admin user | checks the credentials with Meta and records the outcome → `WhatsAppConnection`; a refusal is also stored (`status: "error"`, `last_error`) and published; 404; 422 `whatsapp_credentials_refused` |
 | POST | `/v1/whatsapp/connections/{id}/subscribe` | admin user | subscribes the Meta app and points the WABA's callback at this connection → `WhatsAppConnection`; 404; 422 `whatsapp_subscribe_refused`; 502 `whatsapp_subscribe_failed` |
-| DELETE | `/v1/whatsapp/connections/{id}` | admin user | → 204; its tickets stay; 404 |
+| DELETE | `/v1/whatsapp/connections/{id}?discard_unresolved=` | admin user | → 204; its tickets stay; 404; 409 `whatsapp_unresolved_deliveries` while the number has `pending` or `failed` deliveries. `discard_unresolved=true` erases them with the number: a recent sign-in and the second factor when the admin has one (`auth.PassesStepUp`, else 403 `reauth_required`), audited with the counts |
 | GET | `/v1/whatsapp/hooks/{connection}` | Meta (public) | `hub.mode`, `hub.verify_token`, `hub.challenge` → 200 `text/plain` challenge; 403 wrong mode or token; 404 unknown connection |
 | POST | `/v1/whatsapp/hooks/{connection}` | Meta (public, signed) | one raw delivery → 200 `{"status":"ok"}`; 400 a signed body that is not JSON; 401 bad signature; 403 no app secret; 404 unknown connection; 413 body over 1 MiB; 429 rate limited; 500 store failure |
 | GET | `/v1/whatsapp/templates` | viewer, `settings:read` | `?connection_id` → `{data: WhatsAppTemplate[]}`; a bad id is 422 `validation_failed`, another workspace's id matches nothing |
@@ -177,11 +177,19 @@ A verified delivery is stored whole, as jsonb like the phone and support channel
 refused before it is stored. opendesk answers `200 {"status":"ok"}` at once, also to Meta's retry of a
 delivery already stored (that retry is a no-op), so Meta keeps the webhook on; the job does
 the work, with up to 10 attempts. Storing it also sets `last_event_at` and clears an error
-state (`status: "connected"`, `last_error` empty). Applied deliveries are pruned a week after
-receipt. A signed body that is not JSON is a 400 before it is stored, and a stored delivery
-whose shape the job cannot parse is logged and dropped; a delivery whose job fails all its
-attempts is not re-sent by Meta: the raw body stays until the prune and its messages are
-lost.
+state (`status: "connected"`, `last_error` empty). Each stored delivery has a `status`:
+`pending` (accepted, not applied yet, including while Tickets is off), `applied`, `dropped`
+(acknowledged on purpose: a suspended workspace, a body the job cannot parse) or `failed`
+(every attempt failed, or its job was discarded; `last_error` is Meta's own user message or a fixed text, never a raw error). Only `applied` and `dropped` deliveries are
+pruned, a week after receipt. A `pending` or `failed` delivery is never pruned: Meta does not
+send it again, so its raw body is the only copy of the customer's message. A pending delivery
+that has no live job (older than 15 minutes) is queued again by the `whatsapp.prune` sweep. A
+`failed` one waits for an admin: `GET /v1/whatsapp/events` counts deliveries by status, gives
+the age of the oldest pending one and lists the failed ones, and
+`POST /v1/whatsapp/events/{id}/retry` (admin, audited as `whatsapp.event_retried`) queues one
+again. Applying is idempotent (`messages.provider_message_id`), so a retry, a parallel worker
+or a restart never makes a second message or ticket. The delivery guarantee is at least once
+with deduplication, never exactly once.
 
 A delivery for a suspended workspace is acknowledged and dropped: nothing changes tickets and
 nothing is sent while the workspace is suspended, as the phone engine does. While the workspace
@@ -274,8 +282,9 @@ ticket message's attachment, capped as above, uploaded to the Graph API (image, 
 or document by content type) and sent with the reply's text as caption (at most 1,024
 characters; audio takes none) and a document's filename. More than one attachment fails the
 message with "WhatsApp takes one file per message" (the API refuses it before the message is
-written). Meta's `429` and `5xx` are retried; any other refusal fails the message with Meta's
-own safe reason.
+written). Failures are classified as in "Failed sends" above: `429`, `5xx` and failures to connect are
+retried; any other refusal fails the message with Meta's own safe reason; an uncertain outcome is
+not retried.
 
 ## The 24-hour window
 
@@ -322,11 +331,25 @@ the ticket.
 
 A send that never left, or that the window closed on, is failed: `delivery_status:
 "failed"`, `delivery_error` the safe reason (at most 500 characters) and
-`delivery_meta.provider_status: "failed"` with `provider_failed_at`. A send is not retried
-once it may have reached Meta: only a `429` or `5xx` refusal, which means Meta accepted
-nothing, is retried while the job has attempts left (five, free-form and template sends
-alike), after which it fails too. A transport
-error fails the message rather than retries it, for the same reason.
+`delivery_meta.provider_status: "failed"` with `provider_failed_at`.
+
+What a failed call to Meta means decides whether it is sent again (`outcome.go`):
+
+| outcome | errors | what happens |
+| --- | --- | --- |
+| nothing transmitted | the request was never written to the connection: refused, DNS failure, connect or TLS failure, a connect timeout (`httptrace` `WroteRequest` never fired) | retried while the job has attempts left (five), then failed with the reason |
+| Meta did not take it | `429` only (a rate limit is decided before the message is processed; Meta's documented guidance for error `130429` and its pair rate limits is to slow down and retry after 4^X seconds, with no `Retry-After` header, so River's growing backoff spaces the tries) | the same |
+| refused for good | any other Meta `4xx` | failed at once with Meta's safe reason |
+| uncertain | a reset, a timeout waiting for the answer, a `2xx` answer that cannot be read, every `5xx` including `503` with Meta error `2` ("API service": Meta says wait and retry, which is advice for the next call and not proof that this one was refused; Meta documents no idempotency for this call, so a failure at its edge may follow acceptance) | **never sent again**: failed with `delivery_error` "WhatsApp may have received this message, but its delivery could not be confirmed..." and `delivery_meta.provider_status: "unknown"` |
+
+Before each call that creates a message the send records `delivery_meta.provider_inflight_at`;
+the answer removes it. A job that finds the mark (the process died between the call and its
+answer) treats the message as uncertain and sends nothing. An uncertain message is a failed
+message: the agent checks the conversation in WhatsApp and resends it if the customer never got
+it. There is no automatic reconciliation, because Meta returned no message id to match a later
+receipt to. Uploading a file creates no message, so a failed upload is retried after any failure
+but Meta's refusal. Delivery to Meta is at least once for safe failures and at most once for
+uncertain ones; opendesk never promises exactly once.
 
 ## Templates
 
@@ -402,13 +425,34 @@ because the file may change after the API checked it.
 | --- | --- | --- |
 | `whatsapp.inbound` | one stored delivery, inserted in the webhook's transaction | 10 attempts |
 | `whatsapp.send` | one outbound reply or template, inserted in the message's transaction | 5 attempts |
-| `whatsapp.prune` | every 6 hours, global | deletes applied deliveries older than a week |
+| `whatsapp.prune` | every 15 minutes, global | deletes applied and dropped deliveries older than a week; queues pending deliveries that lost their job |
 | `whatsapp.template_sync` | every 6 hours, every connection | refreshes the stored templates; failures stay on the connection |
 
 `whatsapp.prune` and `whatsapp.template_sync` are global periodic jobs; the first deletes
-`whatsapp_inbound_events` rows received more than seven days ago, whatever their connection,
+applied and dropped `whatsapp_inbound_events` rows received more than seven days ago, whatever their connection,
 and the second loops over every connection in every workspace exactly as an admin sync does,
 skipping a suspended workspace's connections.
+
+## Operational alerts and deletion safety
+
+A delivery Meta got a `200` for is never removed by an ordinary operation. Disconnecting a number
+that still has `pending` or `failed` deliveries is refused (409) until they are applied or dropped;
+only `discard_unresolved=true` erases them, as an explicit, audited choice that passes `auth.PassesStepUp`
+(`whatsapp.disconnected` carries `discarded_pending` and `discarded_failed`). The check runs under
+the connection's row lock, which a delivery being stored shares, so a racing webhook either lands
+first (the disconnect is refused) or fails to store (no acknowledgement, Meta retries). A brand that holds a number cannot be deleted (409 `brand_in_use`): the number is disconnected first. Deleting a
+workspace or an account is the privacy erasure and removes everything. A suspended workspace's deliveries are dropped and pruned after 7 days. No retention period is
+defined: `applied` and `dropped` deliveries are pruned after 7 days, the rest are kept.
+
+Every 5 minutes a periodic job (`whatsapp.alert`) sends `whatsapp_delivery_alert` (in-app, with
+the usual email and desktop preferences) to the workspace's owners and admins, per number and kind:
+`stale_pending` (a delivery pending for 30 minutes), `failed` (a failed delivery, including a job
+that ran out of retries) and `backlog` (100 pending; it is forgotten only when the count halves, so one that hovers around 100 alerts once). Data: `{connection_id, name, kind, count,
+oldest_age_minutes}`; never message text, payloads or credentials. `whatsapp_event_alerts` holds
+one row per active alert: it makes the alert once per condition across restarts and concurrent
+sweeps (advisory lock plus primary key), repeats an unresolved one after 24 hours, and is deleted
+when the condition clears, so a new one alerts again. Thresholds are constants in
+`internal/whatsapp/alerts.go`. Deliveries held while Tickets is off count as pending.
 
 ## Events and audit
 
@@ -468,8 +512,9 @@ no audit entry of their own; the first two only publish `whatsapp_connection.upd
   forwarded there). Base URLs are constants, never user input.
 - Logs carry ids, event names and errors, never numbers, names, message content or
   credentials.
-- The stored delivery holds the customer's messages and media ids for at most a week, then
-  the prune deletes it.
+- The stored delivery holds the customer's messages and media ids for a week after it is
+  applied, then the prune deletes it. A pending or failed one is kept until it is applied or an
+  admin resolves it.
 
 ## Migrations
 
@@ -533,9 +578,197 @@ its window rows go.
   app, which the subscribe route does by pointing the WABA's callback at the connection's
   URL with its verify token; an admin may also set those at Meta by hand.
 
+## Tefway WhatsApp (QR-paired numbers)
+
+A connection is either Meta's Cloud API (`provider: "meta"`, every existing connection) or a
+**Tefway WhatsApp** session (`provider: "tefway"`): a phone paired by QR code through a Tefway
+WhatsApp instance, the WuzAPI-based provider (`Tefway-WhatsApp`, whatsmeow). It shares the
+connection, delivery, ticket, contact and message models and the engine's workers; only the
+protocol differs. The provider owns WhatsApp connectivity, the session and its protocol
+identifiers; opendesk owns customers, tickets, messages, authorization and the audit trail.
+
+The provider is off unless the operator configures an instance: `TEFWAY_WHATSAPP_URL` and
+`TEFWAY_WHATSAPP_ADMIN_TOKEN` (the instance `default`, one approved origin: https, or a loopback,
+private or single-label host; no credentials, path or query), and/or `TEFWAY_WHATSAPP_INSTANCES`,
+a JSON list of `{id, url, admin_token, workspaces?}` (one instance per number; `workspaces` limits
+who may take it). An instance belongs to one connection. A workspace picks an instance by id and
+never supplies a URL; credentials go only to the URL configured for that id. A session's
+lifecycle operations (start, stop, logout, delete) hold a lease: a second one answers
+`409 whatsapp_session_busy`, and a writer that read before a newer operation cannot overwrite its
+state. A session whose connection is removed, by any path including a workspace deletion, is
+destroyed from a durable queue until the provider confirms. The client sends credentials
+in headers only, never follows a redirect, bounds every answer, times every call out and honors
+the request's context. The browser never talks to the provider.
+
+```ts
+type WhatsAppProvider = "meta" | "tefway";
+type WhatsAppSessionState = "starting" | "awaiting_qr" | "connected" | "reconnecting" | "disconnected"
+  | "revoked" | "failed" | "stopped" | "unknown";
+type WhatsAppCapabilities = { media: boolean; templates: boolean; groups: boolean; history_sync: boolean;
+  reactions: boolean; edits: boolean; echoes_correlation: boolean; stable_event_ids: boolean;
+  signed_webhooks: boolean; reply_window: boolean };
+// WhatsAppConnection gains: provider, session_state, session_state_reason, session_state_at,
+// reconcile_status ("" | "running" | "complete" | "partial" | "failed"), reconciled_at, capabilities.
+// A Tefway connection has no phone_number_id, waba_id, api_version or webhook_url.
+type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?: string;
+  provider_reachable: boolean; qr_available: boolean };
+```
+
+| Method | Path | Auth | Result |
+| --- | --- | --- | --- |
+| GET | `/v1/whatsapp/providers` | admin user | `{meta: true, tefway: boolean (provider configured), tefway_instances: string[]}`: the free instances this workspace may assign |
+| POST | `/v1/whatsapp/tefway/connections` | admin user | `{name?, brand_id?, instance?}` (no instance: `default`, else the first free one the workspace may take) creates the provider session and its connection, stopped. `201` the connection; `503 whatsapp_provider_off` or `whatsapp_provider_unavailable`; `409` when the session is already connected elsewhere |
+| GET | `/v1/whatsapp/connections/{id}/session` | admin user | reads the provider's state and stores it; an unreachable provider answers the last known state with `provider_reachable: false`. `Cache-Control: no-store` |
+| POST | `.../session/start` | admin user | configures and starts the session; starting a started one is a no-op |
+| GET | `.../session/qr` | admin user | `{qr}` (a PNG data URL) only while the session awaits a scan; `409 whatsapp_qr_unavailable` otherwise; `no-store`, never stored or logged |
+| POST | `.../session/stop` | admin user | disconnects, keeps the pairing; idempotent |
+| POST | `.../session/logout` | admin user | needs `{confirm: true}`; ends the pairing; audited |
+| POST | `.../reconcile` | admin user | `202`: queues a history reconciliation |
+| DELETE | `/v1/whatsapp/connections/{id}` | admin user | the existing disconnect; a QR session's provider session is destroyed with it, retried until confirmed. Unresolved deliveries refuse it (`409`) as for Meta; so does a running lifecycle operation (`409 whatsapp_session_busy`) |
+| POST | `/v1/whatsapp/tefway/hooks/{connection}` | provider (public, signed) | one event; `401` bad signature, `404` unknown connection, a Meta connection or another session's event, `413` too large, `400` not JSON, `200` after the event is stored |
+
+Every route is for an admin signed in as a person; another workspace's connection is a `404`.
+A Meta-only route (`test`, `subscribe`, templates) answers `501 unsupported` for a Tefway
+connection, and the Meta webhook routes answer `404` for one.
+
+**States.** The adapter maps only what the provider exposes: paired and connected is
+`connected`; connected and waiting for a scan is `awaiting_qr`; paired but not connected is
+`unknown` (the provider cannot tell a reconnecting session from a dropped one); a stopped
+client with no pairing is `stopped`. `revoked` comes only from the provider's logout event and
+holds until the provider's own status says otherwise. An unreachable provider is never a state.
+
+**Inbound.** The provider signs the exact body (hex HMAC-SHA256, `x-hmac-signature`) with a
+secret that belongs to one connection. The provider's `WEBHOOK_FORMAT` must be `json`. A message
+or receipt event is rewritten into the Meta payload shape and stored, with its River job, in one
+transaction before the `2xx`; a failed commit is a `5xx` and the provider retries. The dedup
+identity is `sha256(provider, connection, session, event type, chat, sender, id)`, and a
+receipt adds its kind and time, so a read does not collapse into its delivery. The workspace
+comes from the connection, never from the body. Applying an event is the Meta path: one ticket
+per open conversation, contacts keyed by the phone number, receipts only moving forward.
+
+**Identity.** A phone JID becomes a contact by its number (device suffix dropped). Numbers
+with and without the Brazilian ninth digit are different identifiers. A `@lid` sender is its own customer
+(a contact with no phone; none is ever derived from the LID) and its conversation is keyed by the
+LID, replies going to that LID. When WhatsApp supplies the phone JID with a message (`SenderAlt`),
+that provider evidence links the LID to the phone, scoped by workspace and session
+(`whatsapp_identity_links`): later messages resolve to the phone's contact, the LID's tickets move
+to the phone's conversation and its provisional contact folds into the phone's (refused folds,
+such as blocked against not blocked, leave both alone). A LID with two different phones is a
+`conflict`: nothing is merged and the LID keeps writing as itself. Display names never link
+identities. Whether WhatsApp delivers to a bare LID destination is unproven live (MVP-02). Group messages and the session's own messages are acknowledged and not stored. Media
+arrives as its caption or a placeholder (`[image]`, `[audio]`, ...); other kinds as
+`[unsupported]`. No file is fetched.
+
+**Outbound.** Text only, no window and no templates. Each message goes out with the id
+`OD` + the message's uuid in hex, which the provider keeps as the WhatsApp message id and
+echoes in every receipt. Outcomes: `accepted` (`sent`), `rejected` (a 4xx: `failed`),
+`retryable` (provably not sent: no connection, or no running session: River retries) and
+`unknown` (a timeout, a reset, a 5xx, an unreadable answer: `failed` with
+`provider_status: "unknown"`, never sent again on its own; a later receipt for its id resolves
+it, and otherwise an agent's explicit new reply is the resend). A file or a template answers
+`failed` or `501 unsupported` with a plain reason. There is no exactly-once delivery.
+
+**Reconciliation.** The provider keeps a bounded history per chat (500 messages here, 100 a
+page). A run lists the session's chats, reads each chat newest first through the provider's
+cursor, and stores the customer messages opendesk lacks through the inbound path with the same
+dedup identity, so nothing is applied twice. It is `partial` when a chat holds more than one
+run reads or a cursor was pruned, never silently complete. It recovers customer messages only:
+not receipts, not files, not anything older than the provider's retention. It runs when asked
+and when a session reconnects (once per quarter hour).
+
+**Security.** The session token and webhook secret are sealed with `d.Box` in
+`credentials_enc`; the provider's administrator credential is the instance's configuration and
+is never stored per workspace. The QR is read from the provider on each call and is never
+stored, logged or cached.
+
+### Tefway media
+
+The provider (durable ingest profile) acknowledges an incoming media message to WhatsApp only after
+it committed the message event, carrying an attachment descriptor (`attachment`: a 32-hex id, kind,
+declared mime type, size, state `pending`; never a path or URL), and a recovery record. The adapter
+stores the message at once with its caption or placeholder (`[image]`) and queues `whatsapp.media`
+(`WhatsAppMediaArgs`) in the same transaction. The job pulls the bytes with the session token
+(`GET /chat/media/{id}`; another session's id is not found): `pending` snoozes (30 s, up to 24 h),
+`failed` records the provider's reason, a transient error retries (8 attempts, then `unavailable`),
+`stored` streams the file into `d.Storage` under `min(hd.MaxAttachmentBytes, 16 MB)` (documents:
+`hd.MaxAttachmentBytes`) after `hd.IsExecutable`, `hd.DetectType`, `hd.CleanFilename` and a SHA-256
+check against the header, links one `attachments` row to the existing message and publishes
+`message.updated`. The state is `messages.delivery_meta.media`
+(`{state: pending|stored|failed, attachment, kind, filename, reason}`); a message is never removed
+by a file failure. An agent retries a failed file with
+`POST /v1/whatsapp/messages/{id}/media/retry` (agent role, ticket visibility applies): it asks the
+provider to requeue its download (`POST /chat/media/{id}/retry`), sets `pending` and queues the job
+again. Reasons: `expired`, `integrity`, `too_large`, `disk_full`, `unavailable`, `unsupported`,
+`refused`; no retry is offered for `too_large` and `refused`. Without a descriptor (a provider outside
+the durable profile) a media message arrives as its caption or placeholder, as before. Albums are
+separate WhatsApp messages and arrive as separate messages.
+
+**Import acknowledgment.** Provider event delivery, provider media storage, the application's attachment
+and the confirmed import are four different facts. Once the transaction that links the attachment to the
+message has committed, the job confirms it with `POST /chat/media/{id}/ack` (provider lab.5; idempotent,
+session token). A stored file the provider has not seen acknowledged counts as owed: a plain session
+delete answers `409` until it is, or until the operator explicitly discards, and the provider keeps it up
+to `WUZAPI_MEDIA_UNACKED_KEEP_DAYS` (30). A failed acknowledgment fails the job, and the next run
+acknowledges again without downloading or linking a second file. A provider without the route (earlier
+candidates) answers `404`, which is not a failure.
+
+**Stranded sessions (admin).** A removed connection's provider session is destroyed once the provider
+confirms; one that still holds undelivered messages or files is kept in `whatsapp_session_cleanups`
+(`discard_unresolved` false) and reported, scoped to the workspace: `GET /v1/whatsapp/session-cleanups`
+(`session_id, connection_id, attempts, last_error, created_at, next_try_at, discard_unresolved`),
+`POST .../{session_id}/retry` (safe, audited `whatsapp.session_cleanup_retried`) and
+`POST .../{session_id}/discard` (owner-level step-up, audited `whatsapp.session_cleanup_discarded`, sets
+`discard_unresolved`). Settings > WhatsApp > Pending work shows these and the failed deliveries
+(`GET /v1/whatsapp/events`, `POST /v1/whatsapp/events/{id}/retry`).
+
+Outgoing: one file per reply (images, documents, audio, video; the caption is the reply's text, audio
+takes none and a reply with both is refused with a reason). The file is streamed from storage to the
+provider as a data URL (never an HTTP URL) with `Id = OD<message uuid>`, so every receipt echoes it.
+The outcome contract is the text send's: a refusal fails the message, a failure that proves nothing
+was sent retries, anything else (timeout, reset after the write) is `unknown` and only an agent's
+confirmed resend sends it again; a late receipt naming the id resolves it.
+
+### Tefway groups
+
+A group message (`@g.us` chat) opens or continues the conversation of that group: `wa_id` is the
+group JID and a contact named by the group's subject (read best effort from the provider once, then
+`ContactWithoutPhone`) stands for it. A participant never becomes a contact: the author is
+`delivery_meta.group` (`{jid, participant, participant_lid?, name?}`), the participant's phone when
+WhatsApp supplied it with the message or this session already linked the LID (read only; a group
+never creates or changes a link), else the LID as itself; the name is `displayname.Clean`ed and for
+display only, nothing is matched by it. A group message's `provider_message_id` is
+`grp:<connection id>:<group jid>:<id>`, so connections in the same group keep their own copy; a
+replayed or duplicated id is one message. A reply in the group goes to the group JID under the
+client id; receipts of group sends are not applied. `GET /v1/tickets/{id}/whatsapp` adds
+`is_group`. Group administration, broadcasts and mass messages are not available.
+
+A reply's context (`contextInfo.stanzaID` on text, media) shows as `delivery_meta.reply_to`
+(`{message_id, direction, excerpt}`) when the message it answers is in the same ticket.
+
+### Assigning an instance
+
+A session parked as `unassigned-<id>` (migration 792) reports `needs_instance`. A workspace admin
+assigns it with `POST /v1/whatsapp/connections/{id}/instance` (`instance` optional, only a name from
+the operator's list, never a URL). The chosen instance must be free, allowed for the workspace and
+its provider must authenticate the session's token; with no name, the free instance whose provider
+holds the session is used. It runs under the lifecycle lease (the epoch moves), is a compare and
+set against the parked value and is audited (`whatsapp.instance_assigned`).
+
+Not available on a Tefway connection: templates, reactions, edits, outgoing quoted replies,
+receipts of group sends.
+
 ## Not yet
 
 Creating, editing or approving templates in opendesk, quoted replies and message context,
 read receipts to customers,
 sending interactive messages, WhatsApp Flows or orders, more than one file per message,
 contact number-change sync, and inbound kinds beyond the ones above.
+
+## Deleting a Tefway session without losing customer messages
+
+Requires the Tefway WhatsApp provider 0.1.0-lab.4 or later. The provider holds events it has not delivered (and media it has not fetched) until the product applies them. It never destroys a session that still holds any unless asked explicitly:
+
+- Provider: `DELETE /admin/users/{id}/full` (and `DELETE /admin/users/{id}`) answer `409 unresolved_events` with the counts and change nothing; `?discard_unresolved=true` erases them. `GET /admin/users/{id}/unresolved` is the read-only probe: `{unresolved_events, unresolved_media}`; `404 "user not found"` means the session is gone. A probe is never a DELETE.
+- Product: `DELETE /v1/whatsapp/connections/{id}` probes the provider first. Held events answer `409 whatsapp_provider_unresolved_events` and nothing is removed. `discard_unresolved=true` needs the same step-up as the Meta discard (recent sign-in and second factor) and is audited (`whatsapp.disconnected` with `discarded_pending`, `discarded_failed`, `discarded_provider`). A probe that cannot answer (provider down, or a provider without the route: a bare 404 is an error, never "nothing held") is not a refusal: the removal queues the session in `whatsapp_session_cleanups`, whose `discard_unresolved` stays false, so the provider refuses until it has delivered everything and the sweep retries every five minutes.
+- Workspace deletion (owner MFA, recent sign-in, typed name) is the owner's authorized erasure: its sessions are queued with `discard_unresolved` (trigger reading the transaction-local setting `opendesk.discard_unresolved`).
+- Disconnect, stop and logout never purge.

@@ -33,7 +33,7 @@
   --fg: #0a0a0a;
   --fg-2: #4a4a4a;
   --fg-3: #737373;
-  --fg-4: #a3a3a3;
+  --fg-4: #6b6b6b;
   --focus: rgb(10 10 10 / 0.14);
   --shadow-xs: 0 1px 2px rgb(10 10 10 / 0.04);
   --shadow-pop: 0 4px 12px -2px rgb(10 10 10 / 0.08), 0 2px 4px rgb(10 10 10 / 0.04);
@@ -48,7 +48,7 @@
   --tone-amber-solid: #d48806;
   --tone-lime-solid: #5c940d;
   --tone-green-solid: #12a150;
-  --tone-teal-solid: #0c9488;
+  --tone-teal-solid: #0a8a7f;
   --tone-cyan-solid: #0c8599;
   --tone-gray-solid: #737373;
 }
@@ -64,7 +64,7 @@
   --fg: #f7f7f7;
   --fg-2: #c4c4c4;
   --fg-3: #8f8f8f;
-  --fg-4: #5f5f5f;
+  --fg-4: #8c8c8c;
   --focus: rgb(255 255 255 / 0.16);
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-pop: 0 4px 12px -2px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.3);
@@ -181,7 +181,8 @@ main { flex: 1; display: flex; flex-direction: column; }
   font-weight: 600;
   color: #fff;
 }
-span.glyph { background: var(--tone); }
+span.glyph { background: color-mix(in srgb, var(--tone) 78%, #000); }
+.dark span.glyph { background: var(--tone); color: #0a0a0a; }
 img.glyph { object-fit: contain; }
 .hc-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
 .hc-actions .search { display: none; width: 240px; }
@@ -199,6 +200,8 @@ img.glyph { object-fit: contain; }
   transition: background-color 150ms, color 150ms;
 }
 .hc-nav:hover, .hc-nav[aria-current] { background: var(--hover); color: var(--fg); }
+.hc-portal { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.hc-portal::-webkit-scrollbar { display: none; }
 .icon-btn {
   display: flex;
   width: 32px;
@@ -608,3 +611,16 @@ img.glyph { object-fit: contain; }
   .hc-header, .hc-footer, .more { display: none; }
   .prose { max-width: none; }
 }
+
+/* Article: the request action and the revision history */
+.req { margin: 32px 0 0; }
+.req-link { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); font-weight: 600; text-decoration: none; }
+.req-link:hover { border-color: var(--fg-3); }
+.revisions { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--fg-2); }
+.revisions summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+.rev-meta { margin: 12px 0 8px; color: var(--fg-3); font-size: 14px; }
+.rev-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+.rev-list li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.rev-n { font-family: "Geist Mono", monospace; color: var(--fg-3); }
+.rev-sum { flex-basis: 100%; color: var(--fg); }
+@media print { .req, .revisions { display: none; } }

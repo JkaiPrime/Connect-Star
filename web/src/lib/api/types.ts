@@ -108,7 +108,17 @@ export type WorkspaceImageSlot = "help_center_logo" | "help_center_favicon" | "w
 export type WorkspaceImages = Record<WorkspaceImageSlot, string | null>;
 export type Membership = { workspace: Workspace; role: Role; /** An instance admin suspended the workspace: its routes answer 403 workspace_suspended (contracts/admin.md). */ suspended?: boolean };
 export type Availability = "online" | "away" | "offline";
+export type AccessPolicy = {
+  strict_departments: boolean;
+  triage_team_id: string | null;
+  global_read_team_ids: string[];
+  /** Effective access: departments (the team id is in `user_id`) and whether the person reads every department. */
+  members: { user_id: string; role: Role; teams: { user_id: string; role: TeamRole }[]; global_read: boolean }[];
+};
+
 export type Member = {
+  /** Set while suspended: access ended, history kept. */
+  suspended_at?: string | null;
   user: UserRef & { avatar_source: AvatarSource | null };
   role: Role;
   /** What the member set. */
@@ -141,6 +151,8 @@ export type Invitation = {
   expires_at: string;
   created_at: string;
   invited_by: UserRef | null;
+  /** The teams (departments) the person joins on accepting. */
+  team_ids: string[];
 };
 // Teams, brands, widgets and routing (contracts/teams.md).
 export type TeamRole = "lead" | "member" | "observer";
@@ -152,6 +164,10 @@ export type Team = {
   color: LabelColor;
   /** Only its members, observers and the assignee see its tickets. */
   private: boolean;
+  /** Its members read every ticket of the workspace (reads only); set by an admin. */
+  global_read?: boolean;
+  /** The team that receives unrouted tickets while departments are strict. */
+  triage?: boolean;
   members: { user_id: string; role: TeamRole }[];
   /** Every member, any role. */
   member_ids: string[];
@@ -1130,7 +1146,55 @@ export type KbArticle = {
   updated_at: string;
   /** Its address on a help center, after the help center's own: /c/<collection slug>/<slug>, or /a/<slug> in no collection. */
   path: string;
+  /** Bumped by every edit; sent back in PATCH so a newer edit answers 409. Older servers omit it. */
+  version?: number;
+  /** The number of the latest revision; 0 when none is recorded. */
+  revision?: number;
+  /** The request type the article offers (contracts/service-requests.md). */
+  service_definition_id?: string | null;
 };
+
+/** One saved state of an article; `body_html` only when one revision is read. `note` is for employees. */
+export type KbRevision = {
+  id: string;
+  number: number;
+  title: string;
+  excerpt: string;
+  body_html?: string;
+  status: "draft" | "published";
+  author: UserRef | null;
+  summary: string;
+  note: string;
+  restored_from: number | null;
+  created_at: string;
+};
+
+/** A request type (contracts/service-requests.md); `schema` only when one is read. */
+export type ServiceDefinition = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  team_id: string | null;
+  active: boolean;
+  customer_visible: boolean;
+  position: number;
+  version: number;
+  catalog_id?: string | null;
+  schema?: unknown;
+  updated_at: string;
+};
+export type ServiceDefinitionPatch = { name?: string; description?: string; team_id?: string; active?: boolean; customer_visible?: boolean; schema?: unknown; summary?: string };
+
+export type ServiceCatalog = { key: string; version: number; label: string; provenance: { repository?: string; commit?: string } & Record<string, unknown>; counts: Record<string, number>; created_at: string };
+
+/** The labelled snapshot an employee reads; a masked row shows its mask. */
+export type ServiceRequestDisplay = {
+  rows: { key: string; label: string; value: string; masked?: boolean }[];
+  tables: { key: string; label: string; columns: string[]; rows: string[][] }[];
+};
+export type TicketServiceRequest = { definition_id: string; definition_name: string; version: number; display: ServiceRequestDisplay; has_sensitive: boolean; can_reveal: boolean; created_at: string };
+export type ServiceRevealGrant = { user_id: string; name: string; created_at: string };
 
 /** A product update the help center publishes at /changelog (contracts/api.md "Changelog"). */
 export type ChangelogEntry = {
@@ -1329,11 +1393,48 @@ export type WhatsAppConnection = {
   status: "connected" | "error";
   last_error: string;
   last_event_at?: string | null;
+  /** "meta" (Cloud API, the default) or "tefway" (a QR-paired Tefway WhatsApp session). */
+  provider: WhatsAppProvider;
+  /** A QR-paired session's state, as the provider last reported it (contracts/whatsapp.md "Tefway WhatsApp"). */
+  session_state?: WhatsAppSessionState;
+  session_state_reason?: string;
+  session_state_at?: string | null;
+  /** The last history reconciliation's result and time. */
+  reconcile_status?: "" | "running" | "complete" | "partial" | "failed";
+  reconciled_at?: string | null;
+  /** What the connection's provider can do; absent for Meta. */
+  capabilities?: WhatsAppCapabilities;
+  /** A QR session parked without a provider instance: an admin assigns one. */
+  needs_instance?: boolean;
   /** Where Meta delivers this number's messages: admins only. */
   webhook_url?: string;
   created_at: string;
   updated_at: string;
 };
+export type WhatsAppProvider = "meta" | "tefway";
+export type WhatsAppSessionState = "" | "starting" | "awaiting_qr" | "connected" | "reconnecting" | "disconnected" | "revoked" | "failed" | "stopped" | "unknown";
+export type WhatsAppCapabilities = {
+  media: boolean;
+  templates: boolean;
+  groups: boolean;
+  history_sync: boolean;
+  reactions: boolean;
+  edits: boolean;
+  echoes_correlation: boolean;
+  stable_event_ids: boolean;
+  signed_webhooks: boolean;
+  reply_window: boolean;
+};
+/** Which WhatsApp providers this instance offers. */
+export type WhatsAppProviders = { meta: boolean; tefway: boolean; tefway_instances: string[] };
+/** A QR-paired session's state; provider_reachable false means state is the last one known. */
+/** What the provider-facing queues owe: accepted deliveries by state, and the failed ones (GET /v1/whatsapp/events). */
+export type WhatsAppEventReport = { counts: Record<"pending" | "applied" | "failed" | "dropped", number>; oldest_pending?: string; failed: { id: string; connection_id: string; received_at: string; error: string }[] };
+/** A provider session kept after its connection was removed, because the provider still holds undelivered messages or files. */
+export type WhatsAppSessionCleanup = { session_id: string; connection_id: string; attempts: number; last_error: string; created_at: string; next_try_at: string; discard_unresolved: boolean };
+export type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?: string | null; provider_reachable: boolean; qr_available: boolean };
+/** The pairing QR, a PNG data URL: shown once, never stored. */
+export type WhatsAppQR = { qr: string };
 /** A WhatsApp ticket's conversation as the server will send on it (contracts/whatsapp.md "Tickets"). */
 export type WhatsAppTicketState = {
   /** The connection that holds the ticket's number now; null while the number is not connected. */
@@ -1344,6 +1445,10 @@ export type WhatsAppTicketState = {
   window_open: boolean;
   /** When the 24 hour window closes or closed; null when the customer never wrote to this number. */
   window_closes_at: string | null;
+  /** The connection's provider; a QR-paired session has no reply window and no templates. */
+  provider?: WhatsAppProvider;
+  /** The conversation is a WhatsApp group, not one customer. */
+  is_group?: boolean;
 };
 /** A template approved at Meta and synced into the workspace (contracts/whatsapp.md "Templates"). */
 export type WhatsAppTemplate = {
@@ -1370,10 +1475,20 @@ export type WhatsAppTemplateButton = {
 };
 /** What an outbound WhatsApp message's delivery_meta holds. */
 export type WhatsAppDeliveryMeta = {
-  provider_status?: "sent" | "delivered" | "read" | "failed";
+  /** "unknown": the send may have reached Meta but could not be confirmed (the message is failed, resend asks first). */
+  provider_status?: "sent" | "delivered" | "read" | "failed" | "unknown";
+  /** When the outcome became unknown. A late receipt that names the message resolves it (`provider_reconciled_by_receipt`). */
+  provider_unknown_at?: string;
+  provider_reconciled_by_receipt?: boolean;
   provider_error?: string;
   /** Meta's numeric error code, e.g. 131047 for a closed window. */
   provider_error_code?: number;
+  /** An incoming Tefway attachment's state: the message is stored first, the file is pulled after it. */
+  media?: { state: "pending" | "stored" | "failed"; attachment: string; kind: string; filename?: string; reason?: "expired" | "integrity" | "too_large" | "disk_full" | "unavailable" | "unsupported" | "refused" };
+  /** A group message's author inside the group; names are display only. */
+  group?: { jid: string; participant: string; participant_lid?: string; name?: string };
+  /** The message of the same ticket this one answers. */
+  reply_to?: { message_id: string; direction: "inbound" | "outbound"; excerpt: string };
   whatsapp_template?: {
     id?: string;
     name?: string;
@@ -1660,7 +1775,7 @@ export type AuditLog = {
   ip: string;
   created_at: string;
 };
-export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "customer_replied" | "thread_replied" | "sla_breached" | "scheduled_reply_failed" | "ai_handoff" | "ai_cap_reached" | "ai_balance_low" | "ai_balance_out" | "auto_recharge_failed" | "ai_key_failed" | "team_joined" | "import_finished" | "support_channel_unhealthy" | "collab_assigned" | "collab_mention" | "wiki_mention" | "wiki_comment" | "wiki_reminder";
+export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "customer_replied" | "thread_replied" | "sla_breached" | "scheduled_reply_failed" | "ai_handoff" | "ai_cap_reached" | "ai_balance_low" | "ai_balance_out" | "auto_recharge_failed" | "ai_key_failed" | "team_joined" | "import_finished" | "support_channel_unhealthy" | "whatsapp_delivery_alert" | "collab_assigned" | "collab_mention" | "wiki_mention" | "wiki_comment" | "wiki_reminder";
 /** `ai_cap_reached`: data `{cap_usd}`, ticket null; the widget agent reached `widget_monthly_cap_usd` (once a month, owners and admins).
  * `ai_balance_low` / `ai_balance_out`: data `{remaining_usd}` (US dollars); `auto_recharge_failed`: data `{reason: AutoRechargeFailure}` (billing, owners and admins, ticket null).
  * `ai_key_failed`: data `{provider: AIKeyKind, reason: "rejected" | "no_funds"}`; the workspace's own AI key failed (at most hourly, owners and admins, ticket null).
@@ -1668,6 +1783,7 @@ export type NotificationType = "assigned" | "new_ticket" | "mentioned" | "custom
  * `team_joined`: data `{team_id, team: {id, name, private}, user: {id, name}, by}`; an admin joined a team you lead (ticket null).
  * `scheduled_reply_failed`: data `{reason: ScheduledReplyError}`; a reply you scheduled did not go out and is your draft again (ticket null when you can no longer see it).
  * `support_channel_unhealthy`: data `{connection_id, name, provider, status, detail}`; a provider connection stayed unhealthy for 15 minutes (owners and admins, ticket null).
+ * `whatsapp_delivery_alert`: data `{connection_id, name, kind: "stale_pending" | "failed" | "backlog", count, oldest_age_minutes}`; accepted WhatsApp deliveries stalled, failed or piled up (owners and admins, ticket null, no message content).
  * `import_finished`: data `{import_id, source, source_name, account, status: "completed" | "failed" | "needs_credentials", tickets, updated, articles, failed, error}`;
  * a history import you started ended or paused for new credentials (contracts/imports.md, ticket null). */
 export type Notification = {
@@ -1763,6 +1879,8 @@ export type AuthConfig = {
   providers: AuthProvider[];
   password_login: boolean;
   signup_enabled: boolean;
+  /** false: only the instance operator creates workspaces, so the app offers no way to start one. Absent on older servers. */
+  workspace_creation_enabled?: boolean;
   turnstile_site_key: string | null;
   /** The VAPID public key browsers subscribe to web pushes with; null when the server sends none. */
   web_push_key: string | null;
@@ -1804,6 +1922,8 @@ export type TicketCounts = {
   solved: number;
   spam: number;
   views: Record<string, number>;
+  /** Active tickets per channel (email, whatsapp, portal, ...), over the tickets the caller may read. */
+  channels?: Record<string, number>;
   /** Every team the caller can see. */
   teams?: Record<string, { open: number; unassigned: number }>;
   my_teams?: { open: number; unassigned: number };
@@ -2158,6 +2278,10 @@ export type WikiPage = WikiNode &
 
 export type WikiRevision = {
   id: string;
+  /** Older servers omit it, with `summary` and `restored_from`. */
+  number?: number;
+  summary?: string;
+  restored_from?: number | null;
   title: string;
   icon: string;
   /** Only when one revision is read. */

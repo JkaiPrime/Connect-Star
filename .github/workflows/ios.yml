@@ -1,11 +1,8 @@
 name: iOS
 
-# Simulator builds for CI, and the TestFlight upload. A `v*` tag uploads its iOS build
-# beside the release (release.yml), which never waits for it: an Apple outage or a
-# signing problem holds back the iPhone build only.
+# Simulator builds for CI, and a manual TestFlight upload. This fork has no tag trigger:
+# nothing publishes unless someone dispatches it with the Apple secrets configured.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:

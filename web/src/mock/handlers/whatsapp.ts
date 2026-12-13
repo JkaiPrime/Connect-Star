@@ -2,7 +2,7 @@
 // (contracts/whatsapp.md). The demo Meta app takes the access token "demo" with any numeric
 // ids; anything else is refused as Meta would.
 
-import type { Message, Ticket, WhatsAppTicketState } from "@/lib/api/types";
+import type { Message, Ticket, WhatsAppSessionState, WhatsAppTicketState } from "@/lib/api/types";
 import type { WsData } from "../db";
 import { db, userRef } from "../db";
 import { lastInbound, WHATSAPP_WINDOW, whatsappConnection, whatsappTemplates } from "../whatsapp";
@@ -36,8 +36,9 @@ export function whatsappState(ws: WsData, t: Ticket): WhatsAppTicketState {
     connection_id: c?.id ?? null,
     connection_name: c?.name ?? "",
     display_phone_number: c?.display_phone_number ?? "",
-    window_open: !!c && closes !== null && Date.now() < closes,
+    window_open: !!c && (c.provider === "tefway" || (closes !== null && Date.now() < closes)),
     window_closes_at: closes === null ? null : new Date(closes).toISOString(),
+    provider: c?.provider,
   };
 }
 
@@ -67,12 +68,83 @@ export function simulateWhatsAppDelivery(ws: WsData, t: Ticket, msg: Message) {
   step("read", 6500);
 }
 
+/** A pairing QR the demo shows: a 1x1 PNG, because the real one comes from the provider and is never stored. */
+const DEMO_QR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+/** A QR-paired session's demo state: it needs a start, shows a QR, and is paired when asked again. */
+const demoSessions = new Map<string, { state: WhatsAppSessionState; polls: number }>();
+
 export function registerWhatsApp() {
   const connection = (ws: WsData, id: string) => {
     const row = ws.whatsapp.find((c) => c.id === id);
     if (!row) throw notFound("WhatsApp connection");
     return row;
   };
+  const tefwayRow = (ws: WsData, id: string) => {
+    const row = connection(ws, id);
+    if (row.provider !== "tefway") throw new HttpError(501, "unsupported", "session is not supported by the meta provider");
+    return row;
+  };
+  const sessionView = (id: string) => {
+    const s = demoSessions.get(id) ?? { state: "stopped" as WhatsAppSessionState, polls: 0 };
+    demoSessions.set(id, s);
+    return { state: s.state, state_at: nowIso(), provider_reachable: true, qr_available: s.state === "awaiting_qr" };
+  };
+  get("/v1/whatsapp/providers", () => ({ meta: true, tefway: true, tefway_instances: ["default"] }));
+  post("/v1/whatsapp/tefway/connections", (ctx) => {
+    const b = ctx.body as { name?: string };
+    const row = whatsappConnection({
+      name: b.name?.trim() || "WhatsApp (QR)",
+      provider: "tefway",
+      phone_number_id: "",
+      waba_id: "",
+      api_version: "",
+      display_phone_number: "",
+      verified_name: "",
+      webhook_url: undefined,
+      session_state: "stopped",
+      capabilities: { media: false, templates: false, groups: false, history_sync: true, reactions: false, edits: false, echoes_correlation: true, stable_event_ids: true, signed_webhooks: true, reply_window: false },
+      last_event_at: null,
+      created_at: nowIso(),
+      updated_at: nowIso(),
+    });
+    ctx.ws.whatsapp.push(row);
+    demoSessions.set(row.id, { state: "stopped", polls: 0 });
+    return respond(201, row);
+  });
+  get("/v1/whatsapp/connections/:id/session", (ctx) => {
+    tefwayRow(ctx.ws, ctx.params.id!);
+    const s = demoSessions.get(ctx.params.id!) ?? { state: "stopped" as WhatsAppSessionState, polls: 0 };
+    // The demo "scan" completes after two reads of a session waiting for it.
+    if (s.state === "awaiting_qr" && ++s.polls > 2) s.state = "connected";
+    demoSessions.set(ctx.params.id!, s);
+    return sessionView(ctx.params.id!);
+  });
+  post("/v1/whatsapp/connections/:id/session/start", (ctx) => {
+    tefwayRow(ctx.ws, ctx.params.id!);
+    demoSessions.set(ctx.params.id!, { state: "awaiting_qr", polls: 0 });
+    return sessionView(ctx.params.id!);
+  });
+  post("/v1/whatsapp/connections/:id/session/stop", (ctx) => {
+    tefwayRow(ctx.ws, ctx.params.id!);
+    demoSessions.set(ctx.params.id!, { state: "stopped", polls: 0 });
+    return sessionView(ctx.params.id!);
+  });
+  post("/v1/whatsapp/connections/:id/session/logout", (ctx) => {
+    tefwayRow(ctx.ws, ctx.params.id!);
+    if (!(ctx.body as { confirm?: boolean } | undefined)?.confirm) throw invalid("Logging out ends the pairing; send confirm=true.");
+    demoSessions.set(ctx.params.id!, { state: "stopped", polls: 0 });
+    return sessionView(ctx.params.id!);
+  });
+  get("/v1/whatsapp/connections/:id/session/qr", (ctx) => {
+    tefwayRow(ctx.ws, ctx.params.id!);
+    if (demoSessions.get(ctx.params.id!)?.state !== "awaiting_qr") throw new HttpError(409, "whatsapp_qr_unavailable", "No QR code is waiting. Start the session and try again.");
+    return { qr: DEMO_QR };
+  });
+  post("/v1/whatsapp/connections/:id/reconcile", (ctx) => {
+    tefwayRow(ctx.ws, ctx.params.id!);
+    return respond(202, null);
+  });
   get("/v1/whatsapp/connections", (ctx) => ({ data: ctx.ws.whatsapp }));
   post("/v1/whatsapp/connections", (ctx) => {
     const b = ctx.body as { name?: string; brand_id?: string; credentials?: Creds };
@@ -112,6 +184,7 @@ export function registerWhatsApp() {
   del("/v1/whatsapp/connections/:id", (ctx) => {
     connection(ctx.ws, ctx.params.id!);
     ctx.ws.whatsapp = ctx.ws.whatsapp.filter((c) => c.id !== ctx.params.id);
+    demoSessions.delete(ctx.params.id!);
     ctx.ws.whatsappTemplates = ctx.ws.whatsappTemplates.filter((x) => x.connection_id !== ctx.params.id);
     return respond(204, null);
   });

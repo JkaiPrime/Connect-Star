@@ -67,6 +67,9 @@ type reportFilter struct {
 	Assignee    string
 	TeamMembers bool
 	AgentRow    *uuid.UUID
+	// Hidden are the departments the caller may not read; set only while the workspace is strict
+	// (reportScope), so reports of a strict workspace never count another department's tickets.
+	Hidden []uuid.UUID
 }
 
 // reportsTeamMembersSQL is settings.reports_team_members (alias w), default false: in the
@@ -109,7 +112,24 @@ func (f reportFilter) sql(n int) string {
 	if f.Assignee != "" {
 		s += ` AND t.assignee_id = '` + uuid.MustParse(f.Assignee).String() + `'`
 	}
+	if len(f.Hidden) > 0 {
+		ids := make([]string, len(f.Hidden))
+		for i, h := range f.Hidden {
+			ids[i] = `'` + h.String() + `'`
+		}
+		s += ` AND (t.team_id IS NULL OR t.team_id NOT IN (` + strings.Join(ids, ",") + `))`
+	}
 	return s
+}
+
+// reportScope is what a strict workspace hides from the caller's reports: the departments they may
+// not read (global readers hide none). Outside strict departments reports count every ticket, as before.
+func reportScope(ctx context.Context, q db.Querier, p *auth.Principal) ([]uuid.UUID, error) {
+	var strict bool
+	if err := q.QueryRow(ctx, `SELECT strict_departments FROM workspaces WHERE id = $1`, p.WorkspaceID).Scan(&strict); err != nil || !strict {
+		return nil, err
+	}
+	return domain.ReadHiddenTeams(ctx, q, p)
 }
 
 // firstResponseSQL is a ticket's first response as the reports measure it (alias t): how long
@@ -571,6 +591,9 @@ func registerInsights(d *deps.Deps, api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			rf := reportFilter{Team: in.TeamID, Brand: in.BrandID, Mailbox: in.MailboxID, Assignee: in.AssigneeID}
+			if rf.Hidden, err = reportScope(ctx, d.DB.Pool, p); err != nil {
+				return nil, httpx.Wrap(err)
+			}
 			if scope, self := onlineScope(ctx, p); scope == onlineSelf {
 				rf.AgentRow = self
 			}

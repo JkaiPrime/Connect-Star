@@ -17,6 +17,10 @@
     "article_not_found_title": "문서를 찾을 수 없습니다",
     "article_not_found_body": "이동되었거나 게시가 중단되었을 수 있습니다.",
     "updated": "{{date}} 업데이트",
+    "request": "Request {{name}}",
+    "revisions": "Revision history",
+    "revisionCurrent": "Current revision: {{number}}",
+    "revisionOriginal": "Original author: {{name}}",
     "breadcrumb": "이동 경로",
     "search": "검색",
     "search_min": "두 글자 이상 입력하세요",
@@ -161,6 +165,103 @@
       "upload_failed": "{{name}} 파일을 업로드하지 못했습니다.",
       "uploading": "업로드 중…"
     },
-    "attachments": "첨부 파일"
+    "service": {
+      "request": "서비스 요청",
+      "back_home": "홈으로 돌아가기",
+      "title": "서비스 요청",
+      "subtitle": "요청 유형을 선택하고 양식을 작성하세요.",
+      "empty": "현재 이용 가능한 서비스가 없습니다",
+      "back_catalog": "서비스로 돌아가기",
+      "search": "검색",
+      "no_match": "일치하는 항목 없음",
+      "no_options": "이 선택에 사용할 수 있는 옵션이 없습니다.",
+      "pick_first": "먼저 이전 필드를 선택하세요",
+      "choose": "선택",
+      "hint_month": "YYYY-MM 형식으로 입력하세요. 예: 2026-03.",
+      "hint_cnpj": "14자, 숫자와 문자.",
+      "row": "항목 {{n}}",
+      "remove_row": "항목 {{n}} 삭제",
+      "add_row": "추가",
+      "gone": "이 서비스는 더 이상 이용할 수 없습니다.",
+      "changed": "양식이 업데이트되었습니다. 필드를 확인하고 다시 보내세요.",
+      "fix": "강조 표시된 필드를 확인하세요.",
+      "required_hint": "* 표시된 필드는 필수입니다.",
+      "send": "요청 보내기",
+      "error": {
+        "required": "이 필드를 입력하세요.",
+        "invalid": "값이 올바르지 않습니다.",
+        "invalid_cnpj": "CNPJ가 올바르지 않습니다.",
+        "invalid_cpf": "CPF가 올바르지 않습니다.",
+        "invalid_email": "이메일이 올바르지 않습니다.",
+        "invalid_phone": "전화번호가 올바르지 않습니다.",
+        "invalid_month": "월이 올바르지 않습니다. YYYY-MM을 사용하세요.",
+        "out_of_range": "값이 허용 범위를 벗어났습니다.",
+        "unknown_option": "목록의 옵션 중 하나를 선택하세요.",
+        "not_allowed": "이 옵션은 이전 선택에서 허용되지 않습니다.",
+        "duplicate": "이 값은 다른 항목에 이미 입력되었습니다.",
+        "too_long": "텍스트가 너무 깁니다."
+      },
+      "routing": {
+        "bulk_pick": "Authorizer for several brands",
+        "select_compatible": "Select compatible brands",
+        "apply": "Apply to selected ({{n}})",
+        "clear_selection": "Clear selection",
+        "result": "Applied to {{done}} brands. {{skipped}} selected brands are not compatible and were left as they were.",
+        "search": "Search brand or modality",
+        "only_compatible": "Only brands compatible with it",
+        "count": "{{done}} of {{total}} brands configured",
+        "select": "Select {{brand}}",
+        "authorizer_of": "Authorizer for {{brand}}",
+        "unconfigured": "Not configured",
+        "none_compatible": "No compatible authorizer",
+        "unset": "Leave {{brand}} unconfigured",
+        "summary": "Routing summary: {{done}} configured, {{rest}} not configured",
+        "summary_empty": "No brand configured. Brands you leave alone stay unconfigured in this request.",
+        "invalid": "Some routing rules need attention."
+      }
+    },
+    "attachments": "첨부 파일",
+    "powered_by": "Powered by {{product}}",
+    "theme": {
+      "label": "Theme: {{value}}",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "nav": {
+      "label": "Help center",
+      "home": "Home",
+      "help": "Knowledge base",
+      "tickets": "My requests",
+      "new": "New request",
+      "sign_in": "Sign in"
+    },
+    "home": {
+      "title": "How can we help?",
+      "subtitle": "Search the knowledge base, browse a topic, or open a request.",
+      "search": "Search the knowledge base",
+      "topics": "Topics",
+      "featured": "Featured articles",
+      "recent": "Your recent requests",
+      "recent_hint": "Follow up on what you already asked.",
+      "cant_find": "Cannot find an answer?",
+      "cant_find_hint": "Open a request and the team will reply.",
+      "articles_other": "{{count}} articles"
+    },
+    "list": {
+      "search": "Search by subject or number",
+      "filter": "Filter by status",
+      "all": "All",
+      "no_match": "No request matches your search.",
+      "updated": "Updated {{when}}"
+    },
+    "reply_files": {
+      "attach": "Attach files",
+      "limit": "You can attach up to {{count}} files.",
+      "too_big": "A file is larger than 10 MB.",
+      "failed": "A file could not be uploaded.",
+      "uploading": "Uploading",
+      "remove": "Remove {{name}}"
+    }
   }
 }

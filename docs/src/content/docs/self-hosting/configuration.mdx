@@ -44,6 +44,7 @@ The realtime gateway also refuses to start with an `AUTH_SECRET` under 32 bytes.
 | `DATA_DIR` | `./data` | Local data: attachments with the `local` driver, and embedded NATS storage. |
 | `SERVE_WEB` | `false` | Serve the embedded web app, `/config.js` and `/config.json` (for the desktop and iPhone apps) from this binary. `true` in the self-host bundle. |
 | `SIGNUP_ENABLED` | `true` | Allow anyone to register. When `false`, only invited people can create an account. |
+| `WORKSPACE_CREATION_ENABLED` | `true` | Let any signed-in member create a workspace. When `false`, only the instance operator (admin panel) creates workspaces, which suits a company deployment with invitation-only staff. |
 | `TRUST_PROXY` | `false` | Take the client IP from `CF-Connecting-IP`, then the first `X-Forwarded-For` entry. Only for a proxy you control that sets those headers itself (the bundled Caddy, Cloudflare). |
 | `TRUSTED_PROXY_HOPS` | `0` | The number of proxies in front that append to `X-Forwarded-For` (nginx, Traefik, a load balancer). The client IP is the entry that many from the right, which a client cannot forge. Takes precedence over `TRUST_PROXY`. `0` uses the connection's address. See [Your own reverse proxy](/self-hosting/reverse-proxy/#client-addresses). |
 | `UPDATE_CHECK` | `true` | Look for new releases on GitHub every few hours and tell the instance admins (admin panel and email). Builds that are not a release never look. See [Backups and upgrades](/self-hosting/backups-and-upgrades/#update-notices). |

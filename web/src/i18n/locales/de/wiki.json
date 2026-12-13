@@ -104,7 +104,14 @@
     "restore": "Diese Fassung wiederherstellen",
     "restoreTitle": "Diese Fassung wiederherstellen?",
     "restoreBody": "Die Seite springt auf diese Fassung zurück. Der jetzige Stand bleibt im Verlauf, du kannst also zurück.",
-    "restored": "Fassung wiederhergestellt"
+    "restored": "Fassung wiederhergestellt",
+    "restoredFrom": "Restored from revision {{n}}",
+    "compare": "Compare",
+    "compareNone": "No comparison",
+    "compareCurrent": "With the current version",
+    "comparePrevious": "With the previous revision",
+    "noPrevious": "This is the first revision, so there is nothing before it.",
+    "diffLegend": "Insertions are underlined and removals are struck through."
   },
   "delete": {
     "title": "„{{title}}“ löschen?",

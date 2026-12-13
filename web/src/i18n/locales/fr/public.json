@@ -19,6 +19,10 @@
     "article_not_found_title": "Article introuvable",
     "article_not_found_body": "Il a peut-être été déplacé ou dépublié.",
     "updated": "Mis à jour le {{date}}",
+    "request": "Demander {{name}}",
+    "revisions": "Historique des révisions",
+    "revisionCurrent": "Révision actuelle : {{number}}",
+    "revisionOriginal": "Auteur d’origine : {{name}}",
     "breadcrumb": "Fil d’Ariane",
     "search": "Recherche",
     "search_min": "Saisissez au moins deux caractères",
@@ -165,6 +169,105 @@
       "upload_failed": "{{name}} n’a pas pu être téléversé.",
       "uploading": "Téléversement…"
     },
-    "attachments": "Pièces jointes"
+    "service": {
+      "request": "Demander un service",
+      "back_home": "Retour à l’accueil",
+      "title": "Demander un service",
+      "subtitle": "Choisissez le type de demande et remplissez le formulaire.",
+      "empty": "Aucun service n’est disponible pour le moment",
+      "back_catalog": "Retour aux services",
+      "search": "Rechercher",
+      "no_match": "Aucun résultat",
+      "no_options": "Aucune option n’est disponible pour ce choix.",
+      "pick_first": "Choisissez d’abord le champ précédent",
+      "choose": "Sélectionner",
+      "hint_month": "Utilisez le format AAAA-MM, par exemple 2026-03.",
+      "hint_cnpj": "14 caractères, chiffres et lettres.",
+      "row": "Élément {{n}}",
+      "remove_row": "Supprimer l’élément {{n}}",
+      "add_row": "Ajouter",
+      "gone": "Ce service n’est plus disponible.",
+      "changed": "Le formulaire a été mis à jour. Vérifiez les champs et envoyez à nouveau.",
+      "fix": "Vérifiez les champs signalés.",
+      "required_hint": "Les champs marqués d’un * sont obligatoires.",
+      "send": "Envoyer la demande",
+      "error": {
+        "required": "Renseignez ce champ.",
+        "invalid": "Valeur non valide.",
+        "invalid_cnpj": "CNPJ non valide.",
+        "invalid_cpf": "CPF non valide.",
+        "invalid_email": "Adresse e-mail non valide.",
+        "invalid_phone": "Numéro de téléphone non valide.",
+        "invalid_month": "Mois non valide. Utilisez AAAA-MM.",
+        "out_of_range": "Valeur hors de la limite autorisée.",
+        "unknown_option": "Choisissez l’une des options de la liste.",
+        "not_allowed": "Cette option n’est pas autorisée pour le choix précédent.",
+        "duplicate": "Cette valeur a déjà été saisie dans un autre élément.",
+        "too_long": "Le texte est trop long."
+      },
+      "routing": {
+        "bulk_pick": "Authorizer for several brands",
+        "select_compatible": "Select compatible brands",
+        "apply": "Apply to selected ({{n}})",
+        "clear_selection": "Clear selection",
+        "result": "Applied to {{done}} brands. {{skipped}} selected brands are not compatible and were left as they were.",
+        "search": "Search brand or modality",
+        "only_compatible": "Only brands compatible with it",
+        "count": "{{done}} of {{total}} brands configured",
+        "select": "Select {{brand}}",
+        "authorizer_of": "Authorizer for {{brand}}",
+        "unconfigured": "Not configured",
+        "none_compatible": "No compatible authorizer",
+        "unset": "Leave {{brand}} unconfigured",
+        "summary": "Routing summary: {{done}} configured, {{rest}} not configured",
+        "summary_empty": "No brand configured. Brands you leave alone stay unconfigured in this request.",
+        "invalid": "Some routing rules need attention."
+      }
+    },
+    "attachments": "Pièces jointes",
+    "powered_by": "Powered by {{product}}",
+    "theme": {
+      "label": "Theme: {{value}}",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "nav": {
+      "label": "Help center",
+      "home": "Home",
+      "help": "Knowledge base",
+      "tickets": "My requests",
+      "new": "New request",
+      "sign_in": "Sign in"
+    },
+    "home": {
+      "title": "How can we help?",
+      "subtitle": "Search the knowledge base, browse a topic, or open a request.",
+      "search": "Search the knowledge base",
+      "topics": "Topics",
+      "featured": "Featured articles",
+      "recent": "Your recent requests",
+      "recent_hint": "Follow up on what you already asked.",
+      "cant_find": "Cannot find an answer?",
+      "cant_find_hint": "Open a request and the team will reply.",
+      "articles_one": "{{count}} article",
+      "articles_many": "{{count}} articles",
+      "articles_other": "{{count}} articles"
+    },
+    "list": {
+      "search": "Search by subject or number",
+      "filter": "Filter by status",
+      "all": "All",
+      "no_match": "No request matches your search.",
+      "updated": "Updated {{when}}"
+    },
+    "reply_files": {
+      "attach": "Attach files",
+      "limit": "You can attach up to {{count}} files.",
+      "too_big": "A file is larger than 10 MB.",
+      "failed": "A file could not be uploaded.",
+      "uploading": "Uploading",
+      "remove": "Remove {{name}}"
+    }
   }
 }

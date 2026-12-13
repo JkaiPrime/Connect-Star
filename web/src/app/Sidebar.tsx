@@ -10,7 +10,7 @@ import { SidebarRow, useRowEdit } from "@/components/collab/SidebarRow";
 import { useBuiltinSectionEdit } from "@/components/collab/SectionMenu";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Check, ChevronRight, ChevronsUpDown, CircleCheck, CircleDashed, Clock, Copy, EyeOff, Inbox, Layers, Keyboard, Lock, LogOut, Monitor, Moon, NotebookText, PanelLeftClose, PanelLeftOpen, Pencil, PencilRuler, Plus, Server, Settings, ShieldAlert, SlidersHorizontal, Sun, User, UserPlus, Users } from "lucide-react";
+import { BarChart3, BookOpen, Check, ChevronRight, ChevronsUpDown, CircleCheck, CircleDashed, Clock, Copy, EyeOff, Inbox, Layers, Keyboard, Lock, LogOut, Mail, MessageCircle, Globe, Monitor, Moon, NotebookText, PanelLeftClose, PanelLeftOpen, Pencil, PencilRuler, Plus, Server, Settings, ShieldAlert, SlidersHorizontal, Sun, User, UserPlus, Users } from "lucide-react";
 import { DropdownMenu as M } from "radix-ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -84,6 +84,9 @@ const folderIcons: Record<FolderId, ReactNode> = {
   solved: <CircleCheck />,
   spam: <ShieldAlert />,
   all: <Layers />,
+  whatsapp: <MessageCircle />,
+  email: <Mail />,
+  portal: <Globe />,
 };
 
 /**
@@ -222,13 +225,16 @@ function TeamsSection({ rail, drawer, first, counts, hidden = NONE, rp, order }:
   const role = useRole();
   const navigate = useNavigate();
   const [switcher, setSwitcher] = useState(false);
-  const [othersOpen, setOthersOpen] = useState(() => {
+  // Someone who reads every department sees them all unless they folded the list themselves.
+  const [pref, setPref] = useState<boolean | null>(() => {
     try {
-      return localStorage.getItem(OTHER_TEAMS_KEY) === "1";
+      const v = localStorage.getItem(OTHER_TEAMS_KEY);
+      return v === null ? null : v === "1";
     } catch {
-      return false;
+      return null;
     }
   });
+  const othersOpen = pref ?? ctx.readsAll;
   useShortcuts({ "go.team": () => setSwitcher(true) }, !drawer && ctx.hasTeams);
   const waitingFor = useWaitingFor();
   if (!ctx.hasTeams) return null;
@@ -244,7 +250,7 @@ function TeamsSection({ rail, drawer, first, counts, hidden = NONE, rp, order }:
     return c ? t("nav.teamCounts", { unassigned: c.unassigned, open: c.open }) : undefined;
   };
   const toggleOthers = () => {
-    setOthersOpen(!othersOpen);
+    setPref(!othersOpen);
     try {
       localStorage.setItem(OTHER_TEAMS_KEY, othersOpen ? "0" : "1");
     } catch {
@@ -782,6 +788,7 @@ function Draggable({ rail, root, children }: { rail: boolean; root: React.RefObj
  * Mod+Alt+1..9 opens them in this order.
  */
 export function WorkspaceSwitcher() {
+  const { data: authConfig } = useQuery(q.authConfig());
   const ws = useWorkspace();
   const user = useSession((s) => s.user);
   const entries = useSwitcherEntries();
@@ -889,9 +896,11 @@ export function WorkspaceSwitcher() {
           </M.Group>
         ))}
         <MenuSeparator />
-        <MenuItem icon={<Plus />} onSelect={() => void navigate({ to: "/onboarding" })}>
-          {t("workspaces.create")}
-        </MenuItem>
+        {authConfig?.workspace_creation_enabled !== false && (
+          <MenuItem icon={<Plus />} onSelect={() => void navigate({ to: "/onboarding" })}>
+            {t("workspaces.create")}
+          </MenuItem>
+        )}
         <MenuItem icon={<Settings />} onSelect={() => void navigate({ to: "/settings/workspace" })}>
           {t("workspaces.settings")}
         </MenuItem>

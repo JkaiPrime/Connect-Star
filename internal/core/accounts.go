@@ -293,7 +293,7 @@ func loadAccount(ctx context.Context, q db.Querier, uid uuid.UUID) (CoreAccount,
 		return a, err
 	}
 	rows, err := q.Query(ctx, `SELECT w.id, w.name, w.slug, w.avatar_url, m.role FROM members m JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.user_id = $1 ORDER BY m.created_at LIMIT 200`, uid)
+		WHERE m.user_id = $1 AND m.suspended_at IS NULL ORDER BY m.created_at LIMIT 200`, uid)
 	if err != nil {
 		return a, err
 	}

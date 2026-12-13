@@ -137,6 +137,8 @@
       "importSource": "历史记录",
       "supportChannel": "支持渠道",
       "supportChannelUnhealthy": "{{name}} 需要关注",
+      "whatsappDeliveryAlert": "{{name}} 有需要关注的消息投递",
+      "whatsappNumber": "WhatsApp 号码",
       "wikiMention": "{{who}} 在 Wiki 页面提到了你",
       "wikiMentionAnon": "有人在 Wiki 页面提到了你",
       "wikiMentionComment": "{{who}} 在 Wiki 评论中提到了你",

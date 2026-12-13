@@ -58,7 +58,7 @@ func (s *Service) registerRecording(api huma.API, tags []string) {
 			if call.TicketID == nil {
 				return nil, httpx.NotFound("Call")
 			}
-			if _, err := domain.LoadVisibleTicket(ctx, s.d.DB.Pool, p, *call.TicketID); err != nil {
+			if _, err := domain.LoadReadableTicket(ctx, s.d.DB.Pool, p, *call.TicketID); err != nil {
 				if db.IsNotFound(err) {
 					return nil, httpx.NotFound("Call")
 				}

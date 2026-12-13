@@ -239,5 +239,9 @@
     "refused": "Tento soubor tady nelze zobrazit. Stáhněte si ho a otevřete ho v zařízení.",
     "tooLarge": "Soubor je na náhled příliš velký. Stáhněte si ho a otevřete ho.",
     "noViewer": "PDF tady nelze zobrazit. Stáhněte si soubor a otevřete ho."
+  },
+  "diff": {
+    "added": "Added: ",
+    "removed": "Removed: "
   }
 }

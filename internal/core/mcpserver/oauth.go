@@ -754,7 +754,7 @@ func activeGrant(ctx context.Context, q db.Querier, gid uuid.UUID) (grantRow, au
 	g := grantRow{ID: gid}
 	var role string
 	err := q.QueryRow(ctx, `SELECT g.workspace_id, g.user_id, g.scopes, g.resource, m.role FROM oauth_grants g
-		JOIN members m ON m.workspace_id = g.workspace_id AND m.user_id = g.user_id
+		JOIN members m ON m.workspace_id = g.workspace_id AND m.user_id = g.user_id AND m.suspended_at IS NULL
 		JOIN workspaces w ON w.id = g.workspace_id AND w.suspended_at IS NULL
 		JOIN users u ON u.id = g.user_id AND u.suspended_at IS NULL
 		WHERE g.id = $1 AND g.revoked_at IS NULL`, gid).Scan(&g.WorkspaceID, &g.UserID, &g.Scopes, &g.Resource, &role)

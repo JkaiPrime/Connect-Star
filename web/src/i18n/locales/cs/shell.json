@@ -155,6 +155,8 @@
       "importSource": "historie",
       "supportChannel": "Kanál podpory",
       "supportChannelUnhealthy": "{{name}} vyžaduje pozornost",
+      "whatsappDeliveryAlert": "{{name}} má doručení, která vyžadují pozornost",
+      "whatsappNumber": "Číslo WhatsApp",
       "wikiMention": "Zmínka na stránce wiki od uživatele {{who}}",
       "wikiMentionAnon": "Na stránce wiki bylo zmíněno vaše jméno",
       "wikiMentionComment": "Zmínka v komentáři na wiki od uživatele {{who}}",

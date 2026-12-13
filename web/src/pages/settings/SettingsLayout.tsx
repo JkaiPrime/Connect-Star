@@ -15,6 +15,7 @@ import {
   BookOpen,
   Bot,
   ClipboardCheck,
+  ClipboardList,
   FlaskConical,
   LayoutDashboard,
   Building2,
@@ -75,6 +76,7 @@ type NavPath =
   | "/settings/support-channels"
   | "/settings/phone"
   | "/settings/whatsapp"
+  | "/settings/service-requests"
   | "/settings/mail-accounts"
   | "/settings/mail-categories"
   | "/settings/mail-follow-ups"
@@ -145,6 +147,7 @@ const groups: { title: keyof typeof navigation.groups; items: { to: NavPath; lab
       { to: "/settings/views", label: "views", icon: <Layers /> },
       { to: "/settings/sla", label: "slaPolicies", icon: <Gauge /> },
       { to: "/settings/automations", label: "automations", icon: <Workflow /> },
+      { to: "/settings/service-requests", label: "serviceRequests", icon: <ClipboardList /> },
     ],
   },
   {

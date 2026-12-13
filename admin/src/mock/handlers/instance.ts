@@ -114,6 +114,7 @@ function health(): AdminHealth {
       by_queue: [...queues.values()].sort((a, b) => a.queue.localeCompare(b.queue)),
     },
     mail: { driver: "ses", inbound_failed_24h: 0, inbound_pending: 3, mailboxes_in_error: db.workspaces.reduce((n, w) => n + w.mailboxes.filter((m) => m.status === "error").length, 0) },
+    whatsapp: { pending: 0, failed: 0, oldest_pending_s: null, oldest_failed_s: null },
     webhooks: { failing_24h: 0 },
     config: {
       billing: true,

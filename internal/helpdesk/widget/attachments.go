@@ -195,7 +195,7 @@ func mayRead(r *http.Request, q db.Querier, id uuid.UUID, a storedAttachment) (b
 			}
 			return a.UploaderKey != nil && *a.UploaderKey == p.APIKeyID, nil
 		}
-		return domain.CanSee(r.Context(), q, p, a.TicketTeam, a.TicketAssignee)
+		return domain.CanRead(r.Context(), q, p, a.TicketTeam, a.TicketAssignee)
 	case auth.KindVisitor:
 		if a.UploaderContact != nil && *a.UploaderContact == p.ContactID {
 			return true, nil

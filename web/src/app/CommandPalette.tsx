@@ -97,6 +97,7 @@ const GO_SETTINGS_PAGES = [
   ["/settings/views", "titles.views"],
   ["/settings/sla", "titles.slaPolicies"],
   ["/settings/automations", "titles.automations"],
+  ["/settings/service-requests", "titles.serviceRequests"],
   ["/settings/ai", "command.aiSettings"],
   ["/settings/ai/agent", "command.aiOverview"],
   ["/settings/ai/bots", "command.aiBots"],

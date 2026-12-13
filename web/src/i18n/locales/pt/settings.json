@@ -1,0 +1,925 @@
+{
+  "sortable": {
+    "handle": "Arraste para reordenar. Mantenha Alt pressionado e use as setas para movê-lo.",
+    "hint": "Arraste para reordenar"
+  },
+  "cancel": "Cancelar",
+  "labels": {
+    "title": "Etiquetas",
+    "description": "Etiquetas coloridas organizam chamados, contatos e empresas para que sejam fáceis de achar, filtrar e analisar. Excluir uma etiqueta a remove de tudo que a tem.",
+    "newLabel": "Nova etiqueta",
+    "newGroup": "Novo grupo",
+    "filter": "Filtrar etiquetas",
+    "count_one": "{{count}} etiqueta",
+    "count_other": "{{count}} etiquetas",
+    "count_many": "{{count}} de etiquetas",
+    "ungrouped": "Outras etiquetas",
+    "emptyGroup": "Nenhuma etiqueta neste grupo ainda",
+    "editAria": "Editar {{name}}",
+    "actionsAria": "Ações de {{name}}",
+    "reorderAria": "Reordenar {{name}}. Mantenha Alt pressionado e use as setas para movê-la.",
+    "usageHint": "{{tickets}} chamados, {{contacts}} contatos, {{companies}} empresas",
+    "createdToast": "Etiqueta “{{name}}” criada",
+    "savedToast": "Etiqueta salva",
+    "archivedToast": "“{{name}}” arquivada",
+    "restoredToast": "“{{name}}” restaurada",
+    "archivedSection_one": "{{count}} etiqueta arquivada",
+    "archivedSection_other": "{{count}} etiquetas arquivadas",
+    "archivedSection_many": "{{count}} de etiquetas arquivadas",
+    "summary": {
+      "labels": "Etiquetas",
+      "groups": "Grupos",
+      "onTickets": "Em chamados",
+      "archived": "Arquivadas"
+    },
+    "columns": {
+      "label": "Etiqueta",
+      "appliesTo": "Aplica-se a",
+      "uses": "Usos"
+    },
+    "scope": {
+      "tickets": "Chamados",
+      "contacts": "Contatos",
+      "companies": "Empresas",
+      "not": "Não é para {{what}}"
+    },
+    "empty": {
+      "title": "Nenhuma etiqueta ainda",
+      "description": "As etiquetas que você adiciona aos chamados aparecem aqui. Crie algumas para começar, como cobrança ou bug.",
+      "tips": {
+        "groups": "Grupos podem permitir uma etiqueta por vez",
+        "who": "Administradores escolhem quem pode criar etiquetas"
+      }
+    },
+    "noMatch": {
+      "title": "Nenhuma etiqueta encontrada",
+      "description": "Tente outro nome."
+    },
+    "menu": {
+      "edit": "Editar",
+      "colour": "Cor",
+      "moveTo": "Mover para o grupo",
+      "merge": "Mesclar em outra etiqueta",
+      "archive": "Arquivar",
+      "restore": "Restaurar",
+      "delete": "Excluir"
+    },
+    "delete": {
+      "title": "Excluir esta etiqueta?",
+      "body": {
+        "before": "",
+        "after": "será removida de todo chamado, contato e empresa que a tem. Isso não pode ser desfeito."
+      },
+      "confirm": "Excluir etiqueta"
+    },
+    "dialog": {
+      "newTitle": "Nova etiqueta",
+      "editTitle": "Editar etiqueta",
+      "newDescription": "Os agentes podem adicioná-la aos chamados imediatamente.",
+      "name": "Nome",
+      "newName": "Nome da nova etiqueta",
+      "namePlaceholder": "cobrança",
+      "preview": "Pré-visualização",
+      "colour": "Cor",
+      "description": "Descrição",
+      "descriptionHint": "Mostrada nos seletores para que todos usem a etiqueta do mesmo jeito.",
+      "descriptionPlaceholder": "Dúvidas sobre faturas, reembolsos e formas de pagamento",
+      "group": "Grupo",
+      "noGroup": "Sem grupo",
+      "exclusiveHint": "Um registro tem uma etiqueta deste grupo por vez.",
+      "appliesTo": "Aplica-se a",
+      "create": "Criar etiqueta",
+      "save": "Salvar etiqueta",
+      "duplicate": "Já existe uma etiqueta com este nome.",
+      "badChars": "Use letras, números, espaços e - _ . / : & + #.",
+      "nameRequired": "Dê um nome à etiqueta.",
+      "scopeRequired": "Escolha onde a etiqueta pode ser usada."
+    },
+    "group": {
+      "newTitle": "Novo grupo",
+      "editTitle": "Editar grupo",
+      "description": "Grupos mantêm etiquetas relacionadas juntas, como Tipo ou Plano.",
+      "name": "Nome",
+      "namePlaceholder": "Tipo",
+      "nameRequired": "Dê um nome ao grupo.",
+      "exclusive": "Uma etiqueta por vez",
+      "exclusiveHint": "Um registro tem uma etiqueta deste grupo por vez.",
+      "exclusiveBadge": "Uma por vez",
+      "create": "Criar grupo",
+      "save": "Salvar grupo",
+      "actionsAria": "Ações do grupo {{name}}",
+      "addLabel": "Adicionar uma etiqueta",
+      "edit": "Editar grupo",
+      "delete": "Excluir grupo",
+      "deleteTitle": "Excluir este grupo?",
+      "deleteBody": "As etiquetas de {{name}} permanecem e passam para Outras etiquetas.",
+      "deleteConfirm": "Excluir grupo"
+    },
+    "merge": {
+      "title": "Mesclar etiqueta",
+      "description": "Tudo que tem a etiqueta {{name}} passa a ter a etiqueta que você escolher, e {{name}} é excluída.",
+      "search": "Buscar etiquetas",
+      "choose": "Escolha uma etiqueta",
+      "confirm": "Mesclar"
+    },
+    "creation": {
+      "title": "Criação de etiquetas",
+      "label": "Quem pode criar etiquetas",
+      "anyone": "Qualquer pessoa",
+      "admins": "Só administradores",
+      "anyoneHint": "Digitar um novo nome em um seletor de etiquetas cria a etiqueta.",
+      "adminsHint": "Os agentes escolhem entre as etiquetas existentes. Só administradores criam novas.",
+      "saved": "Configuração de etiquetas salva"
+    }
+  },
+  "members": {
+    "title": "Membros",
+    "description": "Todos que podem entrar neste espaço de trabalho e o que podem fazer.",
+    "count_one": "{{count}} membro",
+    "count_other": "{{count}} membros",
+    "count_many": "{{count}} de membros",
+    "search": "Filtrar membros",
+    "leave": "Sair do espaço de trabalho",
+    "invite": "Convidar pessoas",
+    "you": "Você",
+    "noMatch": "Nenhum membro encontrado",
+    "noMatchHint": "Tente outro nome ou e-mail.",
+    "filter": {
+      "label": "Filtrar membros",
+      "allRoles": "Todos os papéis",
+      "roleLabel": "Papel: {{value}}",
+      "searchRoles": "Buscar papéis",
+      "allTeams": "Todos os departamentos",
+      "noTeam": "Sem departamento",
+      "unknownTeam": "Departamento desconhecido",
+      "teamLabel": "Departamento: {{value}}",
+      "searchTeams": "Buscar departamentos",
+      "anyStatus": "Qualquer status",
+      "statusLabel": "Status: {{value}}",
+      "searchStatuses": "Buscar status",
+      "shown": "{{shown}} de {{total}}",
+      "clear": "Limpar filtros",
+      "noMatchHint": "Tente outros filtros ou limpe-os para ver todos."
+    },
+    "emptyTitle": "Só você por enquanto",
+    "emptyHint": "Convide colegas para compartilhar a caixa de entrada.",
+    "columns": {
+      "person": "Pessoa",
+      "joined": "Entrou",
+      "role": "Papel"
+    },
+    "remove": "Remover do espaço de trabalho",
+    "removeTitle": "Remover membro?",
+    "removeConfirm": "Remover",
+    "removeBody": "{{name}} perde o acesso imediatamente. Os chamados dessa pessoa permanecem, sem responsável.",
+    "summary": {
+      "members": "Membros",
+      "admins": "Administradores",
+      "agents": "Agentes",
+      "viewers": "Visualizadores",
+      "invited": "Convidados"
+    },
+    "invites": {
+      "title": "Convites pendentes",
+      "description": "Os convites expiram após 7 dias. Se um e-mail não chegar, copie o link e envie você mesmo.",
+      "by": "Convidado por {{name}} {{when}}",
+      "at": "Convidado {{when}}",
+      "expired": "Expirado",
+      "expires": "Expira em {{date}}",
+      "revoke": "Revogar",
+      "revokeTitle": "Revogar convite?",
+      "revokeBody": "O link de convite de {{email}} deixa de funcionar.",
+      "copyLink": "Copiar link",
+      "linkCopied": "Link do convite copiado",
+      "linkCopiedHint": "Envie para {{email}} como preferir. A pessoa entra ao se cadastrar com esse endereço.",
+      "resend": "Reenviar e-mail",
+      "resent": "Convite enviado novamente para {{email}}",
+      "actions": "Ações do convite para {{email}}"
+    },
+    "inviteDialog": {
+      "description": "Eles recebem um e-mail com um link para entrar. Você também pode copiar o link nos convites pendentes. Os links expiram após 7 dias.",
+      "send": "Enviar convites",
+      "emails": "Endereços de e-mail",
+      "emailsHint": "Separe os endereços com vírgulas ou espaços.",
+      "badEmail": "{{email}} não parece um endereço de e-mail.",
+      "needEmail": "Adicione ao menos um endereço de e-mail.",
+      "needTeam": "Escolha ao menos um departamento que você lidera.",
+      "sent_one": "Convite enviado",
+      "sent_other": "{{count}} convites enviados",
+      "remove": "Remover {{email}}",
+      "placeholder": "nome@empresa.com.br, outro@empresa.com.br",
+      "departments": "Departamento",
+      "departmentsHintAdmin": "Opcional. A pessoa entra nestes departamentos ao aceitar.",
+      "departmentsHintLead": "A pessoa entra nestes departamentos ao aceitar. Você só pode convidar para departamentos que lidera.",
+      "hint": {
+        "admin": "Gerencia configurações, caixas de e-mail e membros",
+        "agent": "Atende chamados, contatos e artigos",
+        "viewer": "Lê tudo, não altera nada"
+      },
+      "sent_many": "{{count}} convites enviados"
+    },
+    "emptyTips": {
+      "roles": "Os papéis decidem o que cada pessoa pode fazer",
+      "expire": "Os convites expiram após 7 dias"
+    },
+    "editProfile": "Editar perfil",
+    "profileTitle": "Perfil para clientes",
+    "profileHint": "O que os clientes veem de {{name}} nas assinaturas: cargo, telefone, pronomes e uma assinatura pessoal.",
+    "discardTitle": "Descartar alterações?",
+    "discardBody": "Suas edições neste perfil não foram salvas.",
+    "discardConfirm": "Descartar",
+    "save": "Salvar perfil",
+    "deleteRule": "Pode excluir mensagens",
+    "deleteDefault": "Padrão do espaço de trabalho ({{rule}})",
+    "deletes": {
+      "off": "Não exclui mensagens",
+      "own": "Exclui as próprias notas",
+      "all": "Exclui notas e respostas de qualquer agente"
+    },
+    "roleFor": "Papel de {{name}}",
+    "suspend": "Suspender",
+    "reactivate": "Reativar",
+    "suspendedBadge": "Suspenso",
+    "suspendTitle": "Suspender esta pessoa?",
+    "suspendBody": "{{name}} perde o acesso a este espaço de trabalho imediatamente. Os chamados abertos voltam para a fila e o histórico permanece. Outros espaços de trabalho não são afetados. Você pode reativar a pessoa quando quiser.",
+    "suspendConfirm": "Suspender",
+    "suspended": "{{name}} suspenso(a)",
+    "reactivated": "{{name}} reativado(a)"
+  },
+  "teams": {
+    "title": "Departamentos",
+    "description": "Agrupe agentes para que chamados e caixas de e-mail sejam encaminhados às pessoas certas.",
+    "new": "Novo departamento",
+    "count_one": "{{count}} departamento",
+    "count_other": "{{count}} departamentos",
+    "count_many": "{{count}} de departamentos",
+    "members_one": "{{count}} membro",
+    "members_other": "{{count}} membros",
+    "members_many": "{{count}} de membros",
+    "emptyTitle": "Nenhum departamento ainda",
+    "emptyHint": "Crie Suporte, Cobrança ou Engenharia e atribua chamados a um departamento inteiro.",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir departamento?",
+    "deleteBody": "Os chamados e as caixas de e-mail encaminhados a {{name}} mantêm o responsável, mas perdem o departamento.",
+    "saved": "Departamento salvo",
+    "created": "Departamento criado",
+    "discardTitle": "Descartar alterações?",
+    "discardBody": "Suas alterações neste departamento serão perdidas.",
+    "discard": "Descartar",
+    "editTitle": "Editar departamento",
+    "nameRequired": "Dê um nome ao departamento.",
+    "name": "Nome",
+    "namePlaceholder": "Suporte",
+    "membersLabel": "Membros",
+    "searchMembers": "Buscar membros",
+    "addMembers": "Adicionar membros",
+    "remove": "Remover",
+    "noMembers": "Nenhum membro ainda",
+    "save": "Salvar departamento",
+    "create": "Criar departamento",
+    "andMore_one": " e mais {{count}}",
+    "andMore_other": " e mais {{count}}",
+    "andMore_many": " e mais {{count}}",
+    "mailboxes_one": "{{count}} caixa de e-mail",
+    "mailboxes_other": "{{count}} caixas de e-mail",
+    "mailboxes_many": "{{count}} de caixas de e-mail",
+    "emptyTips": {
+      "mailbox": "As caixas de e-mail podem enviar novos chamados a um departamento",
+      "delete": "Excluir um departamento mantém os responsáveis pelos chamados"
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "description": "Como você aparece para os colegas em chamados, notas e menções.",
+    "saved": "Perfil salvo",
+    "verifySent": "E-mail de verificação enviado",
+    "verifySentHint": "Confira sua caixa de entrada para ver o link.",
+    "name": "Nome",
+    "photo": "Foto",
+    "photoHint": "Mostrada nas suas respostas, menções e em todo o app. Sem foto, aparecem suas iniciais.",
+    "email": "E-mail",
+    "emailHint": "Usado para entrar e para notificações.",
+    "emailUnverified": "Verifique seu e-mail para receber notificações.",
+    "verified": "Verificado",
+    "resend": "Reenviar verificação",
+    "appearance": "Aparência",
+    "appearanceHint": "Vale para este navegador.",
+    "conversation": {
+      "label": "Layout da conversa",
+      "hint": "As mensagens do cliente à esquerda, as respostas e notas da equipe à direita, como em um chat. Largura total em tela estreita."
+    },
+    "textSize": {
+      "label": "Tamanho do texto",
+      "hint": "Deixa tudo no Tefway Atendimento maior e mais fácil de ler, neste navegador. O zoom do navegador também funciona.",
+      "default": "Padrão",
+      "large": "Grande",
+      "larger": "Maior"
+    },
+    "conversationWidth": {
+      "label": "Largura da conversa",
+      "hint": "Limitada mantém as mensagens e a caixa de resposta em uma largura fácil de ler em tela larga. Largura total usa toda a largura do chamado.",
+      "limited": "Limitada",
+      "full": "Largura total"
+    },
+    "mailList": {
+      "label": "Layout do e-mail",
+      "hint": "Como um e-mail abre em tela larga. O botão de lista ao lado de Voltar alterna a qualquer momento, e sua escolha vale para todos os navegadores.",
+      "beside": "Lista ao lado do e-mail",
+      "hidden": "E-mail em largura total"
+    },
+    "properties": {
+      "label": "Propriedades do chamado",
+      "hint": "Status, prioridade, responsável, departamento e etiquetas na coluna de detalhes, ou em uma barra acima da conversa, editados no próprio lugar. Na barra, a coluna de detalhes começa com o cliente e o que seus apps sabem sobre ele.",
+      "column": "Na coluna de detalhes",
+      "bar": "Em uma barra acima da conversa"
+    },
+    "nextTicket": {
+      "label": "Abrir o próximo chamado após “{{action}}”",
+      "hint": "Também após enviar com um status que tira o chamado da lista. Abre o próximo chamado da lista ou visualização de onde você veio, com seus filtros e ordem; depois do último, você volta para a lista. Desfazer o envio traz você de volta ao chamado."
+    },
+    "alwaysShowImages": {
+      "label": "Sempre mostrar imagens",
+      "hint": "As imagens remotas dos e-mails que você recebe carregam junto, sem “Carregar imagens”. Elas vêm dos servidores do remetente, que então pode saber quando um e-mail foi aberto."
+    },
+    "sounds": {
+      "title": "Sons",
+      "hint": "Vale para este navegador. O chat ao vivo tem um toque mais claro; o resto é silencioso.",
+      "preview": "Tocar este som",
+      "chat": "Chat ao vivo aguardando",
+      "chatHint": "Um visitante espera sem ninguém no chat, com um lembrete mais suave a cada minuto até alguém atender.",
+      "ticket": "Novas conversas",
+      "ticketHint": "Chega um novo chamado de um cliente, de um colega ou de uma integração, sem responsável ou para você.",
+      "reply": "Respostas de clientes",
+      "replyHint": "Um cliente responde em um dos seus chamados, a menos que você esteja olhando para ele.",
+      "assigned": "Atribuições e menções",
+      "assignedHint": "Algo é atribuído a você, alguém menciona você ou um SLA é violado em um chamado seu."
+    },
+    "assignee": {
+      "label": "Responsável na lista de chamados",
+      "hint": "Os colegas em um chamado neste momento sempre aparecem em verde, com o que estão fazendo.",
+      "photo": "Foto",
+      "name": "Primeiro nome",
+      "none": "Nada"
+    },
+    "lastNote": {
+      "label": "Mostrar a última nota interna",
+      "hint": "Cada chamado na lista mostra sua nota interna mais recente, para você lê-la sem abrir o chamado."
+    },
+    "theme": {
+      "label": "Tema",
+      "light": "Claro",
+      "dark": "Escuro",
+      "system": "Sistema"
+    },
+    "clock": {
+      "title": "Hora",
+      "hint": "Vale para a sua conta, em todos os navegadores.",
+      "label": "Formato de hora",
+      "labelHint": "Para as horas no app e nos seus e-mails de notificação. Automático segue o idioma e a região do seu navegador no app e usa 24 horas nos e-mails.",
+      "auto": "Automático",
+      "h12": "12 horas (2:05 PM)",
+      "h24": "24 horas (14:05)",
+      "saved": "Formato de hora salvo"
+    }
+  },
+  "pages": {
+    "title": "Páginas",
+    "description": "As páginas, bancos de dados e canvases da sua equipe. Ficam ao lado da wiki, na barra lateral e em Páginas.",
+    "product": "Produto",
+    "productHint": "Desative Páginas para ocultá-lo de todos. Nada é excluído, e tudo volta quando você o ativar.",
+    "use": "Usar Páginas",
+    "useOn": "Páginas está ativado: os membros o veem na barra lateral e podem adicionar páginas.",
+    "useOff": "Páginas está desativado: fica oculto, e suas páginas são mantidas.",
+    "lastProduct": "Páginas é o único produto ativado",
+    "lastProductHint": "Ative Chamados ou E-mail em Geral primeiro: um produto sempre permanece ativado.",
+    "saved": "Salvo",
+    "saveFailed": "Não foi possível salvar a alteração",
+    "teamspaces": "Espaços do departamento",
+    "teamspacesHint": "Cada departamento tem um espaço do departamento para suas páginas. As páginas de um departamento privado aparecem só para seus membros.",
+    "manageTeams": "Gerenciar departamentos",
+    "privateTeam": "Departamento privado",
+    "privateTeamHint": "Só seus membros veem suas páginas",
+    "pageCount_one": "{{count}} página",
+    "pageCount_other": "{{count}} páginas",
+    "pageCount_many": "{{count}} de páginas",
+    "noTeams": "Nenhum departamento ainda",
+    "noTeamsHint": "Adicione um departamento para dar a ele um espaço do departamento.",
+    "port": "Importar e exportar",
+    "portHint": "Traga páginas do Notion, do Obsidian e de outras ferramentas, ou leve-as com você.",
+    "import": "Importar páginas",
+    "importHint": "Uma exportação do Notion ou do Obsidian, ou arquivos Markdown, HTML, CSV e de texto.",
+    "importAction": "Importar",
+    "export": "Exportar Páginas",
+    "exportHint": "Todas as páginas que você pode ver, como um cofre Markdown ou HTML, em um zip.",
+    "exportAction": "Exportar",
+    "trash": "Lixeira",
+    "trashHint": "As páginas ficam na lixeira por 30 dias e depois são excluídas de vez.",
+    "inTrash_one": "{{count}} página na lixeira",
+    "inTrash_other": "{{count}} páginas na lixeira",
+    "inTrash_many": "{{count}} de páginas na lixeira",
+    "openTrash": "Abrir a lixeira"
+  },
+  "saveBar": {
+    "region": "Alterações não salvas",
+    "message": "Você tem alterações não salvas",
+    "discard": "Descartar",
+    "save": "Salvar alterações"
+  },
+  "workspace": {
+    "title": "Geral",
+    "description": "Configurações que valem para todos neste espaço de trabalho.",
+    "saved": "Espaço de trabalho salvo",
+    "name": "Nome do espaço de trabalho",
+    "url": "URL do espaço de trabalho",
+    "urlHint": "Usada pela central de ajuda e pelo widget de chat.",
+    "timezone": "Fuso horário",
+    "timezoneHint": "Relatórios, dias úteis de SLA e horários nos e-mails usam este fuso.",
+    "searchTimezones": "Buscar fusos horários",
+    "language": "Idioma do cliente",
+    "languageHint": "A central de ajuda, a pesquisa de satisfação e o widget de chat seguem o idioma do navegador de cada visitante. Este é usado quando não temos suporte ao dele.",
+    "languageFixed": "Usar para todos",
+    "languageFixedHint": "Mostra a central de ajuda, a pesquisa de satisfação e o widget de chat em {{language}} para todo visitante, seja qual for o idioma do navegador. Uma marca com idioma próprio usa o dela.",
+    "searchLanguages": "Buscar idiomas",
+    "products": "Produtos",
+    "productsHint": "Escolha o que este espaço de trabalho usa. Pelo menos um permanece ativado.",
+    "productTickets": "Chamados",
+    "productTicketsHint": "Caixas de entrada compartilhadas, chat ao vivo, central de ajuda e relatórios. Desative para ocultá-los e pausar o trabalho com novos chamados.",
+    "productMail": "E-mail",
+    "productMailHint": "As contas de e-mail dos próprios membros, sincronizadas com suas caixas de entrada.",
+    "productPages": "Páginas",
+    "productPagesHint": "As páginas, bancos de dados e canvases da sua equipe, separados da wiki.",
+    "mailUnavailable": {
+      "instance_disabled": "O e-mail está desativado nesta instância.",
+      "plan": "O e-mail está nos planos Pro e Premium. Faça upgrade para usá-lo."
+    },
+    "productKept": "Nada é excluído",
+    "productKeptHint": "Chamados, e-mails, páginas e conexões são mantidos enquanto um produto está desativado. E-mails recebidos, chamadas e mensagens de chat esperam e continuam quando Chamados for reativado.",
+    "helpCenter": "Central de ajuda",
+    "helpCenterHint": "Um site público com os artigos publicados da sua base de conhecimento.",
+    "publish": "Publicar a central de ajuda",
+    "publishOn": "Qualquer pessoa com o link pode ler os artigos publicados.",
+    "publishOff": "Só a sua equipe pode ver os artigos.",
+    "hcTitle": "Título",
+    "publicAddress": "Endereço público",
+    "copyLink": "Copiar link",
+    "conversations": "Conversas",
+    "csat": "Pesquisa de satisfação",
+    "csatHint": "Peça aos clientes que avaliem a conversa depois que um chamado for resolvido.",
+    "autoAssign": "Atribuição",
+    "brand": "Cor da marca",
+    "brandHint": "Usada pelo widget de chat e pelos botões nos e-mails enviados.",
+    "brandHex": "Hex da cor da marca",
+    "autoAssignLink": "Abrir atribuição",
+    "assignModes": {
+      "none": "Desativada. Os novos chamados esperam em Sem responsável até alguém assumi-los.",
+      "round_robin": "Rodízio. Os colegas online se revezam.",
+      "load_balanced": "Balanceada por carga. Os novos chamados vão para quem tem menos abertos."
+    },
+    "logo": "Logotipo",
+    "logoHint": "Mostrado no seletor de espaços de trabalho, nos e-mails e na central de ajuda.",
+    "hcLogo": "Logotipo da central de ajuda",
+    "hcLogoHint": "Um logotipo largo para o cabeçalho da central de ajuda. Sem ele, são usados o logotipo e o nome do espaço de trabalho.",
+    "hcFavicon": "Favicon",
+    "hcFaviconHint": "O pequeno ícone na aba do navegador.",
+    "pictures": "Imagens de contatos e empresas",
+    "picturesHint": "As imagens facilitam a leitura da caixa de entrada. As imagens enviadas sempre prevalecem.",
+    "gravatar": "Imagens do Gravatar",
+    "gravatarHint": "Envia um hash dos endereços de e-mail dos contatos ao Gravatar para buscar as imagens deles.",
+    "domainLogos": "Logotipos de empresas",
+    "domainLogosHint": "Busca o logotipo de cada empresa no site dela.",
+    "subjectNumber": "Número do chamado nos assuntos",
+    "subjectNumberOn": "Os e-mails aos clientes terminam o assunto com o número do chamado, como [#1042]. As respostas são associadas ao chamado por essa marcação e também pela conversa.",
+    "subjectNumberOff": "Os assuntos são enviados sem o número do chamado, e as respostas são associadas ao chamado pela conversa. Um e-mail que inicia a conversa, como o primeiro em um chamado que um agente abriu, mantém o número quando a caixa de e-mail envia de um jeito que muda o ID do e-mail (Microsoft, algumas conexões do Google, Amazon SES), para que a resposta do cliente sempre encontre o chamado.",
+    "reports": "Relatórios",
+    "onlineTime": "Tempo online dos agentes",
+    "onlineTimeOn": "Registra o tempo em que cada membro está com o Tefway Atendimento aberto e o status Online, para Relatórios → Agentes. Desative onde o registro exigir o consentimento da sua equipe ou o acordo de um conselho de trabalhadores.",
+    "onlineTimeOff": "Nenhum tempo online é registrado nem mostrado em Relatórios. Salvar com isto desativado exclui o tempo online registrado até agora.",
+    "teamMembers": "Contar um departamento pelas suas pessoas",
+    "teamMembersOn": "Os números de um departamento em Relatórios também contam os chamados atribuídos aos seus líderes e membros, e Relatórios → Agentes os lista separadamente, cada um com todo o seu trabalho. Para departamentos que agrupam pessoas em vez de receber chamados encaminhados.",
+    "teamMembersOff": "Os números de um departamento em Relatórios contam os chamados encaminhados a ele.",
+    "undoSend": "Desfazer envio de e-mail",
+    "undoSendHint": "As respostas por e-mail em chamados e os e-mails enviados de contas de e-mail esperam este tempo antes de sair, para poderem ser recolhidos (uma resposta de chamado também pode virar nota).",
+    "undoSendChat": "Desfazer envio de chat",
+    "undoSendChatHint": "As respostas do chat esperam este tempo antes de o cliente vê-las. Desativado por padrão, para o chat continuar ao vivo.",
+    "undoOff": "Desativado",
+    "undoSeconds": "{{n}}s",
+    "snoozePresets": "Opções de adiamento",
+    "snoozePresetsHint": "Os horários que o menu de adiar de um chamado oferece, nesta ordem, no relógio de cada agente. Os agentes ainda podem escolher qualquer outro dia e hora.",
+    "snoozeKind": "Tipo de horário",
+    "snoozeKindHours": "Em … horas",
+    "snoozeKindDays": "Em … dias",
+    "snoozeKindWeek": "Próxima semana (segunda-feira)",
+    "snoozeHours": "Horas",
+    "snoozeDays": "Dias",
+    "snoozeAt": "às",
+    "snoozeTime": "Hora do dia",
+    "snoozeRemove": "Remover este horário",
+    "snoozeAdd": "Adicionar um horário",
+    "snoozeReset": "Restaurar os padrões",
+    "messageDelete": "Agentes podem excluir mensagens",
+    "messageDeleteHint": "Próprias notas: os agentes excluem as próprias notas internas. De qualquer agente: também as notas e respostas de todos os agentes. Uma mensagem excluída permanece como um marcador. Administradores podem excluir qualquer mensagem, ler as excluídas e restaurá-las, e dar a um agente outra regra em Membros.",
+    "messageDeleteOff": "Desativado",
+    "messageDeleteOwn": "Próprias notas",
+    "messageDeleteAll": "De qualquer agente",
+    "collabReplies": "Responder pelo seu próprio e-mail",
+    "collabRepliesHint": "Os membros podem responder um chamado de e-mail a partir de uma das suas contas de e-mail conectadas, em vez do endereço do chamado, uma resposta por vez. As respostas do cliente ainda voltam ao chamado. Cada caixa de e-mail pode definir suas próprias regras.",
+    "collabReplyTo": "Para onde vão as respostas",
+    "collabReplyToHint": "O Reply-To de uma resposta assim, a menos que o membro escolha outro. Endereço dele: as respostas vão ao endereço de onde foi enviada e voltam ao chamado a partir dali. Endereço do chamado: as respostas vão ao endereço do departamento como qualquer e-mail.",
+    "collabReplyToAddress": "Endereço dele",
+    "collabReplyToMailbox": "Endereço do chamado"
+  },
+  "display": {
+    "title": "Status e prioridades",
+    "description": "Renomeie ou mude a cor para a sua equipe e oculte dos menus de escolha dos agentes os status que você não usa. Um chamado que já está em um status oculto o mantém; filtros, automações e a API continuam funcionando como antes.",
+    "statuses": "Status",
+    "priorities": "Prioridades",
+    "labelFor": "Nome mostrado para {{name}}",
+    "colourFor": "Cor de {{name}}",
+    "reset": "Redefinir",
+    "resetFor": "Redefinir {{name}}",
+    "hideFor": "Ocultar {{name}} dos menus",
+    "showFor": "Mostrar {{name}} nos menus",
+    "finishButton": "Botão {{action}}",
+    "finishButtonHint": "Mostra um botão ao lado de Enviar na caixa de resposta que envia e resolve o chamado em um clique, não só no menu ao lado. Usa o rótulo de conclusão do espaço de trabalho e sempre define o status como resolvido.",
+    "severity": "Severidade",
+    "severityOn": "Os chamados têm uma severidade, de Sev 1 a Sev 4, ao lado da prioridade. Desative se a prioridade bastar para a sua equipe.",
+    "severityOff": "A severidade fica de fora de chamados, listas, filtros, visualizações, alterações em massa, automações, triagem e relatórios, e Ollie deixa de defini-la ou sugeri-la. Os chamados mantêm a severidade que têm; a API ainda a lê e grava."
+  },
+  "danger": {
+    "title": "Zona de perigo",
+    "transferred": "Propriedade transferida",
+    "transfer": "Transferir propriedade",
+    "transferHint": "Torne outro membro o proprietário. Você passa a ser administrador.",
+    "chooseMember": "Escolha um membro",
+    "transferButton": "Transferir",
+    "delete": "Excluir espaço de trabalho",
+    "deleteHint": "Remove todos os chamados, contatos, artigos e configurações. Isso não pode ser desfeito.",
+    "deleteBody": "Todos os dados de {{name}} são removidos para todos. Os membros perdem o acesso imediatamente.",
+    "deleteTitle": "Excluir espaço de trabalho?",
+    "transferTitle": "Tornar {{name}} o proprietário?",
+    "transferBody": "A pessoa recebe controle total, incluindo excluir o espaço de trabalho. Você continua como administrador."
+  },
+  "fields": {
+    "reorderAria": "Reordenar {{name}}. Mantenha Alt pressionado e use as setas para movê-lo.",
+    "title": "Campos personalizados",
+    "description": "Detalhes extras que sua equipe registra em chamados, contatos e empresas, como plano, número do pedido ou data de renovação.",
+    "new": "Novo campo",
+    "listTitle": "Campos de {{entity}}",
+    "ticketHint": "Os campos marcados como obrigatórios precisam ser preenchidos antes que um chamado possa ser resolvido.",
+    "requiredBadge": "Obrigatório para resolver",
+    "archivedBadge": "Arquivado",
+    "actionsAria": "Ações de {{name}}",
+    "archivedTitle_one": "{{count}} campo arquivado",
+    "archivedTitle_other": "{{count}} campos arquivados",
+    "archivedTitle_many": "{{count}} de campos arquivados",
+    "created": "Campo criado",
+    "saved": "Campo salvo",
+    "deleteTitle": "Excluir este campo?",
+    "deleteBody": "{{name}} e todos os valores armazenados nele são removidos. Isso não pode ser desfeito.",
+    "deleteConfirm": "Excluir campo",
+    "menu": {
+      "edit": "Editar",
+      "archive": "Arquivar",
+      "restore": "Restaurar",
+      "delete": "Excluir"
+    },
+    "entity": {
+      "ticket": "Chamado",
+      "contact": "Contato",
+      "company": "Empresa"
+    },
+    "entityPlural": {
+      "ticket": "Chamados",
+      "contact": "Contatos",
+      "company": "Empresas"
+    },
+    "empty": {
+      "title": "Nenhum campo de {{entity}} ainda",
+      "ticket": "Adicione campos como número do pedido ou área do produto para registrar detalhes em todo chamado.",
+      "contact": "Adicione campos como plano ou gerente de conta para manter os detalhes do cliente em um só lugar.",
+      "company": "Adicione campos como data de renovação ou licenças para acompanhar contas.",
+      "tips": {
+        "required": "Campos de chamado podem ser obrigatórios para resolver",
+        "sidebar": "Os agentes os preenchem na barra lateral do registro"
+      }
+    },
+    "type": {
+      "text": "Texto",
+      "long_text": "Texto longo",
+      "number": "Número",
+      "select": "Seleção",
+      "multi_select": "Seleção múltipla",
+      "date": "Data",
+      "checkbox": "Caixa de seleção",
+      "url": "Link",
+      "email": "E-mail",
+      "user": "Pessoa"
+    },
+    "dialog": {
+      "newTitle": "Novo campo de {{entity}}",
+      "editTitle": "Editar campo",
+      "newDescription": "Os agentes o preenchem na barra lateral do registro.",
+      "editDescription": "A chave e o tipo ficam fixos para que os valores armazenados continuem funcionando.",
+      "name": "Nome",
+      "namePlaceholder": "Nível do plano",
+      "key": "Chave",
+      "keyHint": "Usada pela API, pelos filtros e pelas automações.",
+      "keyFixed": "As chaves não podem mudar.",
+      "keyRule": "Comece com uma letra; use letras minúsculas, números e _.",
+      "keyTaken": "Outro campo já usa esta chave.",
+      "type": "Tipo",
+      "typeFixed": "O tipo não pode mudar depois que o campo é criado.",
+      "options": "Opções",
+      "optionLabel": "Opção {{n}}",
+      "optionPlaceholder": "Nome da opção",
+      "optionColour": "Cor de {{name}}",
+      "addOption": "Adicionar opção",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo",
+      "removeOption": "Remover opção",
+      "removeHint": "Remover uma opção a limpa dos registros que a têm.",
+      "description": "Descrição",
+      "descriptionHint": "Mostrada aos agentes ao lado do campo.",
+      "required": "Obrigatório para resolver",
+      "requiredHint": "Um chamado não pode ser resolvido nem fechado enquanto este campo estiver vazio.",
+      "create": "Criar campo",
+      "save": "Salvar campo",
+      "nameRequired": "Dê um nome ao campo.",
+      "optionsRequired": "Adicione pelo menos uma opção."
+    }
+  },
+  "notifications": {
+    "title": "Notificações",
+    "description": "Escolha o que chega até você fora do app e com que frequência. Tudo sempre aparece no sino.",
+    "saveFailed": "Não foi possível salvar suas configurações de notificação",
+    "email": {
+      "title": "Agenda de e-mails",
+      "description": "Como os e-mails de notificação são enviados. Vale para todos os espaços de trabalho em que você está.",
+      "digestAt": "Enviar o resumo às",
+      "digestAtHint": "No seu fuso horário. Cada espaço de trabalho envia o próprio resumo.",
+      "timezone": "Fuso horário",
+      "limits": "Nunca mais de {{perHour}} e-mails por hora ou {{perDay}} por dia. Nada é enviado por e-mail enquanto você usa o Tefway Atendimento neste espaço de trabalho, e o que você lê no app nunca é enviado por e-mail. Várias notificações chegam juntas em um só e-mail.",
+      "sentTo": "Enviado para",
+      "confirmed": "Confirmado",
+      "notConfirmed": "Não confirmado",
+      "unverifiedHint": "Os e-mails de notificação vão só para um endereço confirmado.",
+      "confirmLink": "Confirme em Perfil",
+      "unverified": "Confirme primeiro seu endereço de e-mail. Os e-mails de notificação vão só para um endereço confirmado.",
+      "test": "Enviar um e-mail de teste para mim",
+      "testSent": "E-mail de teste enviado",
+      "testSentHint": "Confira {{email}} em um ou dois minutos."
+    },
+    "cadence": {
+      "instant": "Na hora",
+      "instantPaced_one": "O primeiro e-mail cerca de {{count}} minuto depois que algo acontece. Enquanto chegam mais, no máximo um a cada {{gap}}, os urgentes antes.",
+      "instantPaced_other": "O primeiro e-mail cerca de {{count}} minutos depois que algo acontece. Enquanto chegam mais, no máximo um a cada {{gap}}, os urgentes antes.",
+      "instantPaced_many": "O primeiro e-mail cerca de {{count}} de minutos depois que algo acontece. Enquanto chegam mais, no máximo um a cada {{gap}}, os urgentes antes.",
+      "instantHint_one": "Cerca de {{count}} minuto depois que acontece, a menos que você já tenha lido no app.",
+      "instantHint_other": "Cerca de {{count}} minutos depois que acontece, a menos que você já tenha lido no app.",
+      "instantHint_many": "Cerca de {{count}} de minutos depois que acontece, a menos que você já tenha lido no app.",
+      "hourly": "Resumo por hora",
+      "hourlyHint": "Um e-mail por hora com o que você ainda não leu.",
+      "daily": "Resumo diário",
+      "dailyHint": "Um e-mail por dia na hora que você escolher, com o que você ainda não leu.",
+      "off": "Desativado",
+      "offHint": "Sem e-mails de notificação. Você ainda vê tudo no app."
+    },
+    "pause": {
+      "title": "Pausar notificações",
+      "description": "Interrompe por um tempo as notificações por e-mail, celular e desktop. Tudo continua aparecendo no sino, e nada é enviado depois.",
+      "off": "Não pausado",
+      "offHint": "Pause por uma hora, até amanhã de manhã ou por uma semana.",
+      "until": "Pausado até {{when}}",
+      "onHint": "Nada chega ao seu e-mail, celular ou desktop até lá.",
+      "pause": "Pausar",
+      "change": "Alterar",
+      "resume": "Retomar",
+      "hour": "Por 1 hora",
+      "tomorrow": "Até amanhã de manhã",
+      "week": "Por 1 semana"
+    },
+    "channels": {
+      "app": "No app",
+      "email": "E-mail",
+      "push": "Celular",
+      "desktop": "Desktop"
+    },
+    "groups": {
+      "tickets": "Chamados",
+      "team": "Departamento",
+      "mail": "E-mail",
+      "wiki": "Wiki",
+      "ai_billing": "IA e cobrança",
+      "workspace": "Espaço de trabalho"
+    },
+    "types": {
+      "title": "O que chega até você e onde",
+      "description": "Só para {{workspace}}. Cada espaço de trabalho mantém as próprias escolhas.",
+      "thisWorkspace": "este espaço de trabalho",
+      "type": "Notificação",
+      "alwaysOn": "Sempre ativada no app",
+      "emailOffShort": "desativado",
+      "emailOff": "Os e-mails de notificação estão desativados. Escolha uma agenda acima para voltar a enviá-los. Suas escolhas aqui são mantidas.",
+      "phoneHint": "Celular: o app do Tefway Atendimento para iPhone. Cada celular também pode silenciar tipos por conta própria, nas configurações do app.",
+      "desktopHint": "Desktop: no app de desktop do Tefway Atendimento, ou neste navegador depois que você permitir notificações, enquanto o Tefway Atendimento está em segundo plano ou fechado.",
+      "urgent": "Urgente",
+      "urgentHint": "Pode ser enviado por e-mail antes, no máximo a cada {{gap}}"
+    },
+    "teams": {
+      "title": "Seus departamentos",
+      "description": "Novos chamados em um departamento e respostas que ninguém assumiu. Os chamados atribuídos a você e as menções sempre chegam até você.",
+      "switch": "Notificações de {{team}}"
+    },
+    "kinds": {
+      "assigned": {
+        "label": "Atribuídos a você",
+        "hint": "Um chamado é atribuído a você"
+      },
+      "new_ticket": {
+        "label": "Novos chamados",
+        "hint": "Novos chamados sem responsável. Quem os recebe é definido em Atribuição"
+      },
+      "mentioned": {
+        "label": "Menções",
+        "hint": "Alguém menciona você em uma nota"
+      },
+      "customer_replied": {
+        "label": "Respostas de clientes",
+        "hint": "Em chamados atribuídos a você e em chamados que ainda não têm ninguém"
+      },
+      "thread_replied": {
+        "label": "Respostas de conversas paralelas",
+        "hint": "Alguém de fora da sua equipe responde a uma conversa paralela em um chamado atribuído a você"
+      },
+      "sla_breached": {
+        "label": "Violações de SLA",
+        "hint": "Um chamado atribuído a você perde uma meta"
+      },
+      "scheduled_reply_failed": {
+        "label": "Respostas agendadas não enviadas",
+        "hint": "Uma resposta que você agendou não pôde sair e voltou para os seus rascunhos"
+      },
+      "ai_handoff": {
+        "label": "Transferências para uma pessoa",
+        "hint": "Ollie passa uma conversa para a equipe"
+      },
+      "collab_assigned": {
+        "label": "E-mails atribuídos a você",
+        "hint": "Um colega atribui a você uma conversa de uma conta de e-mail"
+      },
+      "collab_mention": {
+        "label": "Menções em comentários de e-mail",
+        "hint": "Alguém menciona você em um comentário em uma conversa de e-mail"
+      },
+      "wiki_mention": {
+        "label": "Menções na wiki",
+        "hint": "Alguém menciona você em uma página da wiki ou em um comentário nela"
+      },
+      "wiki_comment": {
+        "label": "Comentários na wiki",
+        "hint": "Novos comentários em páginas que você segue e em conversas em que você escreveu"
+      },
+      "wiki_reminder": {
+        "label": "Lembretes da wiki",
+        "hint": "Um lembrete que você definiu em uma página da wiki venceu"
+      },
+      "team_joined": {
+        "label": "Mudanças no departamento",
+        "hint": "Um administrador entra em um departamento que você lidera"
+      },
+      "ai_cap_reached": {
+        "label": "Limite do agente de IA atingido",
+        "hint": "Ollie atingiu o limite de gastos deste mês"
+      },
+      "ai_key_failed": {
+        "label": "Problemas com a chave de IA",
+        "hint": "A chave de IA do próprio espaço de trabalho parou de funcionar"
+      },
+      "ai_balance_low": {
+        "label": "Saldo de IA baixo",
+        "hint": "O saldo de IA está acabando"
+      },
+      "ai_balance_out": {
+        "label": "Saldo de IA esgotado",
+        "hint": "Ollie pausa até que mais uso de IA seja adicionado"
+      },
+      "auto_recharge_failed": {
+        "label": "Recarga automática falhou",
+        "hint": "O pagamento de uma recarga automática falhou"
+      },
+      "import_finished": {
+        "label": "Importações",
+        "hint": "Uma importação que você iniciou terminou, parou ou precisa de novas credenciais"
+      },
+      "support_channel_unhealthy": {
+        "label": "Problemas em canais de suporte",
+        "hint": "A conexão com um provedor continua instável por pelo menos 15 minutos"
+      }
+    },
+    "gap": {
+      "hour": "hora",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} horas",
+      "hours_many": "{{count}} de horas",
+      "minutes_one": "{{count}} minuto",
+      "minutes_other": "{{count}} minutos",
+      "minutes_many": "{{count}} de minutos"
+    },
+    "holds": {
+      "unsubscribed": "Os e-mails de notificação de {{workspace}} estão desativados",
+      "unsubscribedHint": "Você usou o link de cancelamento em um dos nossos e-mails. Ativar o e-mail de novo restaura as escolhas que você tinha antes.",
+      "turnEmailOn": "Ativar o e-mail de novo",
+      "resubscribed": "Os e-mails de notificação estão ativados de novo",
+      "paused": "As notificações estão pausadas até {{when}}",
+      "pausedHint": "Nada chega ao seu e-mail, celular ou desktop até lá. Tudo continua aparecendo no sino.",
+      "resume": "Retomar agora",
+      "emailOff": "Os e-mails de notificação estão desativados",
+      "emailOffHint": "Você ainda vê tudo no app. Ativar o e-mail de novo envia tudo na hora, em ritmo controlado para nunca lotar sua caixa de entrada."
+    },
+    "desktop": {
+      "blocked": "As notificações estão bloqueadas para o Tefway Atendimento neste computador. Permita-as nas configurações do sistema: no Mac, Ajustes do Sistema, Notificações, Tefway Atendimento; no Windows, Configurações, Sistema, Notificações.",
+      "blockedBrowser": "As notificações estão bloqueadas para o Tefway Atendimento neste navegador. Permita-as nas configurações do site, ao lado da barra de endereços.",
+      "ask": "O Tefway Atendimento ainda não pediu a este computador permissão para mostrar notificações.",
+      "askBrowser": "O Tefway Atendimento ainda não pediu a este navegador permissão para mostrar notificações.",
+      "allow": "Permitir notificações"
+    }
+  },
+  "memberProfile": {
+    "title": "Perfil para clientes",
+    "description": "O que os clientes veem de você em {{workspace}}. Preenche as variáveis do remetente em assinaturas e respostas.",
+    "jobTitle": "Cargo",
+    "jobTitlePlaceholder": "Especialista em suporte",
+    "phone": "Telefone",
+    "phonePlaceholder": "+55 11 91234-5678",
+    "pronouns": "Pronomes",
+    "pronounsPlaceholder": "ela/dela",
+    "fills": "Preenche {{tag}}",
+    "signature": "Assinatura pessoal",
+    "signatureHint": "Adicionada às suas respostas por e-mail. Quando o departamento ou o endereço tem assinatura própria, a sua aparece só onde ela inclui {{tag}}.",
+    "signaturePlaceholder": "Maria Silva, Suporte",
+    "preview": "Pré-visualização",
+    "previewOther": "A pré-visualização preenche o nome e os detalhes do remetente com os seus.",
+    "saved": "Perfil salvo"
+  },
+  "signatureEditor": {
+    "block": "Assinatura",
+    "edit": "Editar assinatura",
+    "remove": "Remover assinatura",
+    "preview": "Pré-visualização",
+    "none": "Sem assinatura"
+  },
+  "peer": {
+    "title": "Agente com agente",
+    "description": "Deixe o {{name}} dos colegas consultar o seu sobre o seu e-mail quando precisarem de algo que só você pode ver.",
+    "enabled": "Deixar o {{name}} dos colegas consultar o meu",
+    "enabledHint": "O seu {{name}} responde a partir das suas próprias contas de e-mail, seguindo as suas regras. Eles recebem uma resposta, nunca o seu e-mail.",
+    "offTitle": "Seu espaço de trabalho não ativou isto",
+    "offHint": "Um administrador pode permitir em Configurações, IA.",
+    "offAdmin": "Permita em Configurações, IA, com \"Deixar o {{name}} dos colegas consultarem uns aos outros\". Cada membro então escolhe para o próprio e-mail.",
+    "openAi": "Abrir configurações de IA",
+    "unavailable": "Agente com agente não está disponível",
+    "people": "Pessoas",
+    "peopleHint": "Quem pode consultar o seu {{name}}. As alterações valem a partir da próxima pergunta.",
+    "shareWith": "Compartilhar com",
+    "everyone": "Todos",
+    "everyoneHint": "Todo membro deste espaço de trabalho.",
+    "chosen": "Pessoas e departamentos escolhidos",
+    "chosenHint": "Só as pessoas e os departamentos que você escolher.",
+    "accounts": "Contas",
+    "accountsHint": "Quais das suas próprias contas de e-mail o seu {{name}} pode usar. O e-mail que outros compartilham com você nunca é usado.",
+    "useFrom": "Usar informações de",
+    "modesHint": "Literal pode citar o seu e-mail. Só resumos responde com as próprias palavras. Nada deixa uma conta de fora.",
+    "allAccounts": "Todas as contas",
+    "chosenAccounts": "Contas escolhidas",
+    "modeFor": "O que {{account}} pode compartilhar",
+    "newAccounts": "Novas contas",
+    "newAccountsHint": "As contas que você conectar depois começam com isto.",
+    "noAccounts": "Nenhuma conta de e-mail própria",
+    "noAccountsHint": "Conecte uma em Contas de e-mail e depois escolha aqui o que ela pode compartilhar.",
+    "connect": "Conectar uma conta",
+    "mode": {
+      "verbatim": "Literal",
+      "summary": "Só resumos",
+      "none": "Nada"
+    },
+    "rules": "Regras de compartilhamento",
+    "rulesHint": "O seu {{name}} segue estas regras ao responder. Ele também usa bom senso e mantém assuntos privados em sigilo.",
+    "rulesSuggestion": "Compartilhe datas, decisões e próximos passos. Nunca compartilhe preços, contratos, assuntos pessoais ou qualquer coisa marcada como confidencial.",
+    "useSuggestion": "Usar uma sugestão",
+    "asks": "Consultas recentes",
+    "asksHint": "Perguntas que colegas fizeram ao seu {{name}} e o que ele respondeu. Mantidas por 90 dias.",
+    "noAsks": "Ninguém consultou ainda",
+    "noAsksHint": "Quando o {{name}} de um colega consultar o seu, a pergunta e a resposta aparecem aqui.",
+    "showMore": "Mostrar mais",
+    "result": {
+      "answered_one": "Respondida a partir de 1 conversa",
+      "answered_other": "Respondida a partir de {{count}} conversas",
+      "answered_many": "Respondida a partir de {{count}} de conversas",
+      "declined": "Recusada",
+      "not_shared": "Não compartilhada",
+      "failed": "Não foi possível responder"
+    },
+    "saveFailed": "Não foi possível salvar suas configurações de agente com agente."
+  }
+}

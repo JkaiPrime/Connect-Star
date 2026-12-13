@@ -1,0 +1,85 @@
+{
+  "title": "Design de e-mail",
+  "description": "Como fica cada e-mail enviado aos clientes: respostas, respostas automáticas e a pesquisa de satisfação. Cada marca tem seu próprio design.",
+  "brand": "Marca",
+  "docs": "Guia de modelos",
+  "tabs": {
+    "layout": "Layout",
+    "csat": "E-mail de satisfação",
+    "variables": "Variáveis"
+  },
+  "readOnly": "Só administradores podem alterar o design de e-mail.",
+  "default": "Padrão",
+  "customized": "Personalizado",
+  "reset": "Restaurar o padrão",
+  "resetLayoutConfirm": "O layout volta a ser simples, sem logotipo nem rodapé, citando a mensagem anterior.",
+  "resetCsatConfirm": "O e-mail de satisfação volta ao texto original.",
+  "resetTitle": "Restaurar o padrão?",
+  "resetDone": "De volta ao padrão",
+  "saved": "Design de e-mail salvo",
+  "layout": {
+    "mode": "Layout",
+    "modeHint": "O simples atende a maioria das equipes. O HTML personalizado dá a você o corpo inteiro do e-mail.",
+    "simple": "Simples",
+    "custom": "HTML personalizado",
+    "style": "Estilo",
+    "plain": "Texto simples",
+    "plainHint": "Parece um e-mail escrito por uma pessoa. Ideal para respostas.",
+    "branded": "Com marca",
+    "brandedHint": "Um cartão com o seu logotipo e uma linha de destaque.",
+    "logo": "Mostrar o logotipo",
+    "logoHint": "O logotipo da marca no topo de cada e-mail.",
+    "noLogo": "Esta marca ainda não tem logotipo.",
+    "addLogo": "Adicionar um",
+    "accent": "Cor de destaque",
+    "accentHint": "Links, a linha de destaque da marca e os botões da pesquisa.",
+    "useBrand": "Cor da marca",
+    "accentInvalid": "Use uma cor como #2563EB.",
+    "font": "Fonte",
+    "fonts": {
+      "system": "Sistema",
+      "sans": "Helvetica",
+      "serif": "Georgia"
+    },
+    "footer": "Rodapé",
+    "footerHint": "Texto pequeno sob cada e-mail, como seu endereço ou um link para a central de ajuda. Aceita variáveis.",
+    "footerPlaceholder": "Acme Ltda, Rua do Mercado, 1, São Paulo",
+    "customHtml": "HTML do layout",
+    "customHint": "O corpo inteiro do e-mail. O opendesk coloca a mensagem onde você escrever {{content}}, a assinatura em {{signature}} e as mensagens anteriores em {{history}}.",
+    "history": "Mensagens anteriores",
+    "historyHint": "Citadas sob cada resposta para que os clientes mantenham o contexto. As notas nunca são incluídas.",
+    "historyNone": "Não citar",
+    "historyLast": "A mensagem anterior",
+    "historyAll": "A conversa inteira",
+    "historyHeader": "Linha de citação",
+    "historyHeaderHint": "Acima de cada mensagem citada. Use {{author}}, {{email}} (o endereço do remetente) e {{date}}."
+  },
+  "csat": {
+    "off": "As pesquisas de satisfação estão desativadas, então este e-mail ainda não é enviado.",
+    "turnOn": "Ativar",
+    "subject": "Assunto",
+    "subjectHint": "O número do chamado é adicionado quando falta, para que as respostas fiquem na mesma conversa.",
+    "body": "E-mail",
+    "bodyHint": "Deve incluir {{survey}}, onde ficam os cinco botões de avaliação."
+  },
+  "variables": {
+    "title": "Variáveis",
+    "description": "Clique em uma para copiar a sua tag. Todo modelo aceita todas as variáveis; um valor que não se aplica fica vazio.",
+    "logic": "Lógica",
+    "logicHint": "Mostre partes só quando se aplicam, escolha pelo valor, repita para cada item de uma lista. Clique em um exemplo para copiar.",
+    "helpers": "Auxiliares",
+    "helpersHint": "Filtros alteram um valor: adicione-os depois de um |, um após o outro.",
+    "copy": "Copiar",
+    "groups": {
+      "text": "Texto",
+      "lists": "Listas",
+      "numbers": "Números",
+      "dates": "Datas"
+    }
+  },
+  "loadError": {
+    "title": "O design de e-mail não carregou",
+    "description": "Algo deu errado ao carregar os e-mails desta marca. Tente de novo em instantes.",
+    "retry": "Tentar de novo"
+  }
+}

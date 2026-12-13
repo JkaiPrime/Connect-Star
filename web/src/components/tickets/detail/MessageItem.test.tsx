@@ -227,3 +227,58 @@ describe("MessageItem's original recipient", () => {
     expect(originalRecipients(inbound({ to: [" ", ""] }))).toBeNull();
   });
 });
+
+describe("MessageItem's unconfirmed WhatsApp send", () => {
+  let root: Root | null = null;
+
+  beforeAll(async () => {
+    await loadAgentCatalogs("en");
+  });
+  afterEach(async () => {
+    if (root) await act(async () => root!.unmount());
+    root = null;
+    document.body.innerHTML = "";
+  });
+
+  async function mount(m: Message, onRetry: () => void) {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () =>
+      root!.render(
+        <QueryClientProvider client={qc}>
+          <ConfirmProvider>
+            <TooltipProvider>
+              <MessageItem m={m} onRetry={onRetry} />
+            </TooltipProvider>
+          </ConfirmProvider>
+        </QueryClientProvider>,
+      ),
+    );
+  }
+  const sent = (meta: Record<string, unknown>) =>
+    message({ direction: "outbound", delivery_status: "failed", delivery_error: "WhatsApp may have received this message.", delivery_meta: meta });
+  const retryButton = () => [...document.querySelectorAll("button")].find((b) => b.textContent?.includes("Try again") || b.textContent?.includes("Retry"));
+
+  it("is not shown as refused and is sent again only after the agent confirms", async () => {
+    const onRetry = vi.fn();
+    await mount(sent({ provider_status: "unknown" }), onRetry);
+    expect(document.body.textContent).toContain("Delivery not confirmed");
+    expect(document.body.textContent).not.toContain("Not delivered");
+    await act(async () => retryButton()!.click());
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("may already have delivered this message");
+    const send = [...document.querySelectorAll("button")].find((b) => b.textContent === "Send again")!;
+    await act(async () => send.click());
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a definite refusal red with a one-click retry", async () => {
+    const onRetry = vi.fn();
+    await mount(sent({ provider_status: "failed" }), onRetry);
+    expect(document.body.textContent).toContain("Not delivered");
+    await act(async () => retryButton()!.click());
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});

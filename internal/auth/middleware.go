@@ -81,7 +81,7 @@ func (rv *Resolver) resolve(r *http.Request) *Principal {
 		var suspended *bool
 		err = rv.Pool.QueryRow(ctx, `SELECT m.role, w.suspended_at IS NOT NULL FROM sessions s
 			JOIN users u ON u.id = s.user_id AND u.suspended_at IS NULL
-			LEFT JOIN members m ON m.user_id = s.user_id AND m.workspace_id = $3
+			LEFT JOIN members m ON m.user_id = s.user_id AND m.workspace_id = $3 AND m.suspended_at IS NULL
 			LEFT JOIN workspaces w ON w.id = m.workspace_id
 			WHERE s.id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL AND s.expires_at > now()`, sid, uid, wid).Scan(&role, &suspended)
 		if err != nil {

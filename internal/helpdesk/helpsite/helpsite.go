@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -629,6 +630,17 @@ func (s *Server) article(ctx context.Context, p *page, hc kb.HelpCenter, collect
 	p.Article = &a
 	p.OGType = "article"
 	p.Body = articleBody(a.BodyHTML, p.base)
+	if h, err := kb.ArticleHistory(ctx, s.d.DB.Pool, hc, a); err != nil {
+		return err
+	} else if len(h.Revisions) > 0 {
+		p.History = &h
+	}
+	if svc, err := kb.ArticleOffer(ctx, s.d.DB.Pool, hc, a.ID); err != nil {
+		return err
+	} else if svc != nil {
+		p.ServiceLabel = p.T.T("help.request", "name", lowerFirst(svc.Name))
+		p.ServiceURL = p.Site.PortalURL + "/request/" + url.PathEscape(svc.Slug)
+	}
 	trail := []crumb{}
 	if a.CollectionID != nil {
 		cols, err := kb.Collections(ctx, s.d.DB.Pool, hc)
@@ -831,4 +843,13 @@ func (s *Server) tlsAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// lowerFirst lowers a request type's first letter, so "Segunda via de boleto" reads in "Solicitar segunda via de boleto".
+func lowerFirst(s string) string {
+	r := []rune(s)
+	if len(r) > 1 && unicode.IsUpper(r[0]) && unicode.IsLower(r[1]) {
+		r[0] = unicode.ToLower(r[0])
+	}
+	return string(r)
 }

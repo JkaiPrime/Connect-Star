@@ -84,11 +84,16 @@ type WebhookProfile struct {
 // by Type; a type this build does not map keeps Type alone and the engine decides to ignore
 // it.
 type WebhookMessage struct {
-	From        string                 `json:"from"`
-	ID          string                 `json:"id"`
-	Timestamp   string                 `json:"timestamp"`
-	Type        string                 `json:"type"`
-	Context     *WebhookContext        `json:"context,omitempty"`
+	From string `json:"from"`
+	// FromAlt is the phone WhatsApp supplied for a LID sender (Tefway provider only).
+	FromAlt   string          `json:"from_alt,omitempty"`
+	ID        string          `json:"id"`
+	Timestamp string          `json:"timestamp"`
+	Type      string          `json:"type"`
+	Context   *WebhookContext `json:"context,omitempty"`
+	// Group is the participant of a group message (Tefway provider only): who wrote it inside
+	// the group named by From. Names are display only.
+	Group       *WebhookGroup          `json:"group,omitempty"`
 	Text        *WebhookText           `json:"text,omitempty"`
 	Image       *WebhookMedia          `json:"image,omitempty"`
 	Video       *WebhookMedia          `json:"video,omitempty"`
@@ -102,6 +107,13 @@ type WebhookMessage struct {
 	Contacts    []WebhookSharedContact `json:"contacts,omitempty"`
 	System      *WebhookSystem         `json:"system,omitempty"`
 	Reaction    *WebhookReaction       `json:"reaction,omitempty"`
+}
+
+// WebhookGroup names the author of a group message.
+type WebhookGroup struct {
+	Participant    string `json:"participant"`
+	ParticipantAlt string `json:"participant_alt,omitempty"`
+	Name           string `json:"name,omitempty"`
 }
 
 // WebhookText is the body of a text message, or a quick reply button's text.
@@ -205,6 +217,8 @@ type WebhookStatus struct {
 	Errors       []WebhookError       `json:"errors,omitempty"`
 	Conversation *WebhookConversation `json:"conversation,omitempty"`
 	Pricing      *WebhookPricing      `json:"pricing,omitempty"`
+	// BizOpaqueCallbackData is what the send carried: the opendesk message id.
+	BizOpaqueCallbackData string `json:"biz_opaque_callback_data,omitempty"`
 }
 
 // WebhookConversation is the billing conversation a message belongs to.
@@ -244,6 +258,7 @@ type WebhookErrorData struct {
 // ignored by the caller.
 type ParsedMessage struct {
 	From          string
+	FromAlt       string
 	ID            string
 	Timestamp     time.Time
 	Type          string
@@ -257,6 +272,8 @@ type ParsedMessage struct {
 	SystemType    string
 	SystemNewWAID string
 	ContextID     string
+	// Group is set for a group message: From is then the group's JID.
+	Group *WebhookGroup
 }
 
 // ParsedStatus is one delivery receipt of a message this instance sent.
@@ -266,6 +283,8 @@ type ParsedStatus struct {
 	Timestamp time.Time
 	ErrorCode int
 	UserMsg   string
+	// Ref is the opendesk message id the send carried, when Meta echoes it.
+	Ref string
 }
 
 // ParsePayload decodes one webhook body. A decoder with UseNumber keeps ids and timestamps
@@ -299,6 +318,7 @@ func (p *WebhookPayload) ExtractMessages() []ParsedMessage {
 			for _, message := range value.Messages {
 				parsed := ParsedMessage{
 					From:          message.From,
+					FromAlt:       message.FromAlt,
 					ID:            message.ID,
 					Timestamp:     parseWebhookTimestamp(message.Timestamp),
 					Type:          message.Type,
@@ -311,6 +331,7 @@ func (p *WebhookPayload) ExtractMessages() []ParsedMessage {
 				if message.Context != nil {
 					parsed.ContextID = message.Context.ID
 				}
+				parsed.Group = message.Group
 				switch message.Type {
 				case "text":
 					if message.Text != nil {
@@ -381,6 +402,7 @@ func (p *WebhookPayload) ExtractStatuses() []ParsedStatus {
 					MessageID: status.ID,
 					Status:    status.Status,
 					Timestamp: parseWebhookTimestamp(status.Timestamp),
+					Ref:       status.BizOpaqueCallbackData,
 				}
 				if len(status.Errors) > 0 {
 					err := status.Errors[0]

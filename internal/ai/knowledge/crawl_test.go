@@ -216,19 +216,27 @@ func TestCrawlExtractionQuality(t *testing.T) {
 	}
 }
 
+// TestCrawlRateLimitPerHost checks the spacing through the crawler's injected sleep, so
+// it does not depend on how fast the test machine schedules the server's handlers: every
+// request to a host after the first must first wait out (nearly) the whole crawl delay.
 func TestCrawlRateLimitPerHost(t *testing.T) {
 	ts := newTestSite(t)
 	c := newCrawler(true)
-	c.delay = 40 * time.Millisecond
+	c.delay = time.Hour
+	var waits []time.Duration
+	c.sleep = func(_ context.Context, d time.Duration) error { waits = append(waits, d); return nil }
 	runCrawl(t, c, crawlSpec{start: mustURL(t, ts.srv.URL+"/"), maxPages: 4})
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
 	if len(ts.at) < 4 {
 		t.Fatalf("only %d requests", len(ts.at))
 	}
-	for i := 1; i < len(ts.at); i++ {
-		if gap := ts.at[i].Sub(ts.at[i-1]); gap < 35*time.Millisecond {
-			t.Fatalf("requests %d and %d only %v apart", i-1, i, gap)
+	if len(waits) != len(ts.at)-1 {
+		t.Fatalf("%d requests but %d waits", len(ts.at), len(waits))
+	}
+	for i, d := range waits {
+		if d < c.delay-time.Minute || d > c.delay {
+			t.Fatalf("request %d waited %v, want about %v", i+1, d, c.delay)
 		}
 	}
 }

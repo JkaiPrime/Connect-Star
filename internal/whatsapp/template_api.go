@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -112,13 +113,15 @@ func (s *Service) registerTemplateAPI(api huma.API, _ chi.Router) {
 			}
 			var targets []connection
 			if connectionID != "" {
-				c, err := s.loadWorkspaceConnection(ctx, p.WorkspaceID, connectionID)
+				c, err := s.loadMetaConnection(ctx, p.WorkspaceID, connectionID)
 				if err != nil {
 					return nil, err
 				}
 				targets = append(targets, c)
 			} else if targets, err = listConnections(ctx, s.d.DB.Pool, p.WorkspaceID); err != nil {
 				return nil, httpx.Wrap(err)
+			} else {
+				targets = slices.DeleteFunc(targets, func(c connection) bool { return c.provider() != ProviderMeta })
 			}
 			// One connection whose token Meta rejects must not keep the others' templates
 			// stale; the sync answers with an error only when none of them succeeded.
@@ -260,6 +263,9 @@ func (s *Service) templateForTicket(ctx context.Context, wid, ticketID uuid.UUID
 	c, _, err := ticketConnection(ctx, s.d.DB.Pool, wid, ticketID)
 	if err != nil {
 		return row, ticketConnectionError(err)
+	}
+	if c.provider() != ProviderMeta {
+		return row, unsupportedHTTP("templates", c.provider())
 	}
 	if row.ConnectionID != c.ID {
 		return row, httpx.Validation("That template belongs to another WhatsApp connection.")

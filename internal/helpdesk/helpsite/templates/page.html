@@ -51,7 +51,14 @@
       <bdi>{{.Site.Title}}</bdi>
     </a>
     <div class="hc-actions">
-      {{- if .Site.PortalURL}}<a class="hc-nav" href="{{.Site.PortalURL}}">{{.T.T "portal.login"}}</a>{{end}}
+      {{- if .Site.PortalURL}}
+      <nav class="hc-portal" aria-label="{{.T.T "portal.nav.label"}}">
+        <a class="hc-nav" href="{{.Site.PortalURL}}">{{.T.T "portal.nav.home"}}</a>
+        <a class="hc-nav" href="{{.Link "/"}}"{{if and (ne .Kind "changelog") (ne .Kind "entry")}} aria-current="page"{{end}}>{{.T.T "portal.nav.help"}}</a>
+        <a class="hc-nav" href="{{.Site.PortalURL}}/tickets">{{.T.T "portal.nav.tickets"}}</a>
+        <a class="hc-nav" href="{{.Site.PortalURL}}/new">{{.T.T "portal.nav.new"}}</a>
+      </nav>
+      {{- end}}
       {{- if .Site.Changelog}}
       <a class="hc-nav" href="{{.CategoryURL ""}}"{{if or (eq .Kind "changelog") (eq .Kind "entry")}} aria-current="page"{{end}}>{{.T.T "help.changelog"}}</a>
       {{- end}}
@@ -236,6 +243,20 @@
     <time datetime="{{.ISO .Article.UpdatedAt}}" data-format="long" data-tpl="{{.T.T "help.updated"}}">{{.T.T "help.updated" "date" (.LongDate .Article.UpdatedAt)}}</time>
   </div>
   <div class="prose" dir="auto">{{.Body}}</div>
+  {{- if .ServiceURL}}
+  <p class="req"><a class="req-link" href="{{.ServiceURL}}">{{.ServiceLabel}}{{template "arrow"}}</a></p>
+  {{- end}}
+  {{- if .History}}
+  <details class="revisions">
+    <summary>{{.T.T "help.revisions"}}</summary>
+    <p class="rev-meta">{{.T.T "help.revisionCurrent" "number" .History.CurrentRevision}}{{if .History.OriginalAuthor}} <span class="dot" aria-hidden="true">·</span> {{.T.T "help.revisionOriginal" "name" .History.OriginalAuthor}}{{end}}</p>
+    <ol class="rev-list">
+      {{- range .History.Revisions}}
+      <li><span class="rev-n">#{{.Number}}</span> <time datetime="{{$.ISO .PublishedAt}}">{{$.LongDate .PublishedAt}}</time>{{if .AuthorName}} <span class="dot" aria-hidden="true">·</span> <bdi>{{.AuthorName}}</bdi>{{end}}{{if .Summary}}<span class="rev-sum" dir="auto">{{.Summary}}</span>{{end}}</li>
+      {{- end}}
+    </ol>
+  </details>
+  {{- end}}
   {{- if .More}}
   <section class="more" aria-labelledby="more">
     <h2 id="more" class="label-caps section-title tight"><bdi>{{.ArticleCollection.Name}}</bdi></h2>

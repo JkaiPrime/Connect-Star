@@ -42,6 +42,7 @@ const fixtures: Record<string, unknown> = {
     relay: { unpublished: 0, oldest_unpublished_s: null },
     jobs: { available: 1, running: 0, retryable: 2, scheduled: 3, discarded_24h: 0, oldest_available_s: 4, by_queue: [{ queue: "default", available: 1, running: 0, retryable: 2 }] },
     mail: { driver: "ses", inbound_failed_24h: 0, inbound_pending: 0, mailboxes_in_error: 1 },
+    whatsapp: { pending: 0, failed: 0, oldest_pending_s: null, oldest_failed_s: null },
     webhooks: { failing_24h: 0 },
     config: { billing: true, ai_provider: "openrouter", decisions_provider: "jev", embeddings: "openai", storage: "s3", signup_enabled: true, mailbox_imap: false, mailbox_system_send: false, push: "direct", help_domain: "" },
     updates: {

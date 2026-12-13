@@ -32,6 +32,10 @@ type RuntimeConfig struct {
 	// HelpDomain puts help centers at <slug>.<helpDomain> (HELP_DOMAIN); empty: at
 	// /help/<slug> on this host (contracts/teams.md "Help center addresses").
 	HelpDomain string `json:"helpDomain,omitempty"`
+	// ProductName is the name the app shows for the product (PRODUCT_NAME); empty: the app's default.
+	ProductName string `json:"productName,omitempty"`
+	// DefaultLocale is the language for someone without a chosen one (DEFAULT_LOCALE); empty: the browser's.
+	DefaultLocale string `json:"defaultLocale,omitempty"`
 }
 
 // Handler serves static assets, /config.js, /config.json, and index.html for client routes.

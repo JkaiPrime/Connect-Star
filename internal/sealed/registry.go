@@ -24,6 +24,7 @@ var Columns = []Column{
 	{"invitations", "id", "token_enc"},                       // invitation link tokens
 	{"push_devices", "id", "token_sealed"},                   // APNs device or relay tokens
 	{"web_push_subscriptions", "id", "sealed"},               // Web Push endpoints and keys
+	{"service_requests", "id", "sensitive_enc"},              // sensitive values of structured requests
 	{"idempotency_keys", "id", "body_enc"},                   // stored responses for replays
 	{"ai_provider_keys", "workspace_id", "key_enc"},          // BYOK AI provider keys
 	{"ai_decision_keys", "workspace_id", "key_enc"},          // BYOK TypeSafe keys for Jev decisions

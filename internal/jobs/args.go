@@ -566,6 +566,9 @@ type WhatsAppInboundArgs struct {
 
 func (WhatsAppInboundArgs) Kind() string { return "whatsapp.inbound" }
 
+// WhatsAppInboundAttempts is how often a delivery is applied before it is marked failed.
+const WhatsAppInboundAttempts = 10
+
 // WhatsAppSendAttempts is how often a WhatsApp send runs: Meta's rate limit and server errors
 // are retried, every other refusal fails the message at once.
 const WhatsAppSendAttempts = 5
@@ -577,6 +580,29 @@ type WhatsAppSendArgs struct {
 }
 
 func (WhatsAppSendArgs) Kind() string { return "whatsapp.send" }
+
+// WhatsAppReconcileArgs reads a Tefway WhatsApp session's message history and applies what its
+// webhooks never delivered. Owner: whatsapp.
+type WhatsAppReconcileArgs struct {
+	WorkspaceID  uuid.UUID `json:"workspace_id"`
+	ConnectionID uuid.UUID `json:"connection_id"`
+}
+
+func (WhatsAppReconcileArgs) Kind() string { return "whatsapp.reconcile" }
+
+// WhatsAppMediaArgs pulls one incoming Tefway WhatsApp attachment from the provider and links it
+// to its message. The message is already stored; a failure here never removes it. Owner: whatsapp.
+type WhatsAppMediaArgs struct {
+	WorkspaceID  uuid.UUID `json:"workspace_id"`
+	ConnectionID uuid.UUID `json:"connection_id"`
+	MessageID    uuid.UUID `json:"message_id"`
+	AttachmentID string    `json:"attachment_id"`
+}
+
+func (WhatsAppMediaArgs) Kind() string { return "whatsapp.media" }
+
+// WhatsAppMediaAttempts bounds the pull; the last failure is kept as an actionable status.
+const WhatsAppMediaAttempts = 8
 
 // WhatsAppPruneArgs removes applied Meta deliveries older than the channel's retention.
 // Owner: whatsapp.
@@ -609,3 +635,9 @@ type ContactImportArgs struct {
 }
 
 func (ContactImportArgs) Kind() string { return "contacts.import" }
+
+// WhatsAppAlertArgs tells workspace admins about WhatsApp deliveries that are stale, failed or
+// piling up. Owner: whatsapp.
+type WhatsAppAlertArgs struct{}
+
+func (WhatsAppAlertArgs) Kind() string { return "whatsapp.alert" }

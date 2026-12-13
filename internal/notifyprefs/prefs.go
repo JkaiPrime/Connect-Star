@@ -93,6 +93,7 @@ var Types = []Type{
 	// To the admin who started a history import (contracts/imports.md).
 	{Type: "import_finished", Group: GroupWorkspace, Defaults: everywhere, Admins: true},
 	{Type: "support_channel_unhealthy", Group: GroupWorkspace, Defaults: notPhone, Admins: true},
+	{Type: "whatsapp_delivery_alert", Group: GroupWorkspace, Defaults: notPhone, Admins: true},
 }
 
 // Lookup finds a type of the catalogue.

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/helpdesk/routing"
@@ -27,40 +28,62 @@ type inboundWorker struct {
 }
 
 func (w *inboundWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppInboundArgs]) error {
+	status, reason, err := w.apply(ctx, job.Args)
+	if err != nil {
+		var snooze *river.JobSnoozeError
+		if job.JobRow != nil && job.Attempt >= job.MaxAttempts && !errors.As(err, &snooze) {
+			// Out of attempts: the delivery stays stored as failed, visible to the team and
+			// queued again by an admin once the cause is fixed.
+			w.s.d.Log.Error("whatsapp delivery failed after every attempt", "event_id", job.Args.EventID, "err", err)
+			if serr := settleEvent(context.WithoutCancel(ctx), w.s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID, eventFailed, safeEventReason(err)); serr != nil {
+				w.s.d.Log.Error("whatsapp delivery not marked failed", "event_id", job.Args.EventID, "err", serr)
+			}
+		}
+		return err
+	}
+	if status != "" {
+		return settleEvent(ctx, w.s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID, status, reason)
+	}
+	return nil
+}
+
+// apply applies the delivery and says how it ended: applied or dropped, with the reason for a
+// drop. An empty status means the delivery is gone and there is nothing to record.
+func (w *inboundWorker) apply(ctx context.Context, args jobs.WhatsAppInboundArgs) (status, reason string, err error) {
 	s := w.s
-	connID, payload, err := loadInboundEvent(ctx, s.d.DB.Pool, job.Args.WorkspaceID, job.Args.EventID)
+	connID, payload, err := loadInboundEvent(ctx, s.d.DB.Pool, args.WorkspaceID, args.EventID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// The prune job removed it between queueing and running.
-		return nil
+		// Its connection was removed, or an applied delivery was pruned.
+		return "", "", nil
 	}
 	if err != nil {
-		return err
+		return "", "", err
 	}
-	c, err := loadConnection(ctx, s.d.DB.Pool, job.Args.WorkspaceID, connID)
+	c, err := loadConnection(ctx, s.d.DB.Pool, args.WorkspaceID, connID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return "", "", nil
 	}
 	if err != nil {
-		return err
+		return "", "", err
 	}
 	// A suspended workspace's deliveries are acknowledged and dropped, as the phone engine
 	// does: nothing changes tickets and nothing is sent while the workspace is suspended.
 	if suspended, err := domain.WorkspaceSuspended(ctx, s.d.DB.Pool, c.WorkspaceID); err != nil {
-		return err
+		return "", "", err
 	} else if suspended {
 		s.d.Log.Info("whatsapp delivery dropped: workspace suspended", "connection_id", c.ID)
-		return nil
+		return eventDropped, "workspace suspended", nil
 	}
-	// While Tickets is off the delivery stays stored and unapplied; the job snoozes until it
+	// While Tickets is off the delivery stays stored and pending; the job snoozes until it
 	// is on again (products.Reactivate wakes it), as the phone engine's events do.
 	if err := products.Hold(ctx, s.d.DB.Pool, c.WorkspaceID); err != nil {
-		return products.SnoozeHeld(err)
+		return "", "", products.SnoozeHeld(err)
 	}
 	payloadData, err := ParsePayload(payload)
 	if err != nil {
 		// Verified but not understood: acknowledged so Meta keeps the webhook on.
 		s.d.Log.Warn("whatsapp delivery not understood", "connection_id", c.ID, "err", err)
-		return nil
+		return eventDropped, "payload not understood", nil
 	}
 	var errs []error
 	for _, m := range payloadData.ExtractMessages() {
@@ -81,7 +104,10 @@ func (w *inboundWorker) Work(ctx context.Context, job *river.Job[jobs.WhatsAppIn
 			errs = append(errs, err)
 		}
 	}
-	return errors.Join(errs...)
+	if err := errors.Join(errs...); err != nil {
+		return "", "", err
+	}
+	return eventApplied, "", nil
 }
 
 // ingest applies one inbound WhatsApp message: the contact, the 24-hour window, the ticket
@@ -138,7 +164,18 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 	// its stored copy joins the ticket. A file that will never be usable leaves the
 	// placeholder text in place; a refusal that may pass is returned for River to retry.
 	var media *inboundAttachment
-	if m.MediaID != "" {
+	// A Tefway attachment is pulled after the message is stored (tefway_media.go); only a Meta
+	// media id is fetched here.
+	attID, tefwayMedia := "", false
+	if c.provider() == ProviderTefway {
+		attID, tefwayMedia = tefwayAttachmentID(m.MediaID)
+	}
+	isGroup := c.provider() == ProviderTefway && m.Group != nil && strings.HasSuffix(m.From, "@g.us")
+	groupName := ""
+	if isGroup {
+		groupName = s.groupLabel(ctx, c, m.From)
+	}
+	if m.MediaID != "" && !tefwayMedia && c.provider() != ProviderTefway {
 		var err error
 		if media, err = s.prepareInboundMedia(ctx, c, m); err != nil {
 			return err
@@ -152,21 +189,32 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 	}
 	linked := false
 	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-		pc, err := domain.ContactByPhone(ctx, tx, c.WorkspaceID, m.From, m.ContactName)
+		var id resolvedIdentity
+		var err error
+		if isGroup {
+			id, err = resolveGroup(ctx, tx, c, m, groupName)
+		} else {
+			id, err = resolveIdentity(ctx, s.d.Log, tx, c, m)
+		}
 		if err != nil {
 			return err
 		}
+		pc, waID := id.Contact, id.WaID
 		if pc.Blocked {
 			return nil
 		}
-		if err := thread.Touch(ctx, tx, c.WorkspaceID, c.PhoneNumberID, m.From, pc.ID, m.ContactName, at); err != nil {
+		touchName := m.ContactName
+		if isGroup {
+			touchName = groupName
+		}
+		if err := thread.Touch(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID, pc.ID, touchName, at); err != nil {
 			return err
 		}
-		ticketID, err := thread.OpenTicket(ctx, tx, c.WorkspaceID, c.PhoneNumberID, m.From)
+		ticketID, err := thread.OpenTicket(ctx, tx, c.WorkspaceID, c.PhoneNumberID, waID)
 		newTicket := false
 		if errors.Is(err, pgx.ErrNoRows) {
 			newTicket = true
-			ticketID, err = createTicketFor(ctx, s, tx, c, pc.ID, m.From, subject, text)
+			ticketID, err = createTicketFor(ctx, s, tx, c, pc.ID, waID, subject, text)
 		}
 		if err != nil {
 			return err
@@ -202,14 +250,36 @@ func (w *inboundWorker) ingest(ctx context.Context, c connection, m ParsedMessag
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE messages SET provider_message_id = $3 WHERE workspace_id = $1 AND id = $2`,
-			c.WorkspaceID, msg.ID, m.ID)
+		meta := map[string]any{}
+		if tefwayMedia {
+			meta["media"] = tefwayMediaMeta{State: mediaPending, Attachment: attID, Kind: m.Type, Filename: m.Filename}
+		}
+		if isGroup {
+			meta["group"] = groupMeta(ctx, tx, c, m)
+		}
+		if rt := replyTarget(ctx, tx, c, ticketID, m.ContextID); rt != nil {
+			meta["reply_to"] = rt
+		}
+		rawMeta, _ := json.Marshal(meta)
+		_, err = tx.Exec(ctx, `UPDATE messages SET provider_message_id = $3, delivery_meta = delivery_meta || $4::jsonb WHERE workspace_id = $1 AND id = $2`,
+			c.WorkspaceID, msg.ID, m.ID, rawMeta)
 		if err != nil {
 			return err
+		}
+		if tefwayMedia {
+			if _, err := s.d.Jobs.InsertTx(ctx, tx, jobs.WhatsAppMediaArgs{WorkspaceID: c.WorkspaceID, ConnectionID: c.ID, MessageID: msg.ID, AttachmentID: attID},
+				&river.InsertOpts{MaxAttempts: jobs.WhatsAppMediaAttempts}); err != nil {
+				return err
+			}
 		}
 		linked = true
 		return nil
 	})
+	if db.IsUniqueViolation(err, "messages_ws_provider_msgid_uq") {
+		// A parallel run of this delivery applied the message first; its transaction won and
+		// this one left nothing behind.
+		err = nil
+	}
 	if media != nil && (err != nil || !linked) {
 		// The transaction left no message for the file: nothing references the object.
 		_ = s.d.Storage.Delete(context.WithoutCancel(ctx), media.StorageKey)
@@ -299,7 +369,24 @@ func (w *inboundWorker) applyStatus(ctx context.Context, c connection, st Parsed
 					WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 WHEN 'failed' THEN 4 ELSE 0 END) < $6
 			RETURNING id`, c.WorkspaceID, st.MessageID, status, detail, raw, rank).Scan(&msgID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+			// A receipt for a send whose answer was lost: the echoed message id finds it. Only a
+			// message with no Meta id and an unknown or unanswered send is matched, so a known
+			// message never changes id and a receipt cannot touch another workspace's message.
+			ref, perr := uuid.Parse(st.Ref)
+			if perr != nil {
+				return nil
+			}
+			late, _ := json.Marshal(map[string]any{"provider_status": st.Status, "provider_status_updated_at": at.Format(time.RFC3339),
+				"provider_reconciled_by_receipt": true})
+			err = tx.QueryRow(ctx, `UPDATE messages SET provider_message_id = $3, delivery_status = $4,
+					delivery_error = CASE WHEN $4 = 'failed' THEN $5 ELSE '' END,
+					delivery_meta = (messages.delivery_meta - '`+inflightKey+`') || $6::jsonb
+				WHERE workspace_id = $1 AND id = $2 AND direction = 'outbound' AND provider_message_id IS NULL
+					AND (messages.delivery_meta->>'provider_status' = 'unknown' OR messages.delivery_meta ? '`+inflightKey+`')
+				RETURNING id`, c.WorkspaceID, ref, st.MessageID, status, detail, late).Scan(&msgID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
 		}
 		if err != nil {
 			return err
@@ -349,4 +436,14 @@ func truncate(s string, n int) string {
 		return s
 	}
 	return string(r[:n])
+}
+
+// safeEventReason is what a client may read about a failed delivery: Meta's own user message
+// when it gave one, otherwise a fixed text. The raw error goes to the log, never to a client.
+func safeEventReason(err error) string {
+	var me *MetaAPIError
+	if errors.As(err, &me) && me.UserMsg != "" {
+		return me.UserMsg
+	}
+	return "The delivery could not be applied. An admin can queue it again."
 }

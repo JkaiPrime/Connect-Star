@@ -47,6 +47,8 @@ export type TeamsCtx = {
   canSendFrom: (m: Mailbox) => boolean;
   /** Private teams hide their tickets from everyone else. */
   canSeeTeam: (t: Team) => boolean;
+  /** The caller is on a team that reads every department (read only; the server decides). */
+  readsAll: boolean;
 };
 
 const none: never[] = [];
@@ -61,6 +63,8 @@ export function useTeamsCtx(): TeamsCtx {
   const widgets = useQuery({ ...q.widgets(), enabled: admin, retry: false }).data ?? none;
   return useMemo(() => {
     const myTeams = new Set(teamsOf(teams, me));
+    // A member of a team with global reading reads every department (read only; the server decides).
+    const readsAll = teams.some((t) => t.global_read && myTeams.has(t.id));
     const byId = <R extends { id: string }>(rows: R[]) => {
       const m = new Map(rows.map((r) => [r.id, r]));
       return (id: string | null | undefined) => (id ? m.get(id) : undefined);
@@ -81,7 +85,8 @@ export function useTeamsCtx(): TeamsCtx {
       mailbox: byId(mailboxes),
       widget: byId(widgets),
       canSendFrom: (m) => !m.private || (!!m.team_id && myTeams.has(m.team_id)),
-      canSeeTeam: (t) => !t.private || myTeams.has(t.id),
+      canSeeTeam: (t) => !t.private || myTeams.has(t.id) || readsAll,
+      readsAll,
     };
   }, [me, teams, brands, mailboxes, widgets]);
 }

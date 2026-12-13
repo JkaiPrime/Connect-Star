@@ -28,6 +28,7 @@ import { mentionExtension, useSuggest } from "./suggestions";
 import { useConfirm } from "@/components/ui/confirm";
 import { SourceDialog } from "@/components/messages/SourceDialog";
 import { AttachmentList } from "@/components/messages/Attachments";
+import { WhatsAppInbound } from "./WhatsAppInbound";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { toast } from "@/components/ui/toast";
 import { useNow } from "@/lib/useNow";
@@ -259,7 +260,7 @@ function Delivery({ m, onRetry }: { m: Message; onRetry?: () => void }) {
     );
   // WhatsApp reports its own receipt on the message: one tick sent, two delivered, blue read.
   const wa = m.delivery_meta as WhatsAppDeliveryMeta | undefined;
-  const waStatus = m.delivery_status === "failed" || m.delivery_status === "bounced" ? undefined : wa?.provider_status;
+  const waStatus = m.delivery_status === "failed" || m.delivery_status === "bounced" || wa?.provider_status === "unknown" ? undefined : wa?.provider_status;
   if (waStatus && waStatus !== "failed")
     return (
       <Tooltip content={t(`message.whatsapp.${waStatus}`)}>
@@ -281,20 +282,35 @@ function Delivery({ m, onRetry }: { m: Message; onRetry?: () => void }) {
         </span>
       </Tooltip>
     );
+  // WhatsApp may hold a message whose send could not be confirmed: it is not shown as refused,
+  // and sending it again asks first, so the customer is not messaged twice by a stray click.
+  const unconfirmed = wa?.provider_status === "unknown";
+  const chip = unconfirmed ? tone.amber : tone.red;
   return (
     <span className="flex items-center gap-2">
       <Tooltip content={<span data-ph-mask>{m.delivery_error || t("message.refused")}</span>}>
-        <span className={`inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-[11px] font-medium ${tone.red.chip}`}>
-          <span className={`size-1.5 rounded-full ${tone.red.solid}`} />
-          {m.delivery_status === "bounced" ? t("message.bounced") : t("message.notDelivered")}
+        <span className={`inline-flex h-5 items-center gap-1.5 rounded-sm px-1.5 text-[11px] font-medium ${chip.chip}`}>
+          <span className={`size-1.5 rounded-full ${chip.solid}`} />
+          {unconfirmed ? t("message.notConfirmed") : m.delivery_status === "bounced" ? t("message.bounced") : t("message.notDelivered")}
         </span>
       </Tooltip>
-      {onRetry && (
+      {onRetry && (unconfirmed ? <ResendUnconfirmed onRetry={onRetry} /> : (
         <Button size="xs" variant="secondary" icon={<RotateCw className="size-3" />} onClick={onRetry}>
           {t("error.retry")}
         </Button>
-      )}
+      ))}
     </span>
+  );
+}
+
+function ResendUnconfirmed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation("inbox");
+  const confirm = useConfirm();
+  return (
+    <Button size="xs" variant="secondary" icon={<RotateCw className="size-3" />}
+      onClick={() => confirm.show(t("message.resendConfirm"), onRetry, { confirmLabel: t("message.resendConfirmLabel") })}>
+      {t("error.retry")}
+    </Button>
   );
 }
 
@@ -746,6 +762,7 @@ export const MessageItem = memo(function MessageItem({
             )}
           </div>
         )}
+        <WhatsAppInbound m={m} />
         <TranslatedNote tr={tr} />
         {body.held > 0 && <HeldImages onLoad={setRemote} />}
         {editing ? <NoteEditor m={m} onDone={() => setEditing(false)} /> : <Body body={body} />}
