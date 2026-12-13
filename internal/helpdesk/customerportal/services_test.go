@@ -26,14 +26,20 @@ func serviceSession(t *testing.T) (*hdtest.Env, hdtest.WS, hdtest.Auth, uuid.UUI
 		e.Exec(`INSERT INTO teams (id, workspace_id, name, private) VALUES ($1, $2, $3, true)`, id, ws.ID, n)
 	}
 	adm := ws.Admin.As(ws)
-	for path, route := range map[string]string{"../../../deploy/tefway/tef-reference-catalog.json": "/v1/service-catalogs/import", "../../../deploy/tefway/service-definitions.json": "/v1/service-definitions/import"} {
-		raw, err := os.ReadFile(path)
+	for _, step := range []struct {
+		path, route string
+		want        int
+	}{
+		{"../../../deploy/tefway/tef-reference-catalog.json", "/v1/service-catalogs/import", 201},
+		{"../../../deploy/tefway/service-definitions.json", "/v1/service-definitions/import", 200},
+	} {
+		raw, err := os.ReadFile(step.path)
 		if err != nil {
 			t.Fatal(err)
 		}
 		var body map[string]any
 		_ = json.Unmarshal(raw, &body)
-		e.Do("POST", route, adm, body).Want(t, map[string]int{"/v1/service-catalogs/import": 201, "/v1/service-definitions/import": 200}[route])
+		e.Do("POST", step.route, adm, body).Want(t, step.want)
 	}
 	return e, ws, auth, team
 }
