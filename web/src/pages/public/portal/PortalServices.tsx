@@ -10,20 +10,24 @@ import { useEffect, useState, type ComponentProps, type FormEvent, type ReactNod
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty";
 import { Field, TextInput, Textarea, inputBase } from "@/components/ui/input";
 import { Picker } from "@/components/ui/picker";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { customerPortal } from "@/lib/customerPortal/client";
 import type { CatalogOption, ServiceField } from "@/lib/customerPortal/types";
-import { UploadBox, useUploads } from "../PortalNewRequest";
+import { NewRequest, UploadBox, useUploads } from "../PortalNewRequest";
 
 const publicTextLink = "text-fg-2 underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:shadow-[0_0_0_3px_var(--focus)]";
+
+/** The catch-all service opens the free-text form, so the legacy request stays one click away. */
+const GENERAL = "outras-solicitacoes";
 
 export function ServiceCatalog({ slug }: { slug: string }) {
   const { t } = useTranslation("public");
   const list = useQuery({ queryKey: ["customerPortal", slug, "services"], queryFn: () => customerPortal.services(slug), retry: false });
+  // A workspace without a published catalog keeps the plain request form.
+  if (list.data && !list.data.data.length) return <NewRequest slug={slug} />;
   return (
     <div className="mx-auto w-full max-w-3xl">
       <Link to="/portal/$slug" params={{ slug }} className={`mb-5 inline-block text-sm ${publicTextLink}`}>{t("portal.service.back_home")}</Link>
@@ -31,10 +35,9 @@ export function ServiceCatalog({ slug }: { slug: string }) {
       <p className="mt-1 text-fg-3">{t("portal.service.subtitle")}</p>
       {list.isPending ? <p className="mt-6">{t("portal.loading")}</p>
         : list.isError ? <Notice className="mt-6">{t("portal.error")}</Notice>
-        : !list.data.data.length ? <EmptyState compact art="inbox" title={t("portal.service.empty")} action={<Link to="/portal/$slug/new" params={{ slug }} className={publicTextLink}>{t("portal.new_request")}</Link>} />
         : <ul className="mt-6 grid gap-3 sm:grid-cols-2">{list.data.data.map((s) => (
           <li key={s.slug}>
-            <Link to="/portal/$slug/request/$service" params={{ slug, service: s.slug }} className="flex h-full flex-col gap-1 rounded-md border border-line p-4 hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">
+            <Link {...(s.slug === GENERAL ? { to: "/portal/$slug/general", params: { slug } } : { to: "/portal/$slug/request/$service", params: { slug, service: s.slug } })} className="flex h-full flex-col gap-1 rounded-md border border-line p-4 hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">
               <span className="font-medium"><bdi>{s.name}</bdi></span>
               {s.description && <span className="text-sm text-fg-3"><bdi>{s.description}</bdi></span>}
             </Link>

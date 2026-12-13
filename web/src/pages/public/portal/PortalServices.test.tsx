@@ -62,7 +62,7 @@ const submit = (host: HTMLElement) => act(async () => host.querySelector("form")
 const created = { id: "t-7", number: 7, subject: "s", status: "open", created_at: "", updated_at: "" };
 
 describe("service catalog", () => {
-  it("lists the offered types as cards, and says so when there are none", async () => {
+  it("lists the offered types as cards, and falls back to the plain request form when there are none", async () => {
     const list = vi.spyOn(customerPortal, "services").mockResolvedValue({ data: [{ slug: "svc", name: "Terminal change", description: "Add or remove terminals" }] });
     const host = await mount(<ServiceCatalog slug="acme" />);
     expect(host.textContent).toContain("Terminal change");
@@ -70,7 +70,8 @@ describe("service catalog", () => {
     list.mockResolvedValue({ data: [] });
     await act(async () => root!.unmount());
     const empty = await mount(<ServiceCatalog slug="acme" />);
-    expect(empty.textContent).toContain("No services are available");
+    expect(empty.textContent).not.toContain("Terminal change");
+    expect(empty.querySelector("form")).not.toBeNull();
   });
 });
 

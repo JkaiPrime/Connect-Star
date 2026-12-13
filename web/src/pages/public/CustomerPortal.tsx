@@ -28,7 +28,7 @@ export default function CustomerPortal() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const matches = useMatches();
   const resetToken = matches.map((m) => (m.context as { portalResetToken?: string }).portalResetToken).find((v) => v !== undefined) ?? "";
-  const mode = path.endsWith("/forgot") ? "forgot" : path.endsWith("/reset") ? "reset" : path.endsWith("/new") ? "new" : path.endsWith("/services") ? "services" : service ? "service" : ticketId ? "detail" : path.endsWith("/tickets") ? "list" : "home";
+  const mode = path.endsWith("/forgot") ? "forgot" : path.endsWith("/reset") ? "reset" : path.endsWith("/new") || path.endsWith("/services") ? "new" : path.endsWith("/general") ? "general" : service ? "service" : ticketId ? "detail" : path.endsWith("/tickets") ? "list" : "home";
   const { data: brand, isPending, isError } = useQuery({ queryKey: ["customerPortal", "config", slug], queryFn: () => customerPortal.config(slug), retry: false });
   const { locale, loaded } = usePublicLocale(brand?.locale, !isPending, !!brand?.locale_fixed);
   const { t } = useTranslation("public");
@@ -47,15 +47,15 @@ export default function CustomerPortal() {
     : needsAuth ? <AuthForm key={mode} slug={slug} authMode={brand.auth_mode ?? "local"} mode={mode === "forgot" || mode === "reset" ? mode : "login"} resetToken={resetToken} onLogin={() => { setChecking(false); setSignedIn(true); }} />
     : checking ? <p>{t("portal.loading")}</p>
     : mode === "detail" && ticketId ? <Ticket key={`${slug}:${ticketId}:${identity}`} slug={slug} id={ticketId} />
-    : mode === "services" ? <ServiceCatalog key={`${slug}:${identity}`} slug={slug} />
     : mode === "service" && service ? <ServiceRequestForm key={`${slug}:${service}:${identity}`} slug={slug} service={service} />
-    : mode === "new" ? <NewRequest key={`${slug}:${identity}`} slug={slug} />
+    : mode === "new" ? <ServiceCatalog key={`${slug}:${identity}`} slug={slug} />
+    : mode === "general" ? <NewRequest key={`${slug}:${identity}`} slug={slug} />
     : mode === "list" ? <TicketList key={`${slug}:${identity}`} slug={slug} helpURL={brand.help_url} />
     : <PortalHome key={`${slug}:${identity}`} slug={slug} helpURL={brand.help_url} signedIn={signedIn} />;
   return <div data-public-page className="ph-no-capture flex min-h-dvh flex-col bg-surface px-4">
     <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line py-3">
       <a href={base} className="flex items-center gap-2 font-semibold text-fg">{brand?.logo_url && <img src={brand.logo_url} alt="" width={128} height={32} className="max-h-8 max-w-32 object-contain" />}<bdi style={{ color: accent }}>{brand?.title}</bdi></a>
-      {ready && <PortalNav slug={slug} helpURL={brand.help_url} current={mode === "home" ? "home" : mode === "list" || mode === "detail" ? "list" : mode === "new" ? "new" : "other"} signedIn={signedIn} onSignOut={signOut} />}
+      {ready && <PortalNav slug={slug} helpURL={brand.help_url} current={mode === "home" ? "home" : mode === "list" || mode === "detail" ? "list" : mode === "new" || mode === "general" ? "new" : "other"} signedIn={signedIn} onSignOut={signOut} />}
     </header>
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-8">{logoutError && <Notice>{t("portal.error")}</Notice>}{body}</main>
     <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-line py-4 text-xs text-fg-3"><span>{t("portal.powered_by", { product: config.productName })}</span>{!brand?.locale_fixed && <LanguageSwitcher current={locale} />}</footer>
@@ -122,7 +122,7 @@ export function TicketList({ slug, helpURL }: { slug: string; helpURL: string })
   // The server pages by cursor; search and the status filter narrow the page on screen.
   const needle = q.trim().toLowerCase().replace(/^#/, "");
   const rows = (tickets.data?.data ?? []).filter((k) => (status === "all" || k.status === status) && (!needle || k.subject.toLowerCase().includes(needle) || String(k.number).includes(needle)));
-  return <><div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-pretty text-2xl font-semibold">{t("portal.requests")}</h1><div className="flex gap-2"><Link to="/portal/$slug/services" params={{ slug }} className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm font-medium hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">{t("portal.service.request")}</Link><Link to="/portal/$slug/new" params={{ slug }} className="inline-flex h-9 items-center rounded-md bg-inverse px-3.5 text-sm font-medium text-inverse-fg hover:opacity-90 active:opacity-75 focus-visible:shadow-[0_0_0_3px_var(--focus)]">{t("portal.new_request")}</Link></div></div>
+  return <><div className="flex flex-wrap items-center justify-between gap-4"><h1 className="text-pretty text-2xl font-semibold">{t("portal.requests")}</h1><div className="flex gap-2"><Link to="/portal/$slug/new" params={{ slug }} className="inline-flex h-9 items-center rounded-md bg-inverse px-3.5 text-sm font-medium text-inverse-fg hover:opacity-90 active:opacity-75 focus-visible:shadow-[0_0_0_3px_var(--focus)]">{t("portal.new_request")}</Link></div></div>
     {tickets.isPending ? <p className="mt-6">{t("portal.loading")}</p> : tickets.isError ? <Notice className="mt-6">{t("portal.error")}</Notice> : !tickets.data.data.length ? <EmptyState compact art="inbox" title={t("portal.empty")} action={<a className={publicTextLink} href={helpURL}>{t("portal.help_center")}</a>} /> : <>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("portal.list.search")} placeholder={t("portal.list.search")} className="h-9 w-full max-w-xs rounded-md border border-line bg-surface px-3 text-sm placeholder:text-fg-3 focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]" />
