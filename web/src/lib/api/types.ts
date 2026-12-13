@@ -141,6 +141,8 @@ export type Invitation = {
   expires_at: string;
   created_at: string;
   invited_by: UserRef | null;
+  /** The teams (departments) the person joins on accepting. */
+  team_ids: string[];
 };
 // Teams, brands, widgets and routing (contracts/teams.md).
 export type TeamRole = "lead" | "member" | "observer";

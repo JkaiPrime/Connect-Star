@@ -149,6 +149,9 @@
     "attempts_other": "{{count}} tentativas",
     "discard": "Descartar",
     "discardTitle": "Apagar o que o provedor ainda guarda?",
-    "discardBody": "As mensagens e os arquivos ainda não entregues são apagados e o WhatsApp não os enviará de novo. Exige login recente com o segundo fator e fica registrado na auditoria."
+    "discardBody": "As mensagens e os arquivos ainda não entregues são apagados e o WhatsApp não os enviará de novo. Exige login recente com o segundo fator e fica registrado na auditoria.",
+    "failedTitle_many": "{{count}} entregas com falha",
+    "keptTitle_many": "{{count}} sessões do provedor retidas",
+    "attempts_many": "{{count}} tentativas"
   }
 }

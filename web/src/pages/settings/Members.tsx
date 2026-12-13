@@ -4,7 +4,7 @@ import { Clock, IdCard, Link2, LogOut, MoreHorizontal, Send, ShieldCheck, Trash2
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsPage, Section, ListRow } from "@/components/layout";
-import { ListSkeleton, RolePill, roleTone, StatePill, SummaryStrip } from "@/components/settings2/bits";
+import { ListSkeleton, RolePill, roleText, roleTone, StatePill, SummaryStrip } from "@/components/settings2/bits";
 import { MemberProfileFields, profileChanges, profileDirty, profileOf, useSaveProfile } from "@/components/settings2/MemberProfileFields";
 import { MemberTeams } from "@/components/settings2/memberTeams";
 import { MemberFilterBar, useMemberFilters } from "@/components/settings2/MemberFilterBar";
@@ -15,6 +15,7 @@ import { SettingsEmpty } from "@/components/settings2/SettingsEmpty";
 import { tone as tones } from "@/lib/tones";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { copyText } from "@/components/ui/copy-button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, Drawer } from "@/components/ui/dialog";
@@ -34,12 +35,6 @@ import { PlanLimitHint, showLimit } from "@/components/billing/PlanLimit";
 import { useLimit } from "@/components/billing/hooks";
 import { useVarSuggest } from "@/components/templates/extension";
 
-const roleLabel: Record<Role, string> = { owner: "Owner", admin: "Admin", agent: "Agent", viewer: "Viewer" };
-const roleHint: Record<Exclude<Role, "owner">, string> = {
-  admin: "Manages settings, mailboxes and members",
-  agent: "Works tickets, contacts and articles",
-  viewer: "Reads everything, changes nothing",
-};
 
 /** Which roles `me` may hand out, and whether they may manage `target` at all. */
 type DeleteRule = "off" | "own" | "all";
@@ -60,13 +55,18 @@ export default function Members() {
   const role = useRole();
   const [inviteOpen, setInviteOpen] = useState(false);
   const limit = useLimit("members");
+  const me = useSession((s) => s.user!.id);
+  const { teams } = useTeams();
+  // A team lead (the department manager) invites into the teams they lead; admins invite anyone.
+  const leads = teams.some((tm) => tm.members.some((m) => m.user_id === me && m.role === "lead"));
+  const canInvite = atLeast(role, "admin") || leads;
   return (
     <SettingsPage
       wide
       title={t("members.title")}
       description={t("members.description")}
       actions={
-        atLeast(role, "admin") && (
+        canInvite && (
           <Button
             variant="primary"
             icon={<UserPlus className="size-3.5" />}
@@ -79,8 +79,8 @@ export default function Members() {
     >
       {atLeast(role, "admin") && <PlanLimitHint kind="members" className="-mt-3" />}
       <MemberSummary />
-      <MembersList onInvite={atLeast(role, "admin") ? () => (limit.atLimit ? showLimit("members", limit.max) : setInviteOpen(true)) : undefined} />
-      {atLeast(role, "admin") && <Invitations />}
+      <MembersList onInvite={canInvite ? () => (limit.atLimit ? showLimit("members", limit.max) : setInviteOpen(true)) : undefined} />
+      {canInvite && <Invitations />}
       {inviteOpen && <InviteDialog onClose={() => setInviteOpen(false)} />}
     </SettingsPage>
   );
@@ -94,6 +94,7 @@ function MembersList({ onInvite }: { onInvite?: () => void }) {
   const confirm = useConfirm();
   const navigate = useNavigate();
   const role = useRole();
+  const { t: ui } = useTranslation("ui");
   const meId = useSession((s) => s.user!.id);
   const { data, isLoading } = useQuery(q.members());
   const admin = atLeast(role, "admin");
@@ -250,12 +251,12 @@ function MembersList({ onInvite }: { onInvite?: () => void }) {
                       {manageable ? (
                         <Select
                           size="sm"
-                          aria-label={`Role for ${m.user.name}`}
+                          aria-label={t("members.roleFor", { name: m.user.name })}
                           value={m.role}
                           onChange={(v) => changeRole.mutate({ uid: m.user.id, role: v })}
                           options={grantable(role)
                             .concat(m.role === "admin" && role !== "owner" ? ["admin"] : [])
-                            .map((r) => ({ value: r, label: roleLabel[r], icon: <RoleDot role={r} /> }))}
+                            .map((r) => ({ value: r, label: ui(roleText[r]), icon: <RoleDot role={r} /> }))}
                         />
                       ) : (
                         <span className="flex h-7 items-center px-0.5">
@@ -432,6 +433,7 @@ function Invitations() {
   const qc = useQueryClient();
   const confirm = useConfirm();
   const { data, isLoading } = useQuery(q.invitations());
+  const { teams } = useTeams();
 
   const revoke = async (inv: Invitation) => {
     const prev = qc.getQueryData<Invitation[]>(qk.invitations);
@@ -479,6 +481,9 @@ function Invitations() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="mono truncate text-[12.5px] text-fg">{inv.email}</div>
+                  {inv.team_ids.length > 0 && (
+                    <div className="truncate text-xs text-fg-3">{inv.team_ids.map((id) => teams.find((tm) => tm.id === id)?.name).filter(Boolean).join(", ")}</div>
+                  )}
                   <div className="text-xs text-fg-3">
                     {inv.invited_by ? t("members.invites.by", { name: inv.invited_by.name, when: relLong(inv.created_at) }) : t("members.invites.at", { when: relLong(inv.created_at) })}
                   </div>
@@ -531,9 +536,16 @@ const emailRe = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
 function InviteDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("settings");
+  const { t: ui } = useTranslation("ui");
   const qc = useQueryClient();
   const role = useRole();
-  const options = grantable(role);
+  const me = useSession((s) => s.user!.id);
+  const { teams } = useTeams();
+  const admin = atLeast(role, "admin");
+  // An admin picks any department, or none; a team lead must pick, among the teams they lead.
+  const choices = admin ? teams : teams.filter((tm) => tm.members.some((m) => m.user_id === me && m.role === "lead"));
+  const options = admin ? grantable(role) : (["agent", "viewer"] as const);
+  const [teamIds, setTeamIds] = useState<string[]>([]);
   const [emails, setEmails] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [inviteRole, setInviteRole] = useState<Exclude<Role, "owner">>("agent");
@@ -546,19 +558,20 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     const good = parts.filter((p) => emailRe.test(p));
     setEmails((cur) => Array.from(new Set([...cur, ...good])));
     setText(bad.join(" "));
-    setError(bad.length ? `${bad[0]} doesn't look like an email address.` : null);
+    setError(bad.length ? t("members.inviteDialog.badEmail", { email: bad[0] }) : null);
   };
 
   const send = async () => {
     const pending = text.trim() ? [...emails, ...text.split(/[\s,;]+/).filter((p) => emailRe.test(p.trim()))] : emails;
-    if (!pending.length) return setError("Add at least one email address.");
+    if (!pending.length) return setError(t("members.inviteDialog.needEmail"));
+    if (!admin && !teamIds.length) return setError(t("members.inviteDialog.needTeam"));
     setBusy(true);
     setError(null);
     const failed: string[] = [];
     let lastError: unknown = null;
     for (const email of pending) {
       try {
-        await api.invitations.create({ email, role: inviteRole });
+        await api.invitations.create({ email, role: inviteRole, ...(teamIds.length ? { team_ids: teamIds } : {}) });
       } catch (e) {
         failed.push(email);
         lastError = e;
@@ -568,7 +581,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     void qc.invalidateQueries({ queryKey: qk.invitations });
     void qc.invalidateQueries({ queryKey: qk.billing, exact: true });
     const sent = pending.length - failed.length;
-    if (sent) toast.success(sent === 1 ? "Invitation sent" : `${sent} invitations sent`);
+    if (sent) toast.success(t("members.inviteDialog.sent", { count: sent }));
     if (failed.length) {
       setEmails(failed);
       setText("");
@@ -609,7 +622,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
                   {e}
                   <button
                     type="button"
-                    aria-label={`Remove ${e}`}
+                    aria-label={t("members.inviteDialog.remove", { email: e })}
                     onClick={() => setEmails((cur) => cur.filter((x) => x !== e))}
                     className="flex size-5 items-center justify-center rounded text-fg-3 hover:bg-active hover:text-fg"
                   >
@@ -637,7 +650,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
                   e.preventDefault();
                   commit(text + " " + e.clipboardData.getData("text"));
                 }}
-                placeholder={emails.length ? "" : "name@company.com, another@company.com"}
+                placeholder={emails.length ? "" : t("members.inviteDialog.placeholder")}
                 className="h-6 min-w-[180px] flex-1 bg-transparent px-1 text-[13px] outline-none placeholder:text-fg-4"
               />
             </div>
@@ -664,14 +677,28 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
                 <span className="flex-1">
                   <span className="flex items-center gap-1.5 text-[13px] font-medium">
                     <RoleDot role={r} />
-                    {roleLabel[r]}
+                    {ui(roleText[r])}
                   </span>
-                  <span className="block text-xs text-fg-3">{roleHint[r]}</span>
+                  <span className="block text-xs text-fg-3">{t(`members.inviteDialog.hint.${r}`)}</span>
                 </span>
               </button>
             ))}
           </div>
         </div>
+        {choices.length > 0 && (
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-[12.5px] font-medium">{t("members.inviteDialog.departments")}</legend>
+            <p className="text-xs text-fg-3">{admin ? t("members.inviteDialog.departmentsHintAdmin") : t("members.inviteDialog.departmentsHintLead")}</p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+              {choices.map((tm) => (
+                <label key={tm.id} className="flex items-center gap-2 text-[13px]">
+                  <Checkbox checked={teamIds.includes(tm.id)} onCheckedChange={(on) => setTeamIds((cur) => (on ? [...cur, tm.id] : cur.filter((x) => x !== tm.id)))} aria-label={tm.name} />
+                  <bdi>{tm.name}</bdi>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
       </div>
     </Dialog>
   );

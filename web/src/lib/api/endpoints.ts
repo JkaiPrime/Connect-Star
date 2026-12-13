@@ -423,7 +423,7 @@ export const api = {
   },
   invitations: {
     list: (q?: ListQuery) => http.get<T.Page<T.Invitation>>("/v1/invitations", { query: q }),
-    create: (b: { email: string; role: T.Role }) => http.create<T.Invitation>("/v1/invitations", b),
+    create: (b: { email: string; role: T.Role; team_ids?: string[] }) => http.create<T.Invitation>("/v1/invitations", b),
     revoke: (id: string) => http.del(`/v1/invitations/${id}`),
     link: (id: string) => http.post<{ url: string; expires_at: string }>(`/v1/invitations/${id}/link`),
     resend: (id: string) => http.post<T.Invitation>(`/v1/invitations/${id}/resend`),

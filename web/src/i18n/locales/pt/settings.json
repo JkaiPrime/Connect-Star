@@ -199,7 +199,23 @@
       "description": "Eles recebem um e-mail com um link para entrar. Você também pode copiar o link nos convites pendentes. Os links expiram após 7 dias.",
       "send": "Enviar convites",
       "emails": "Endereços de e-mail",
-      "emailsHint": "Separe os endereços com vírgulas ou espaços."
+      "emailsHint": "Separe os endereços com vírgulas ou espaços.",
+      "badEmail": "{{email}} não parece um endereço de e-mail.",
+      "needEmail": "Adicione ao menos um endereço de e-mail.",
+      "needTeam": "Escolha ao menos um departamento que você lidera.",
+      "sent_one": "Convite enviado",
+      "sent_other": "{{count}} convites enviados",
+      "remove": "Remover {{email}}",
+      "placeholder": "nome@empresa.com.br, outro@empresa.com.br",
+      "departments": "Departamento",
+      "departmentsHintAdmin": "Opcional. A pessoa entra nestes departamentos ao aceitar.",
+      "departmentsHintLead": "A pessoa entra nestes departamentos ao aceitar. Você só pode convidar para departamentos que lidera.",
+      "hint": {
+        "admin": "Gerencia configurações, caixas de e-mail e membros",
+        "agent": "Atende tickets, contatos e artigos",
+        "viewer": "Lê tudo, não altera nada"
+      },
+      "sent_many": "{{count}} convites enviados"
     },
     "emptyTips": {
       "roles": "Os papéis decidem o que cada pessoa pode fazer",
@@ -218,7 +234,8 @@
       "off": "Não exclui mensagens",
       "own": "Exclui as próprias notas",
       "all": "Exclui notas e respostas de qualquer agente"
-    }
+    },
+    "roleFor": "Papel de {{name}}"
   },
   "teams": {
     "title": "Departamentos",

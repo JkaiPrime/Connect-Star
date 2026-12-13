@@ -409,8 +409,8 @@ function seedMargin(): WsData {
   ];
 
   ws.invitations = [
-    { id: uuid(), token: "inv_demo", email: "rafael@margin.app", role: "agent", expires_at: iso(NOW + 5 * DAY), created_at: ago(2 * DAY), invited_by: userRef(uid("maya")) },
-    { id: uuid(), token: "inv_demo2", email: "noor@margin.app", role: "admin", expires_at: iso(NOW + 6 * DAY), created_at: ago(1 * DAY), invited_by: userRef(uid("jonas")) },
+    { id: uuid(), token: "inv_demo", email: "rafael@margin.app", role: "agent", expires_at: iso(NOW + 5 * DAY), created_at: ago(2 * DAY), invited_by: userRef(uid("maya")), team_ids: [] },
+    { id: uuid(), token: "inv_demo2", email: "noor@margin.app", role: "admin", expires_at: iso(NOW + 6 * DAY), created_at: ago(1 * DAY), invited_by: userRef(uid("jonas")), team_ids: [] },
   ];
 
   // Tags, SLA, mailboxes.
