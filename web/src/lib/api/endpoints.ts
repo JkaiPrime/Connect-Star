@@ -879,6 +879,9 @@ export const api = {
     ofTicket: (id: string) => http.get<T.TicketServiceRequest | null>(`/v1/tickets/${encodeURIComponent(id)}/service-request`),
     /** Sensitive values by field path; a 404 means the reader may not change the ticket. */
     reveal: (id: string) => http.post<{ values: Record<string, string> }>(`/v1/tickets/${encodeURIComponent(id)}/service-request/reveal`),
+    revealGrants: () => http.get<{ data: T.ServiceRevealGrant[] }>("/v1/service-reveal-grants"),
+    grantReveal: (userId: string) => http.put<void>(`/v1/service-reveal-grants/${userId}`),
+    revokeReveal: (userId: string) => http.del(`/v1/service-reveal-grants/${userId}`),
     definitions: () => http.get<T.Page<T.ServiceDefinition>>("/v1/service-definitions"),
     definition: (id: string) => http.get<T.ServiceDefinition>(`/v1/service-definitions/${id}`),
     updateDefinition: (id: string, b: T.ServiceDefinitionPatch) => http.patch<T.ServiceDefinition>(`/v1/service-definitions/${id}`, b),

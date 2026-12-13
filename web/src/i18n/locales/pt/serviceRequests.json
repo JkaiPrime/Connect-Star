@@ -6,7 +6,13 @@
     "button": "Revelar dados sensíveis",
     "hide": "Ocultar",
     "readOnly": "Você pode ler este chamado, mas só quem pode alterá-lo revela dados sensíveis.",
-    "cell": "Linha {{row}}, {{field}}"
+    "cell": "Linha {{row}}, {{field}}",
+    "grantsTitle": "Quem pode revelar dados sensíveis",
+    "grantsDescription": "Acessar uma solicitação não permite revelar seus dados sensíveis. Só as pessoas listadas aqui podem, e cada revelação é registrada.",
+    "grantsEmpty": "Ninguém pode revelar dados sensíveis ainda.",
+    "pickMember": "Escolha um membro",
+    "grant": "Permitir",
+    "revoke": "Retirar"
   },
   "settings": {
     "title": "Solicitações de serviço",

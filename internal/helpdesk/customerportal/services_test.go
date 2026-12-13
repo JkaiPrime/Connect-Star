@@ -155,17 +155,67 @@ func TestServiceRequestFlow(t *testing.T) {
 	}
 	e.Do("GET", path, global.As(ws), nil).Want(t, 200)
 	e.Do("GET", path, other.As(ws), nil).Want(t, 404)
+	// Reaching and changing the ticket is not the permission to reveal: it is granted to a person by an administrator.
 	var rev struct{ Values map[string]string }
+	e.Do("POST", path+"/reveal", comercial.As(ws), nil).Want(t, 403)
+	canReveal := func(a hdtest.Auth) bool {
+		var v struct {
+			CanReveal bool `json:"can_reveal"`
+		}
+		if r := e.Do("GET", path, a, nil); r.Status == 200 {
+			r.JSON(t, &v)
+		}
+		return v.CanReveal
+	}
+	if canReveal(comercial.As(ws)) {
+		t.Fatal("can_reveal without the permission")
+	}
+	grant := func(u uuid.UUID) string { return "/v1/service-reveal-grants/" + u.String() }
+	e.Do("PUT", grant(comercial.ID), comercial.As(ws), nil).Want(t, 403) // an agent cannot grant itself
+	e.Do("PUT", grant(global.ID), ws.Admin.As(ws), nil).Want(t, 204)
+	e.Do("PUT", grant(comercial.ID), ws.Admin.As(ws), nil).Want(t, 204)
+	e.Do("PUT", grant(comercial.ID), ws.Admin.As(ws), nil).Want(t, 204) // idempotent
+	e.Do("PUT", grant(ws.Viewer.ID), ws.Admin.As(ws), nil).Want(t, 404) // a viewer reads only
+	e.Do("PUT", grant(uuid.New()), ws.Admin.As(ws), nil).Want(t, 404)   // not a member
+	if !canReveal(comercial.As(ws)) || canReveal(other.As(ws)) || canReveal(ws.Viewer.As(ws)) {
+		t.Fatal("can_reveal does not follow the permission")
+	}
 	e.Do("POST", path+"/reveal", comercial.As(ws), nil).Want(t, 200).JSON(t, &rev)
 	if rev.Values["responsavel_cpf"] != "52998224725" {
 		t.Fatalf("reveal: %v", rev.Values)
 	}
+	// Even with the permission, a global reader cannot change the ticket, so it cannot reveal.
 	e.Do("POST", path+"/reveal", global.As(ws), nil).Want(t, 404)
 	e.Do("POST", path+"/reveal", other.As(ws), nil).Want(t, 404)
+	if canReveal(global.As(ws)) {
+		t.Fatal("global reader sees can_reveal")
+	}
 	var audited int
 	e.Scalar(`SELECT count(*) FROM audit_logs WHERE workspace_id = $1 AND action = 'service_request.sensitive_revealed'`, &audited, ws.ID)
 	if audited != 1 {
 		t.Fatalf("audit entries: %d", audited)
+	}
+	var detail string
+	e.Scalar(`SELECT coalesce(string_agg(data::text, ''), '') FROM audit_logs WHERE workspace_id = $1`, &detail, ws.ID)
+	if strings.Contains(detail, "52998224725") {
+		t.Fatal("a revealed value reached the audit log")
+	}
+	// Repeated reveals are bounded per person.
+	limited := false
+	for i := 0; i < 40 && !limited; i++ {
+		limited = e.Do("POST", path+"/reveal", comercial.As(ws), nil).Status == 429
+	}
+	if !limited {
+		t.Fatal("reveals are not rate limited")
+	}
+	// Revocation takes effect at once; so does leaving the workspace.
+	e.Do("DELETE", grant(comercial.ID), ws.Admin.As(ws), nil).Want(t, 204)
+	e.Do("POST", path+"/reveal", comercial.As(ws), nil).Want(t, 403)
+	e.Exec(`DELETE FROM members WHERE workspace_id = $1 AND user_id = $2`, ws.ID, global.ID)
+	var left int
+	e.Scalar(`SELECT count(*) FROM service_reveal_grants WHERE workspace_id = $1`, &left, ws.ID)
+	if left != 0 {
+		t.Fatalf("grants after removal: %d", left)
 	}
 }
 

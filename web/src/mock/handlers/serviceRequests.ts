@@ -24,6 +24,7 @@ const catalogs: ServiceCatalog[] = [{ key: "systems", version: 1, label: "System
 
 export function registerServiceRequests() {
   get("/v1/tickets/:id/service-request", () => null);
+  get("/v1/service-reveal-grants", () => ({ data: [] }));
   get("/v1/service-definitions", () => ({ data: definitions.map(({ schema: _schema, ...d }) => d), next_cursor: null }));
   get("/v1/service-definitions/:id", (ctx) => {
     const d = definitions.find((x) => x.id === ctx.params.id);

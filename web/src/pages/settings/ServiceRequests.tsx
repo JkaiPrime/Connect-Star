@@ -165,6 +165,8 @@ export default function ServiceRequests() {
         )}
       </Section>
 
+      <RevealGrants />
+
       {editing && <EditDialog def={editing} onClose={() => setEditing(null)} />}
     </SettingsPage>
   );
@@ -278,5 +280,55 @@ function EditDialog({ def, onClose }: { def: ServiceDefinition; onClose: () => v
         )}
       </div>
     </Dialog>
+  );
+}
+
+/** Who may reveal sealed personal data. Reaching a ticket never grants it; an administrator names the people. */
+function RevealGrants() {
+  const { t } = useTranslation("serviceRequests");
+  const qc = useQueryClient();
+  const grants = useQuery(q.serviceRevealGrants());
+  const members = useQuery(q.members());
+  const [pick, setPick] = useState(NONE);
+  const [error, setError] = useState<string | null>(null);
+  const done = () => void qc.invalidateQueries({ queryKey: ["serviceRevealGrants"] });
+  const onError = (e: unknown) => setError(errorMessage(e));
+  const grant = useMutation({ mutationFn: (id: string) => api.serviceRequests.grantReveal(id), onSuccess: () => { setError(null); setPick(NONE); done(); }, onError });
+  const revoke = useMutation({ mutationFn: (id: string) => api.serviceRequests.revokeReveal(id), onSuccess: () => { setError(null); done(); }, onError });
+  const granted = new Set((grants.data ?? []).map((g) => g.user_id));
+  const options = [
+    { value: NONE, label: t("reveal.pickMember") },
+    ...(members.data ?? []).filter((m) => m.role !== "viewer" && !m.suspended_at && !granted.has(m.user.id)).map((m) => ({ value: m.user.id, label: m.user.name })),
+  ];
+  return (
+    <Section
+      flush
+      title={t("reveal.grantsTitle")}
+      description={t("reveal.grantsDescription")}
+      actions={
+        <div className="flex items-center gap-2">
+          <Select size="sm" className="w-48" aria-label={t("reveal.pickMember")} value={pick} options={options} onChange={setPick} />
+          <Button size="sm" disabled={pick === NONE} loading={grant.isPending} onClick={() => grant.mutate(pick)}>
+            {t("reveal.grant")}
+          </Button>
+        </div>
+      }
+    >
+      {error && <p role="alert" className="px-4 py-2 text-[12.5px] text-danger">{error}</p>}
+      {!grants.data?.length ? (
+        <p className="px-4 py-3 text-[13px] text-fg-3">{t("reveal.grantsEmpty")}</p>
+      ) : (
+        <ul className="divide-y divide-line-soft">
+          {grants.data.map((g) => (
+            <li key={g.user_id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[13px]" data-testid="reveal-grant">
+              {g.name}
+              <Button size="sm" variant="ghost" loading={revoke.isPending && revoke.variables === g.user_id} onClick={() => revoke.mutate(g.user_id)}>
+                {t("reveal.revoke")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }

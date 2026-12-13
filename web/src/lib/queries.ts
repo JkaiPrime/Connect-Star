@@ -627,6 +627,7 @@ export const q = {
   serviceDefinitions: () => list(qk.serviceDefinitions, api.serviceRequests.definitions),
   serviceDefinition: (id: string) => queryOptions({ queryKey: qk.serviceDefinition(id), queryFn: () => api.serviceRequests.definition(id) }),
   serviceCatalogs: () => list(qk.serviceCatalogs, api.serviceRequests.catalogs),
+  serviceRevealGrants: () => queryOptions({ queryKey: ["serviceRevealGrants"] as const, queryFn: async () => (await api.serviceRequests.revealGrants()).data }),
   wikiRevisions: (id: string) => list(qk.wikiRevisions(id), () => api.wiki.revisions(id)),
   wikiRevision: (id: string, rid: string) => queryOptions({ queryKey: qk.wikiRevision(id, rid), queryFn: () => api.wiki.revision(id, rid), staleTime: Infinity }),
   wikiBacklinks: (id: string) => list(qk.wikiBacklinks(id), () => api.wiki.backlinks(id)),

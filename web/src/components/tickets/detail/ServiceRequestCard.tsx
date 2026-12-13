@@ -45,7 +45,7 @@ export function ServiceRequestCard({ ticketId }: { ticketId: string }) {
           <span className="truncate">{data.definition_name}</span>
           <span className="mono shrink-0 text-[11px] font-normal text-fg-3">{t("card.version", { n: data.version })}</span>
         </button>
-        {data.has_sensitive &&
+        {data.has_sensitive && data.can_reveal &&
           (values ? (
             <Button size="sm" variant="ghost" icon={<EyeOff />} onClick={() => reveal.reset()}>
               {t("reveal.hide")}

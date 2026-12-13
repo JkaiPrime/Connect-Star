@@ -15,6 +15,7 @@ const request: TicketServiceRequest = {
   definition_name: "Merchant onboarding",
   version: 3,
   has_sensitive: true,
+  can_reveal: true,
   created_at: "2026-10-01T00:00:00Z",
   display: {
     rows: [
@@ -73,6 +74,11 @@ describe("ServiceRequestCard", () => {
 
   it("offers no reveal when nothing is sensitive", async () => {
     await mount({ ...request, has_sensitive: false });
+    expect(el.textContent).not.toContain("Reveal sensitive data");
+  });
+
+  it("offers no reveal without the reveal permission", async () => {
+    await mount({ ...request, can_reveal: false });
     expect(el.textContent).not.toContain("Reveal sensitive data");
   });
 

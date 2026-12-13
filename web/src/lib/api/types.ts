@@ -1193,7 +1193,8 @@ export type ServiceRequestDisplay = {
   rows: { key: string; label: string; value: string; masked?: boolean }[];
   tables: { key: string; label: string; columns: string[]; rows: string[][] }[];
 };
-export type TicketServiceRequest = { definition_id: string; definition_name: string; version: number; display: ServiceRequestDisplay; has_sensitive: boolean; created_at: string };
+export type TicketServiceRequest = { definition_id: string; definition_name: string; version: number; display: ServiceRequestDisplay; has_sensitive: boolean; can_reveal: boolean; created_at: string };
+export type ServiceRevealGrant = { user_id: string; name: string; created_at: string };
 
 /** A product update the help center publishes at /changelog (contracts/api.md "Changelog"). */
 export type ChangelogEntry = {

@@ -64,6 +64,7 @@ type SvcStoredRequest struct {
 	Version           int               `json:"version"`
 	SvcRequestDisplay SvcRequestDisplay `json:"display"`
 	HasSensitive      bool              `json:"has_sensitive"`
+	CanReveal         bool              `json:"can_reveal" doc:"The caller may reveal the sealed values: the reveal permission and a ticket they may change"`
 	CreatedAt         time.Time         `json:"created_at"`
 }
 
@@ -252,6 +253,7 @@ type defPatch struct {
 
 // Register adds the administration of the service catalog and the employees' view of a request.
 func Register(d *deps.Deps, api huma.API) {
+	registerGrants(api, d)
 	huma.Register(api, huma.Operation{OperationID: "import-service-catalog", Method: http.MethodPost, Path: "/v1/service-catalogs/import", DefaultStatus: 201,
 		Summary: "Import a reference catalog", Description: "Every import is a new version; forms keep the version they were published against.", Tags: tags},
 		func(ctx context.Context, in *struct{ Body SvcCatalogBundle }) (*struct{ Body catalogRow }, error) {
@@ -464,6 +466,13 @@ func Register(d *deps.Deps, api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			var r SvcStoredRequest
+			if p.Kind == auth.KindUser && !p.Assistant && !p.ViaAssistant && p.GrantID == uuid.Nil && p.Role != auth.RoleViewer {
+				if _, verr := domain.LoadVisibleTicket(ctx, d.DB.Pool, p, id); verr == nil {
+					if r.CanReveal, err = canReveal(ctx, d.DB.Pool, p); err != nil {
+						return nil, httpx.Wrap(err)
+					}
+				}
+			}
 			var raw []byte
 			var sealed []byte
 			err = d.DB.Pool.QueryRow(ctx, `SELECT definition_id, definition_name, version, display, sensitive_enc IS NOT NULL, created_at
@@ -517,6 +526,14 @@ func Register(d *deps.Deps, api huma.API) {
 				// LoadVisibleTicket: the visibility of a write, which a global reader does not have.
 				if _, err := domain.LoadVisibleTicket(ctx, tx, p, id); err != nil {
 					return err
+				}
+				if ok, err := canReveal(ctx, tx, p); err != nil {
+					return err
+				} else if !ok {
+					return httpx.Forbidden()
+				}
+				if !d.Limiter.Allow("svcreq:reveal:"+p.WorkspaceID.String()+":"+p.UserID.String(), revealsPerHour, time.Hour) {
+					return httpx.E(http.StatusTooManyRequests, "rate_limited", "Too many reveals. Try again later.")
 				}
 				var sealed []byte
 				if err := tx.QueryRow(ctx, `SELECT sensitive_enc FROM service_requests WHERE workspace_id = $1 AND ticket_id = $2`, p.WorkspaceID, id).Scan(&sealed); err != nil {
