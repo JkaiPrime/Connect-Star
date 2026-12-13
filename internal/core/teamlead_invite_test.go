@@ -78,6 +78,20 @@ func TestTeamLeadInvitations(t *testing.T) {
 		t.Errorf("lead replaced an admin invitation: %d %s", r.Status, r.Raw)
 	}
 
+	// An admin invitation, even into a team the lead leads, is not the lead's to see, resend, revoke or replace.
+	adm := owner.do("POST", "/v1/invitations", map[string]any{"email": uniqueEmail(t, "adm2"), "role": "admin", "team_ids": []string{teamA}})
+	if adm.Status != 201 {
+		t.Fatalf("admin invite into a team: %d %s", adm.Status, adm.Raw)
+	}
+	if r := lead.do("DELETE", "/v1/invitations/"+adm.str("id"), nil); r.Status != 404 {
+		t.Errorf("lead revoked an admin invitation: %d", r.Status)
+	}
+	if r := lead.do("POST", "/v1/invitations/"+adm.str("id")+"/resend", nil); r.Status != 404 {
+		t.Errorf("lead resent an admin invitation: %d", r.Status)
+	}
+	if r := lead.do("POST", "/v1/invitations", map[string]any{"email": adm.str("email"), "role": "viewer", "team_ids": []string{teamA}}); r.Status != 409 {
+		t.Errorf("lead replaced an admin invitation: %d", r.Status)
+	}
 	// Accepting places the person on teamA as a member, and only there; a replay finds nothing.
 	hire := e.client()
 	reg := hire.do("POST", "/v1/auth/register", map[string]any{"email": email, "password": goodPassword, "name": "New Hire", "invite_token": tok})

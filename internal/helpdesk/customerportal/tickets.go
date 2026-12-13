@@ -287,6 +287,9 @@ func (s *service) registerTickets(api huma.API) {
 				return err
 			}
 			list := atts[m.ID]
+			if len(list) != len(files) { // a concurrent reply took a file: roll this one back rather than drop it silently
+				return httpx.E(http.StatusConflict, "file_in_use", "A file was already sent with another message. Add it again.")
+			}
 			if list == nil {
 				list = []customerAttachment{}
 			}

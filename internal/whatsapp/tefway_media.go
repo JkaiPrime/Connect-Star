@@ -153,7 +153,12 @@ func (s *Service) pullTefwayMedia(ctx context.Context, a jobs.WhatsAppMediaArgs)
 		return err
 	}
 	if reason != "" {
-		return s.setMediaState(ctx, a, mediaFailed, reason)
+		// Refused here for good (too large, refused type, integrity): the provider's copy is no longer owed to anyone.
+		if err := s.setMediaState(ctx, a, mediaFailed, reason); err != nil {
+			return err
+		}
+		_ = res.Body.Close() // the unread body must not hold the connection the acknowledgment needs
+		return ackTefwayMedia(ctx, cl, creds.SessionToken, a.AttachmentID)
 	}
 	// Only now is the file durably ours: the transaction that linked it has committed.
 	return ackTefwayMedia(ctx, cl, creds.SessionToken, a.AttachmentID)

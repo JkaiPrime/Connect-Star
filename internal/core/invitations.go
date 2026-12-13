@@ -121,7 +121,7 @@ func (s *svc) registerInvitations(api huma.API) {
 			}
 			rows, err := s.d.DB.Pool.Query(ctx, invitationSelect+` WHERE i.workspace_id = $1 AND i.accepted_at IS NULL
 				AND (i.created_at, i.id) < ($2, $3)
-				AND ($5 OR (cardinality(i.team_ids) > 0 AND i.team_ids <@ $6::uuid[])) ORDER BY i.created_at DESC, i.id DESC LIMIT $4`,
+				AND ($5 OR (cardinality(i.team_ids) > 0 AND i.team_ids <@ $6::uuid[] AND i.role <> 'admin')) ORDER BY i.created_at DESC, i.id DESC LIMIT $4`,
 				p.WorkspaceID, cur.T, cur.ID, in.Limit+1, sc.admin, sc.led)
 			if err != nil {
 				return nil, httpx.Wrap(err)
@@ -186,7 +186,7 @@ func (s *svc) registerInvitations(api huma.API) {
 					// A lead never replaces an invitation outside their teams.
 					var foreign bool
 					if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM invitations WHERE workspace_id = $1 AND email = $2 AND accepted_at IS NULL
-						AND NOT (cardinality(team_ids) > 0 AND team_ids <@ $3::uuid[]))`, p.WorkspaceID, email, sc.led).Scan(&foreign); err != nil {
+						AND NOT (cardinality(team_ids) > 0 AND team_ids <@ $3::uuid[] AND role <> 'admin'))`, p.WorkspaceID, email, sc.led).Scan(&foreign); err != nil {
 						return err
 					}
 					if foreign {
@@ -280,7 +280,7 @@ func (s *svc) registerInvitations(api huma.API) {
 			}
 			err = s.tx(ctx, func(tx pgx.Tx) error {
 				tag, err := tx.Exec(ctx, `DELETE FROM invitations WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL
-					AND ($3 OR (cardinality(team_ids) > 0 AND team_ids <@ $4::uuid[]))`, id, p.WorkspaceID, sc.admin, sc.led)
+					AND ($3 OR (cardinality(team_ids) > 0 AND team_ids <@ $4::uuid[] AND role <> 'admin'))`, id, p.WorkspaceID, sc.admin, sc.led)
 				if err != nil {
 					return err
 				}
@@ -364,7 +364,7 @@ func (s *svc) registerInvitations(api huma.API) {
 				if err != nil {
 					return err
 				}
-				if !sc.covers(inv.teams) {
+				if !sc.covers(inv.teams) || (!sc.admin && inv.role == string(auth.RoleAdmin)) {
 					return httpx.NotFound("Invitation")
 				}
 				var wsName, inviter string
