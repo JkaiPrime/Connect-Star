@@ -162,7 +162,7 @@
       "uploading": "업로드 중…"
     },
     "attachments": "첨부 파일",
-    "powered_by": "Powered by ConnectStar",
+    "powered_by": "Powered by {{product}}",
     "theme": {
       "label": "Theme: {{value}}",
       "light": "Light",

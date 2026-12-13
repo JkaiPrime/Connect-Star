@@ -172,7 +172,7 @@
       "uploading": "جارٍ الرفع…"
     },
     "attachments": "المرفقات",
-    "powered_by": "Powered by ConnectStar",
+    "powered_by": "Powered by {{product}}",
     "theme": {
       "label": "Theme: {{value}}",
       "light": "Light",

@@ -5,6 +5,7 @@
 // The brand zone spans the sidebar column and narrows with the rail, so the
 // crumbs always start where the work panel does.
 
+import { config } from "@/lib/config";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, FileText, FileUp, Mail, Menu as MenuIcon, Search, SquarePen } from "lucide-react";
 import { Fragment } from "react";
@@ -89,7 +90,7 @@ export function AppHeader() {
       <Link
         to="/inbox/$folder/{-$ticketId}"
         params={{ folder: "unassigned", ticketId: undefined }}
-        aria-label="Tefway Atendimento"
+        aria-label={config.productName}
         className={cn(
           "group flex h-full shrink-0 items-center gap-2 pl-2 pr-3 outline-none md:transition-[width,padding] md:duration-200 md:ease-out",
           collapsed ? "md:w-14 md:justify-center md:px-0" : "md:w-[var(--pane-nav-live,var(--pane-nav,15rem))] md:px-[18px]",
@@ -97,7 +98,7 @@ export function AppHeader() {
         )}
       >
         <Mark turn className="size-[18px] text-fg" />
-        <span className={cn("text-[15px] font-semibold tracking-[-0.035em] text-fg", collapsed ? "hidden" : "hidden md:inline")}>Tefway Atendimento</span>
+        <span className={cn("text-[15px] font-semibold tracking-[-0.035em] text-fg", collapsed ? "hidden" : "hidden md:inline")}>{config.productName}</span>
       </Link>
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-2">

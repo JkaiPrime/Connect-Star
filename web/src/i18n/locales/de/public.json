@@ -164,7 +164,7 @@
       "uploading": "Wird hochgeladen…"
     },
     "attachments": "Anhänge",
-    "powered_by": "Powered by ConnectStar",
+    "powered_by": "Powered by {{product}}",
     "theme": {
       "label": "Theme: {{value}}",
       "light": "Light",

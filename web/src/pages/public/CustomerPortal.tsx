@@ -55,7 +55,7 @@ export default function CustomerPortal() {
       {ready && <PortalNav slug={slug} helpURL={brand.help_url} current={mode === "home" ? "home" : mode === "list" || mode === "detail" ? "list" : mode === "new" ? "new" : "other"} signedIn={signedIn} onSignOut={signOut} />}
     </header>
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col py-8">{logoutError && <Notice>{t("portal.error")}</Notice>}{body}</main>
-    <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-line py-4 text-xs text-fg-4"><span>{t("portal.powered_by")}</span>{!brand?.locale_fixed && <LanguageSwitcher current={locale} />}</footer>
+    <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-line py-4 text-xs text-fg-4"><span>{t("portal.powered_by", { product: config.productName })}</span>{!brand?.locale_fixed && <LanguageSwitcher current={locale} />}</footer>
   </div>;
 }
 // The customer's way in through the brand's identity provider: the API starts it and brings them back here.

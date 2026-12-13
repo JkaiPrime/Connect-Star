@@ -166,7 +166,7 @@
       "uploading": "A carregar…"
     },
     "attachments": "Anexos",
-    "powered_by": "Powered by ConnectStar",
+    "powered_by": "Powered by {{product}}",
     "theme": {
       "label": "Tema: {{value}}",
       "light": "Claro",

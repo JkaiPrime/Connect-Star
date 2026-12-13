@@ -6,13 +6,14 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { Toaster } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { pageview } from "@/lib/analytics";
+import { config } from "@/lib/config";
 import { queryClient } from "@/lib/queryClient";
 import { onAccountFallback } from "@/lib/session";
 import { useDesktopNavigation } from "./useDesktopBridge";
 
 // A page-specific title takes precedence while translated route titles refresh.
 // Product identity shown in the browser title (the tab and history entries).
-const PRODUCT = "Tefway Atendimento";
+const PRODUCT = config.productName;
 let routeTitle = PRODUCT;
 let pageTitle: string | null = null;
 

@@ -166,7 +166,7 @@
       "uploading": "Téléversement…"
     },
     "attachments": "Pièces jointes",
-    "powered_by": "Powered by ConnectStar",
+    "powered_by": "Powered by {{product}}",
     "theme": {
       "label": "Theme: {{value}}",
       "light": "Light",

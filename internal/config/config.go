@@ -58,6 +58,8 @@ type Config struct {
 	CookieSecure           bool
 	CORSOrigins            []string
 	SignupEnabled          bool
+	// ProductName is the product name the app shows in its header, sign-in and browser title (PRODUCT_NAME).
+	ProductName string
 	// WorkspaceCreationClosed: only an operator (the admin panel) creates workspaces; members cannot start their own.
 	WorkspaceCreationClosed bool
 	TrustProxy              bool
@@ -498,6 +500,7 @@ func Load() (*Config, error) {
 		DatabaseURLDirect:       env("DATABASE_URL_DIRECT", ""),
 		CookieDomain:            env("COOKIE_DOMAIN", ""),
 		SignupEnabled:           envBool("SIGNUP_ENABLED", true),
+		ProductName:             env("PRODUCT_NAME", "ConnectStar"),
 		WorkspaceCreationClosed: !envBool("WORKSPACE_CREATION_ENABLED", true),
 		TrustProxy:              envBool("TRUST_PROXY", false),
 		UpdateCheck:             envBool("UPDATE_CHECK", true),
