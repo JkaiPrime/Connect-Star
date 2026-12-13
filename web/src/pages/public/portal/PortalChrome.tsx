@@ -32,7 +32,7 @@ export function PortalNav({ slug, helpURL, current, signedIn, onSignOut }: { slu
       {helpURL && <a href={helpURL} className={navItem}>{t("portal.nav.help")}</a>}
       <Link to="/portal/$slug/tickets" params={{ slug }} className={navItem} aria-current={current === "list" ? "page" : undefined}>{t("portal.nav.tickets")}</Link>
       <Link to="/portal/$slug/new" params={{ slug }} aria-current={current === "new" ? "page" : undefined}
-        className={cn(navItem, "bg-inverse text-inverse-fg hover:bg-inverse hover:text-inverse-fg hover:opacity-90 aria-[current=page]:bg-inverse aria-[current=page]:text-inverse-fg")}>{t("portal.nav.new")}</Link>
+        className={cn(navItem, "bg-inverse text-inverse-fg hover:bg-inverse hover:text-inverse-fg hover:opacity-90 active:opacity-75 aria-[current=page]:bg-inverse aria-[current=page]:text-inverse-fg")}>{t("portal.nav.new")}</Link>
       <ThemeToggle />
       {signedIn
         ? <button type="button" onClick={onSignOut} className={navItem}>{t("portal.sign_out")}</button>

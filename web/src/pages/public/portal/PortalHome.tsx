@@ -69,7 +69,7 @@ export function PortalHome({ slug, helpURL, signedIn }: { slug: string; helpURL:
             <p className="text-sm text-fg-3">{signedIn ? t("portal.home.recent_hint") : t("portal.home.cant_find_hint")}</p>
           </div>
           <div className="flex gap-2">
-            <Link to="/portal/$slug/new" params={{ slug }} className="inline-flex h-9 items-center rounded-md bg-inverse px-3.5 text-sm font-medium text-inverse-fg hover:opacity-90 focus-visible:shadow-[0_0_0_3px_var(--focus)]">{t("portal.new_request")}</Link>
+            <Link to="/portal/$slug/new" params={{ slug }} className="inline-flex h-9 items-center rounded-md bg-inverse px-3.5 text-sm font-medium text-inverse-fg hover:opacity-90 active:opacity-75 focus-visible:shadow-[0_0_0_3px_var(--focus)]">{t("portal.new_request")}</Link>
             <Link to="/portal/$slug/tickets" params={{ slug }} className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm font-medium hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">{t("portal.nav.tickets")}</Link>
           </div>
         </div>
