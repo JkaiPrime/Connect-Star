@@ -782,6 +782,7 @@ function Draggable({ rail, root, children }: { rail: boolean; root: React.RefObj
  * Mod+Alt+1..9 opens them in this order.
  */
 export function WorkspaceSwitcher() {
+  const { data: authConfig } = useQuery(q.authConfig());
   const ws = useWorkspace();
   const user = useSession((s) => s.user);
   const entries = useSwitcherEntries();
@@ -889,9 +890,11 @@ export function WorkspaceSwitcher() {
           </M.Group>
         ))}
         <MenuSeparator />
-        <MenuItem icon={<Plus />} onSelect={() => void navigate({ to: "/onboarding" })}>
-          {t("workspaces.create")}
-        </MenuItem>
+        {authConfig?.workspace_creation_enabled !== false && (
+          <MenuItem icon={<Plus />} onSelect={() => void navigate({ to: "/onboarding" })}>
+            {t("workspaces.create")}
+          </MenuItem>
+        )}
         <MenuItem icon={<Settings />} onSelect={() => void navigate({ to: "/settings/workspace" })}>
           {t("workspaces.settings")}
         </MenuItem>

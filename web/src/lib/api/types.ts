@@ -1817,6 +1817,8 @@ export type AuthConfig = {
   providers: AuthProvider[];
   password_login: boolean;
   signup_enabled: boolean;
+  /** false: only the instance operator creates workspaces, so the app offers no way to start one. Absent on older servers. */
+  workspace_creation_enabled?: boolean;
   turnstile_site_key: string | null;
   /** The VAPID public key browsers subscribe to web pushes with; null when the server sends none. */
   web_push_key: string | null;
