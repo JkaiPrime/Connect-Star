@@ -105,9 +105,11 @@ func (s *Service) pullTefwayMedia(ctx context.Context, a jobs.WhatsAppMediaArgs)
 		Media tefwayMediaMeta `json:"media"`
 	}
 	_ = json.Unmarshal(meta, &cur)
-	if cur.Media.Attachment != a.AttachmentID || cur.Media.State == mediaStored {
-		return nil // another file, or already done
+	if cur.Media.Attachment != a.AttachmentID {
+		return nil // another file
 	}
+	// A file already stored here is acknowledged again: an earlier acknowledgment may not have reached the provider.
+	alreadyStored := cur.Media.State == mediaStored
 	c, err := loadConnection(ctx, s.d.DB.Pool, a.WorkspaceID, a.ConnectionID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -117,11 +119,17 @@ func (s *Service) pullTefwayMedia(ctx context.Context, a jobs.WhatsAppMediaArgs)
 	}
 	creds, err := s.openTefwayCredentials(c)
 	if err != nil {
+		if alreadyStored {
+			return nil
+		}
 		return s.setMediaState(ctx, a, mediaFailed, mediaReasonUnavailable)
 	}
 	cl := s.tefwayClientFor(c.instance())
 	if cl == nil {
 		return &ProviderError{Kind: ProviderUnavailable, Msg: "provider not configured"}
+	}
+	if alreadyStored {
+		return ackTefwayMedia(ctx, cl, creds.SessionToken, a.AttachmentID)
 	}
 	res, err := cl.FetchMedia(ctx, creds.SessionToken, a.AttachmentID)
 	switch {
@@ -147,7 +155,18 @@ func (s *Service) pullTefwayMedia(ctx context.Context, a jobs.WhatsAppMediaArgs)
 	if reason != "" {
 		return s.setMediaState(ctx, a, mediaFailed, reason)
 	}
-	return nil
+	// Only now is the file durably ours: the transaction that linked it has committed.
+	return ackTefwayMedia(ctx, cl, creds.SessionToken, a.AttachmentID)
+}
+
+// ackTefwayMedia confirms the import to the provider. A provider that does not know the route or
+// the file (older candidates, a deleted session) has nothing to release; anything else retries the job.
+func ackTefwayMedia(ctx context.Context, cl *TefwayClient, token, id string) error {
+	err := cl.AckMedia(ctx, token, id)
+	if IsProviderKind(err, ProviderNotFound) || IsProviderKind(err, ProviderUnauthorized) || IsProviderKind(err, ProviderRejected) {
+		return nil
+	}
+	return err
 }
 
 // safeMediaReason keeps the provider's reason code to its known vocabulary.

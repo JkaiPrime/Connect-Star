@@ -685,3 +685,35 @@ func TestMVP02LinkTransactionFailureDeletesTheObjectAndKeepsTheFilePending(t *te
 		t.Fatalf("after the fault is gone: %s", st)
 	}
 }
+
+// lab.5: the provider is told the file is durably imported, only after it is, and a lost
+// acknowledgment is sent again by the next run; an older provider without the route is no failure.
+func TestLab5ImportIsAcknowledgedToTheProvider(t *testing.T) {
+	h := newTfHarness(t)
+	chat := tfPhone + "@s.whatsapp.net"
+	att := &tfMedia{state: "stored", kind: "image", mime: "image/png", data: pngBytes, ackFailures: 1}
+	m := h.mediaInbound(t, chat, "ACK1", "image", "", att, 21, "")
+	if att.acks != 0 {
+		t.Fatal("acknowledged before the file was imported")
+	}
+	// The import commits, then the acknowledgment fails: the job fails and the file stays imported.
+	if err := h.s.PullMedia(h.e.Ctx, h.args(m)); err == nil {
+		t.Fatal("a failed acknowledgment must retry the job")
+	}
+	if st, _ := h.mediaMeta(t, m); st != "stored" || h.attachments(t, m) != 1 || att.acks != 0 {
+		t.Fatalf("after the failed ack: %s %d %d", st, h.attachments(t, m), att.acks)
+	}
+	// The retry only acknowledges: no second download, no second attachment.
+	if err := h.s.PullMedia(h.e.Ctx, h.args(m)); err != nil || att.acks != 1 || att.pulls != 1 || h.attachments(t, m) != 1 {
+		t.Fatalf("retry: %v acks %d pulls %d", err, att.acks, att.pulls)
+	}
+	if err := h.s.PullMedia(h.e.Ctx, h.args(m)); err != nil || att.acks != 2 || h.attachments(t, m) != 1 { // duplicate acknowledgment is harmless
+		t.Fatalf("duplicate: %v acks %d", err, att.acks)
+	}
+
+	old := &tfMedia{state: "stored", kind: "image", mime: "image/png", data: pngBytes, noAckRoute: true}
+	m2 := h.mediaInbound(t, chat, "ACK2", "image", "", old, 22, "")
+	if err := h.s.PullMedia(h.e.Ctx, h.args(m2)); err != nil || h.attachments(t, m2) != 1 {
+		t.Fatalf("a provider without the ack route must not fail the import: %v", err)
+	}
+}

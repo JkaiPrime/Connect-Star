@@ -99,6 +99,13 @@ func (c *TefwayClient) RetryMedia(ctx context.Context, token, id string) (bool, 
 	return out.Requeued > 0, nil
 }
 
+// AckMedia tells the provider this side persisted the attachment, so the provider may release it
+// (provider lab.5; an older provider answers 404, which callers treat as nothing to acknowledge).
+func (c *TefwayClient) AckMedia(ctx context.Context, token, id string) error {
+	_, err := c.do(ctx, http.MethodPost, "/chat/media/"+url.PathEscape(id)+"/ack", nil, authSession, token, nil, tefwayCallTimeout)
+	return err
+}
+
 // mediaEndpoint is the provider route and payload field of a media kind.
 func mediaEndpoint(kind string) (path, field string, ok bool) {
 	switch kind {

@@ -703,6 +703,15 @@ again. Reasons: `expired`, `integrity`, `too_large`, `disk_full`, `unavailable`,
 the durable profile) a media message arrives as its caption or placeholder, as before. Albums are
 separate WhatsApp messages and arrive as separate messages.
 
+**Import acknowledgment.** Provider event delivery, provider media storage, the application's attachment
+and the confirmed import are four different facts. Once the transaction that links the attachment to the
+message has committed, the job confirms it with `POST /chat/media/{id}/ack` (provider lab.5; idempotent,
+session token). A stored file the provider has not seen acknowledged counts as owed: a plain session
+delete answers `409` until it is, or until the operator explicitly discards, and the provider keeps it up
+to `WUZAPI_MEDIA_UNACKED_KEEP_DAYS` (30). A failed acknowledgment fails the job, and the next run
+acknowledges again without downloading or linking a second file. A provider without the route (earlier
+candidates) answers `404`, which is not a failure.
+
 Outgoing: one file per reply (images, documents, audio, video; the caption is the reply's text, audio
 takes none and a reply with both is refused with a reason). The file is streamed from storage to the
 provider as a data URL (never an HTTP URL) with `Id = OD<message uuid>`, so every receipt echoes it.

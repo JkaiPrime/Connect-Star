@@ -73,6 +73,8 @@ type tfMedia struct {
 	data                             []byte
 	sum                              string // overrides the real hash when set (integrity test)
 	pulls, retries                   int
+	acks, ackFailures                int  // acknowledgments seen; how many next ones answer 500
+	noAckRoute                       bool // an older provider: the route is unknown
 }
 
 func newFakeTefway() *fakeTefway {
@@ -289,10 +291,26 @@ func (f *fakeTefway) handler() http.Handler {
 
 func (f *fakeTefway) serveMedia(w http.ResponseWriter, r *http.Request, s *tfSession, id string) {
 	retry := strings.HasSuffix(id, "/retry")
-	id = strings.TrimSuffix(id, "/retry")
+	ack := strings.HasSuffix(id, "/ack")
+	id = strings.TrimSuffix(strings.TrimSuffix(id, "/retry"), "/ack")
 	m := f.media[id]
 	if m == nil || m.owner != s.token {
 		tfErr(w, 404, "media not found")
+		return
+	}
+	if ack {
+		switch {
+		case m.noAckRoute:
+			tfErr(w, 404, "not found")
+		case m.ackFailures > 0:
+			m.ackFailures--
+			tfErr(w, 500, "media unavailable")
+		case m.state != "stored":
+			tfOK(w, 409, map[string]any{"state": m.state})
+		default:
+			m.acks++
+			tfOK(w, 200, map[string]any{"acknowledged": true})
+		}
 		return
 	}
 	if retry {
