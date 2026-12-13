@@ -16,6 +16,7 @@
 
 import i18n, { type BackendModule, type ReadCallback } from "i18next";
 import { initReactI18next } from "react-i18next";
+import { config } from "@/lib/config";
 import { en, NAMESPACES, type Namespace } from "./resources";
 
 export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"] as const;
@@ -73,6 +74,15 @@ export function pickAgentLocale(browser?: readonly string[]): AgentLocale {
 
 const loaders = import.meta.glob<{ default: Record<string, unknown> }>(["./locales/*/*.json", "!./locales/en/*.json"]);
 
+/** The Brazilian catalogs name the first deployment's product literally; they follow PRODUCT_NAME (the other catalogs say "opendesk" and keep it). */
+const CATALOG_PRODUCT = "Tefway Atendimento";
+export function withProductName<T>(catalog: T, product: string = config.productName): T {
+  if (product === CATALOG_PRODUCT) return catalog;
+  const walk = (v: unknown): unknown =>
+    typeof v === "string" ? v.replaceAll(CATALOG_PRODUCT, product) : Array.isArray(v) ? v.map(walk) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  return walk(catalog) as T;
+}
+
 const lazyBackend: BackendModule = {
   type: "backend",
   init() {},
@@ -80,7 +90,7 @@ const lazyBackend: BackendModule = {
     const load = loaders[`./locales/${lng}/${ns}.json`];
     if (!load) return cb(null, {});
     load().then(
-      (m) => cb(null, m.default),
+      (m) => cb(null, lng === "pt" ? withProductName(m.default) : m.default),
       (e: unknown) => cb(e instanceof Error ? e : new Error(String(e)), null),
     );
   },
@@ -119,7 +129,7 @@ export function loadAgentCatalogs(lng: string = pickAgentLocale()): Promise<void
     pending = Promise.allSettled(
       NAMESPACES.filter((ns) => !i18n.hasResourceBundle(lng, ns) && loaders[`./locales/${lng}/${ns}.json`]).map(async (ns) => {
         const m = await loaders[`./locales/${lng}/${ns}.json`]();
-        i18n.addResourceBundle(lng, ns, m.default, true, false);
+        i18n.addResourceBundle(lng, ns, lng === "pt" ? withProductName(m.default) : m.default, true, false);
       }),
     ).then((results) => {
       if (results.some((r) => r.status === "rejected")) agentLoads.delete(lng);

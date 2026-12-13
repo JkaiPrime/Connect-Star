@@ -1,6 +1,7 @@
 import { config } from "@/lib/config";
 import { Link, Outlet } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mark } from "@/components/brand";
@@ -8,7 +9,9 @@ import { PriorityIcon, SlaPill, StatusIcon } from "@/components/indicators";
 import { Avatar } from "@/components/ui/avatar";
 import { TagChip } from "@/components/ui/badge";
 import type { Priority, TicketStatus } from "@/lib/api/types";
+import { cn } from "@/lib/cn";
 import { desktop } from "@/lib/desktop";
+import { q } from "@/lib/queries";
 
 /**
  * Sign-in flows and onboarding: the same layered surfaces as the app, a white
@@ -17,6 +20,9 @@ import { desktop } from "@/lib/desktop";
  */
 export function AuthLayout() {
   const { t: a } = useTranslation("auth");
+  const { data: cfg } = useQuery(q.authConfig());
+  // An invitation-only instance is a company's own deployment: a quiet sign-in card, without the product showcase or the upstream marketing links.
+  const corporate = cfg?.signup_enabled === false;
   if (desktop) return <DesktopAuthLayout />;
   return (
     <div className="relative flex min-h-dvh flex-col bg-frame">
@@ -27,19 +33,28 @@ export function AuthLayout() {
         </Link>
       </header>
       <main className="relative flex flex-1 items-start justify-center px-4 pb-12 pt-[5vh] md:items-center md:pt-0">
-        <div className="grid w-full max-w-[420px] overflow-hidden rounded-xl border border-line bg-surface shadow-float animate-rise-in lg:max-w-[960px] lg:grid-cols-[minmax(0,1fr)_480px]">
+        <div className={cn("grid w-full max-w-[420px] overflow-hidden rounded-xl border border-line bg-surface shadow-float animate-rise-in", !corporate && "lg:max-w-[960px] lg:grid-cols-[minmax(0,1fr)_480px]")}>
           <div className="px-6 py-8 sm:px-10 sm:py-10">
             <div className="mx-auto w-full max-w-[360px]">
               <Outlet />
             </div>
           </div>
-          <InboxPreview />
+          {!corporate && <InboxPreview />}
         </div>
       </main>
       <footer className="relative flex h-12 items-center justify-center gap-4 text-xs text-fg-4">
-        <a href="https://opendesk.sh" className="hover:text-fg-2">opendesk.sh</a>
-        <a href="https://docs.opendesk.sh" className="hover:text-fg-2">{a("docs")}</a>
-        <a href="https://opendesk.sh/privacy" className="hover:text-fg-2">{a("privacy")}</a>
+        {corporate ? (
+          <>
+            <span>{a("poweredBy", { product: config.productName })}</span>
+            <a href="/NOTICE.txt" className="hover:text-fg-2">{a("legalNotices")}</a>
+          </>
+        ) : (
+          <>
+            <a href="https://opendesk.sh" className="hover:text-fg-2">opendesk.sh</a>
+            <a href="https://docs.opendesk.sh" className="hover:text-fg-2">{a("docs")}</a>
+            <a href="https://opendesk.sh/privacy" className="hover:text-fg-2">{a("privacy")}</a>
+          </>
+        )}
       </footer>
     </div>
   );

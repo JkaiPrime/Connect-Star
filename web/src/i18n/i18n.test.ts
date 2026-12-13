@@ -275,3 +275,12 @@ describe("catalogs", () => {
     expect(straight).toEqual([]);
   });
 });
+
+describe("product name in the Brazilian catalogs", () => {
+  it("follows PRODUCT_NAME and leaves a deployment that keeps the first name untouched", async () => {
+    const { withProductName } = await import("./index");
+    const cat = { a: "Entrar no Tefway Atendimento", n: { b: ["x", "Tefway Atendimento"], c: 3 } };
+    expect(withProductName(cat, "ConnectStar")).toEqual({ a: "Entrar no ConnectStar", n: { b: ["x", "ConnectStar"], c: 3 } });
+    expect(withProductName(cat, "Tefway Atendimento")).toBe(cat);
+  });
+});
