@@ -301,3 +301,37 @@ func TestFavoritesRecentJournalAndVerification(t *testing.T) {
 	}
 	e.Do("PATCH", "/v1/wiki/pages/"+a.ID, hdtest.Auth{Bearer: e.APIKey(ws, auth.ScopeWikiRead, auth.ScopeWikiWrite)}, map[string]any{"verified": true}).Want(t, 403)
 }
+
+// G04: a private department's teamspace is closed on every route, not only the read: a member of
+// another department cannot find, open, edit, move, copy or trash its pages, and a member can.
+func TestPrivateTeamspaceIsClosedToOtherDepartmentsOnEveryRoute(t *testing.T) {
+	e := hdtest.New(t, wiki.Register)
+	ws := e.NewWorkspace()
+	member, other := ws.Agent.As(ws), ws.Admin.As(ws)
+	secret := uuid.New()
+	e.Exec(`INSERT INTO teams (id, workspace_id, name, private) VALUES ($1, $2, 'Financeiro', true)`, secret, ws.ID)
+	e.Exec(`INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)`, secret, ws.Agent.ID)
+	page := create(t, e, member, map[string]any{"title": "Conciliacao", "space": "team", "team_id": secret.String(), "body_html": "<p>chave de conciliacao</p>"})
+
+	e.Do("GET", "/v1/wiki/pages/"+page.ID, other, nil).Want(t, 404)
+	e.Do("PATCH", "/v1/wiki/pages/"+page.ID, other, map[string]any{"title": "x"}).Want(t, 404)
+	e.Do("POST", "/v1/wiki/pages/"+page.ID+"/trash", other, nil).Want(t, 404)
+	e.Do("POST", "/v1/wiki/pages/"+page.ID+"/move", other, map[string]any{"parent_id": nil, "position": 0, "space": "workspace"}).Want(t, 404)
+	e.Do("POST", "/v1/wiki/pages/"+page.ID+"/duplicate", other, map[string]any{}).Want(t, 404)
+	e.Do("POST", "/v1/wiki/pages", other, map[string]any{"title": "child", "parent_id": page.ID}).Want(t, 422)
+	if slices.Contains(treeIDs(t, e, other), page.ID) {
+		t.Fatal("the private department's page is in another department's tree")
+	}
+	var s struct{ Data []struct{ ID string } }
+	e.Do("GET", "/v1/wiki/search?q=conciliacao", other, nil).Want(t, 200).JSON(t, &s)
+	if len(s.Data) != 0 {
+		t.Fatalf("the private department's page is in another department's search: %+v", s.Data)
+	}
+	if p := get(t, e, member, page.ID); p.ID != page.ID || p.TeamID == nil {
+		t.Fatalf("the department's own member lost access: %+v", p)
+	}
+	e.Do("GET", "/v1/wiki/search?q=conciliacao", member, nil).Want(t, 200).JSON(t, &s)
+	if len(s.Data) != 1 {
+		t.Fatalf("the member's search: %+v", s.Data)
+	}
+}
