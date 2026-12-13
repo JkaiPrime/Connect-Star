@@ -264,7 +264,11 @@ func registerAgentsReport(d *deps.Deps, api huma.API) {
 				nobody := uuid.Nil
 				onlineFor = &nobody
 			}
-			res, err := agentsReport(ctx, d.DB.Pool, p.WorkspaceID, in.From, in.To, reportFilter{Team: in.TeamID, Brand: in.BrandID, Mailbox: in.MailboxID, Assignee: in.AssigneeID}, scope, onlineFor)
+			rf := reportFilter{Team: in.TeamID, Brand: in.BrandID, Mailbox: in.MailboxID, Assignee: in.AssigneeID}
+			if rf.Hidden, err = reportScope(ctx, d.DB.Pool, p); err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			res, err := agentsReport(ctx, d.DB.Pool, p.WorkspaceID, in.From, in.To, rf, scope, onlineFor)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

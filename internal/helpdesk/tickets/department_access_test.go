@@ -133,3 +133,33 @@ func TestStrictDepartmentsHaveNoUnroutedTickets(t *testing.T) {
 	e.Exec(`INSERT INTO teams (id, workspace_id, name, private) VALUES ($1, $2, 'Next', true)`, next, ws.ID)
 	e.Do("PATCH", "/v1/tickets/"+tk.ID.String(), ws.Agent.As(ws), map[string]any{"team_id": next.String()}).Want(t, 200)
 }
+
+// Reports of a strict workspace count only the departments the caller may read; outside strict
+// departments they keep counting every ticket.
+func TestStrictReportsStayInsideTheCallersDepartments(t *testing.T) {
+	e, ws := newEnv(t)
+	mine := addPrivateTeam(t, e, ws, map[uuid.UUID]string{ws.Agent.ID: hd.TeamMember})
+	theirs := addPrivateTeam(t, e, ws, map[uuid.UUID]string{})
+	global := addPrivateTeam(t, e, ws, map[uuid.UUID]string{ws.Viewer.ID: hd.TeamMember})
+	e.Exec(`UPDATE teams SET global_read = true WHERE id = $1`, global)
+	for _, team := range []uuid.UUID{mine, theirs, theirs} {
+		createTicket(t, e, ws, map[string]any{"kind": "note", "team_id": team.String()})
+	}
+	created := func(u hdtest.User) int {
+		var rep struct {
+			Created int `json:"created"`
+		}
+		e.Do("GET", "/v1/reports/overview", u.As(ws), nil).Want(t, 200).JSON(t, &rep)
+		return rep.Created
+	}
+	if got := created(ws.Agent); got != 3 {
+		t.Fatalf("a non-strict workspace counts every ticket: %d", got)
+	}
+	e.Exec(`UPDATE workspaces SET strict_departments = true WHERE id = $1`, ws.ID)
+	if got := created(ws.Agent); got != 1 {
+		t.Fatalf("strict: agent's report counted %d, want their department's 1", got)
+	}
+	if got := created(ws.Viewer); got != 3 {
+		t.Fatalf("strict: global reader's report counted %d, want 3", got)
+	}
+}
