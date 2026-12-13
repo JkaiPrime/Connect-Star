@@ -43,6 +43,10 @@ type kbArticlePatch struct {
 	Excerpt      *string             `json:"excerpt,omitempty" maxLength:"2000" doc:"Plain text; empty derives it from the body"`
 	Status       *string             `json:"status,omitempty" enum:"draft,published"`
 	BrandID      hd.Nullable[string] `json:"brand_id,omitempty" doc:"Brand id, or null for every brand; a collection's brand wins"`
+	Version      *int                `json:"version,omitempty" minimum:"1" doc:"The version the editor opened; a newer one answers 409"`
+	Summary      *string             `json:"revision_summary,omitempty" maxLength:"300" doc:"Shown in the public history of a published article"`
+	Note         *string             `json:"revision_note,omitempty" maxLength:"2000" doc:"Private to employees"`
+	ServiceID    hd.Nullable[string] `json:"service_definition_id,omitempty" doc:"An active request type the article offers, or null"`
 }
 
 type articleOut struct{ Body KbArticle }
@@ -236,6 +240,10 @@ func registerArticles(d *deps.Deps, api huma.API) {
 				if err != nil {
 					return err
 				}
+				if b.Version != nil && *b.Version != cur.Version {
+					return httpx.Conflict("This article was changed by someone else. Reload it before saving.")
+				}
+				before0 := cur
 				// The address before this change, kept as a redirect when it moves.
 				before := cur.Path
 				prevCollection := cur.CollectionID
@@ -290,14 +298,25 @@ func registerArticles(d *deps.Deps, api huma.API) {
 					}
 				}
 				if _, err := tx.Exec(ctx, `UPDATE kb_articles SET collection_id = $3, title = $4, slug = $5, excerpt = $6,
-					body_html = $7, status = $8, brand_id = $9, updated_at = now(),
+					body_html = $7, status = $8, brand_id = $9, updated_at = now(), version = version + 1,
 					published_at = CASE WHEN $8 = 'published' AND status <> 'published' THEN now() ELSE published_at END
 					WHERE workspace_id = $1 AND id = $2`,
 					p.WorkspaceID, id, cur.CollectionID, cur.Title, cur.Slug, cur.Excerpt, cur.BodyHTML, cur.Status, cur.BrandID); err != nil {
 					return slugConflict(err)
 				}
+				if b.ServiceID.Set {
+					if err := setArticleService(ctx, tx, p.WorkspaceID, id, b.ServiceID); err != nil {
+						return err
+					}
+				}
 				if err := holdFiles(ctx, tx, p, hd.ArticleFiles, id, cur.BodyHTML); err != nil {
 					return err
+				}
+				// A change a reader could see is a revision; moving or re-addressing an article is not.
+				if cur.Title != before0.Title || cur.BodyHTML != before0.BodyHTML || cur.Excerpt != before0.Excerpt || cur.Status != before0.Status {
+					if err := recordArticleRevision(ctx, tx, p, id, cur, deref(b.Summary), deref(b.Note), nil); err != nil {
+						return err
+					}
 				}
 				if a, err = loadArticle(ctx, tx, p.WorkspaceID, id); err != nil {
 					return err
@@ -401,6 +420,9 @@ func createArticle(ctx context.Context, d *deps.Deps, p *auth.Principal, b kbArt
 			return slugConflict(err)
 		}
 		if err := holdFiles(ctx, tx, p, hd.ArticleFiles, id, body); err != nil {
+			return err
+		}
+		if err := recordArticleRevision(ctx, tx, p, id, KbArticle{Title: title, Excerpt: excerpt, BodyHTML: body, Status: status}, "", "", nil); err != nil {
 			return err
 		}
 		if a, err = loadArticle(ctx, tx, p.WorkspaceID, id); err != nil {

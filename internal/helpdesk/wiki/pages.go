@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -42,10 +43,11 @@ type pageCreate struct {
 }
 
 type pagePatch struct {
-	Title    *string `json:"title,omitempty" maxLength:"200"`
-	Icon     *string `json:"icon,omitempty" maxLength:"64" doc:"One emoji; empty removes it"`
-	BodyHTML *string `json:"body_html,omitempty" doc:"Replaces the body; up to 512 KB"`
-	Version  *int    `json:"version,omitempty" minimum:"1" doc:"The version this edit started from; a page changed since answers 409 page_changed"`
+	Title           *string `json:"title,omitempty" maxLength:"200"`
+	Icon            *string `json:"icon,omitempty" maxLength:"64" doc:"One emoji; empty removes it"`
+	BodyHTML        *string `json:"body_html,omitempty" doc:"Replaces the body; up to 512 KB"`
+	Version         *int    `json:"version,omitempty" minimum:"1" doc:"The version this edit started from; a page changed since answers 409 page_changed"`
+	RevisionSummary *string `json:"revision_summary,omitempty" maxLength:"300" doc:"What this edit changed, kept with its revision"`
 	// The page's look (contracts/wiki.md "Page settings"): never needs the version.
 	Cover     *string `json:"cover,omitempty" maxLength:"2000" doc:"\"\" removes it"`
 	CoverY    *int    `json:"cover_y,omitempty" minimum:"0" maximum:"100"`
@@ -370,7 +372,7 @@ func registerPages(d *deps.Deps, api huma.API) {
 						p.WorkspaceID, id, next.title, next.icon, next.body, p.ActorUserID()); err != nil {
 						return err
 					}
-					if err := recordRevision(ctx, tx, p, id, next.title, next.icon, next.body, true); err != nil {
+					if err := recordRevisionNote(ctx, tx, p, id, next.title, next.icon, next.body, true, strings.TrimSpace(deref(b.RevisionSummary)), nil); err != nil {
 						return err
 					}
 					if next.body != body {

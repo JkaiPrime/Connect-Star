@@ -21,25 +21,33 @@ import (
 // WikiRevision is a snapshot of a page (contracts/wiki.md "History"). The list leaves
 // body_html out.
 type WikiRevision struct {
-	ID        uuid.UUID       `json:"id"`
-	Title     string          `json:"title"`
-	Icon      string          `json:"icon"`
-	BodyHTML  *string         `json:"body_html,omitempty"`
-	Author    *domain.UserRef `json:"author"`
-	CreatedAt time.Time       `json:"created_at" doc:"When the first edit it holds was made"`
-	UpdatedAt time.Time       `json:"updated_at" doc:"When the last edit it holds was made"`
+	ID           uuid.UUID       `json:"id"`
+	Number       int             `json:"number" doc:"Stable per page; a restored revision is a new number"`
+	Summary      string          `json:"summary" doc:"What the edit changed, written by the editor"`
+	RestoredFrom *int            `json:"restored_from" doc:"The number this revision put back"`
+	Title        string          `json:"title"`
+	Icon         string          `json:"icon"`
+	BodyHTML     *string         `json:"body_html,omitempty"`
+	Author       *domain.UserRef `json:"author"`
+	CreatedAt    time.Time       `json:"created_at" doc:"When the first edit it holds was made"`
+	UpdatedAt    time.Time       `json:"updated_at" doc:"When the last edit it holds was made"`
 }
 
 // recordRevision snapshots a page after a change. With merge, a person's edit joins their
 // own latest revision when it is the page's latest and recent (coalesceGap, coalesceSpan);
 // otherwise, and for API keys, it starts a new one. The oldest beyond maxRevisions go.
 func recordRevision(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid.UUID, title, icon, body string, merge bool) error {
+	return recordRevisionNote(ctx, tx, p, page, title, icon, body, merge, "", nil)
+}
+
+// recordRevisionNote is recordRevision with the editor's summary, and the number of the revision it restores.
+func recordRevisionNote(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid.UUID, title, icon, body string, merge bool, summary string, restoredFrom *int) error {
 	author := p.ActorUserID()
 	if merge && author != nil {
-		tag, err := tx.Exec(ctx, `UPDATE wiki_page_revisions SET title = $4, icon = $5, body_html = $6, updated_at = now()
+		tag, err := tx.Exec(ctx, `UPDATE wiki_page_revisions SET title = $4, icon = $5, body_html = $6, updated_at = now(), summary = CASE WHEN $9 <> '' THEN $9 ELSE summary END
 			WHERE id = (SELECT id FROM wiki_page_revisions WHERE workspace_id = $1 AND page_id = $2 ORDER BY updated_at DESC, id DESC LIMIT 1)
 			AND author_id = $3 AND updated_at > now() - make_interval(secs => $7) AND created_at > now() - make_interval(secs => $8)`,
-			p.WorkspaceID, page, author, title, icon, body, coalesceGap.Seconds(), coalesceSpan.Seconds())
+			p.WorkspaceID, page, author, title, icon, body, coalesceGap.Seconds(), coalesceSpan.Seconds(), summary)
 		if err != nil {
 			return err
 		}
@@ -47,8 +55,9 @@ func recordRevision(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid
 			return nil
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO wiki_page_revisions (id, workspace_id, page_id, title, icon, body_html, author_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`, ids.New(), p.WorkspaceID, page, title, icon, body, author); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO wiki_page_revisions (id, workspace_id, page_id, title, icon, body_html, author_id, summary, restored_from, number)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, (SELECT COALESCE(max(number), 0) + 1 FROM wiki_page_revisions WHERE page_id = $3))`,
+		ids.New(), p.WorkspaceID, page, title, icon, body, author, summary, restoredFrom); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `DELETE FROM wiki_page_revisions WHERE workspace_id = $1 AND page_id = $2 AND id NOT IN (
@@ -57,13 +66,13 @@ func recordRevision(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid
 	return err
 }
 
-const revisionSelect = `SELECT r.id, r.title, r.icon, r.created_at, r.updated_at, u.id, u.name, u.email, u.avatar_url
+const revisionSelect = `SELECT r.id, r.number, r.summary, r.restored_from, r.title, r.icon, r.created_at, r.updated_at, u.id, u.name, u.email, u.avatar_url
 FROM wiki_page_revisions r LEFT JOIN users u ON u.id = r.author_id`
 
 func scanRevision(row pgx.Row, body *string) (WikiRevision, error) {
 	var r WikiRevision
 	var u userCols
-	dst := []any{&r.ID, &r.Title, &r.Icon, &r.CreatedAt, &r.UpdatedAt, &u.id, &u.name, &u.email, &u.avatar}
+	dst := []any{&r.ID, &r.Number, &r.Summary, &r.RestoredFrom, &r.Title, &r.Icon, &r.CreatedAt, &r.UpdatedAt, &u.id, &u.name, &u.email, &u.avatar}
 	if body != nil {
 		dst = append(dst, body)
 	}
@@ -144,7 +153,7 @@ func registerRevisions(d *deps.Deps, api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			var body string
-			r, err := scanRevision(d.DB.Pool.QueryRow(ctx, `SELECT r.id, r.title, r.icon, r.created_at, r.updated_at, u.id, u.name, u.email, u.avatar_url, r.body_html
+			r, err := scanRevision(d.DB.Pool.QueryRow(ctx, `SELECT r.id, r.number, r.summary, r.restored_from, r.title, r.icon, r.created_at, r.updated_at, u.id, u.name, u.email, u.avatar_url, r.body_html
 				FROM wiki_page_revisions r LEFT JOIN users u ON u.id = r.author_id WHERE r.workspace_id = $1 AND r.page_id = $2 AND r.id = $3`,
 				p.WorkspaceID, id, rid), &body)
 			if db.IsNotFound(err) {
@@ -187,8 +196,9 @@ func registerRevisions(d *deps.Deps, api huma.API) {
 					return inTrash()
 				}
 				var title, icon, body string
-				err = tx.QueryRow(ctx, `SELECT title, icon, body_html FROM wiki_page_revisions WHERE workspace_id = $1 AND page_id = $2 AND id = $3`,
-					p.WorkspaceID, id, rid).Scan(&title, &icon, &body)
+				var number int
+				err = tx.QueryRow(ctx, `SELECT title, icon, body_html, number FROM wiki_page_revisions WHERE workspace_id = $1 AND page_id = $2 AND id = $3`,
+					p.WorkspaceID, id, rid).Scan(&title, &icon, &body, &number)
 				if db.IsNotFound(err) {
 					return httpx.NotFound("Revision")
 				}
@@ -199,7 +209,7 @@ func registerRevisions(d *deps.Deps, api huma.API) {
 					updated_by = $6, updated_at = now() WHERE workspace_id = $1 AND id = $2`, p.WorkspaceID, id, title, icon, body, p.ActorUserID()); err != nil {
 					return err
 				}
-				if err := recordRevision(ctx, tx, p, id, title, icon, body, false); err != nil {
+				if err := recordRevisionNote(ctx, tx, p, id, title, icon, body, false, "", &number); err != nil {
 					return err
 				}
 				if err := indexBody(ctx, tx, p.WorkspaceID, id, body); err != nil {

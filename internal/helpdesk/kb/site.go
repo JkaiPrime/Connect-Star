@@ -15,24 +15,26 @@ import (
 // HelpCenter is a brand's public help center: what its pages read (the JSON routes here
 // and the rendered site, internal/helpdesk/helpsite).
 type HelpCenter struct {
-	BrandID     uuid.UUID
-	WorkspaceID uuid.UUID
-	Slug        string
-	Title       string // the brand's help center title, else its name
-	Locale      string // the brand's, else the workspace's; "" when neither is set
-	LocaleFixed bool   // pages always use Locale, whatever the reader's browser
-	Color       string // the brand's colour, else the workspace brand_color; "" when neither is set
-	Logo        domain.Avatar
-	Favicon     domain.Avatar
-	Enabled     bool
-	ActiveHost  string // the active custom domain, or ""
-	Changelog   bool   // it has a public changelog entry
+	BrandID      uuid.UUID
+	WorkspaceID  uuid.UUID
+	Slug         string
+	Title        string // the brand's help center title, else its name
+	Locale       string // the brand's, else the workspace's; "" when neither is set
+	LocaleFixed  bool   // pages always use Locale, whatever the reader's browser
+	Color        string // the brand's colour, else the workspace brand_color; "" when neither is set
+	Logo         domain.Avatar
+	Favicon      domain.Avatar
+	Enabled      bool
+	ActiveHost   string // the active custom domain, or ""
+	Changelog    bool   // it has a public changelog entry
+	AuthorHidden bool   // articles show no author (brands.kb_author_display = 'hidden')
 }
 
 // A suspended workspace's help centers read as off (contracts/admin.md).
 var helpCenterSelect = `SELECT b.id, b.workspace_id, b.slug, b.name, b.help_center_title, b.help_center_enabled AND w.suspended_at IS NULL, b.locale, b.color, b.images,
 	COALESCE(w.settings ->> 'locale', ''), COALESCE(w.settings ->> 'locale_fixed' = 'true', false), COALESCE(w.settings ->> 'brand_color', ''), w.avatar_url, COALESCE(` + brands.ActiveHostSQL("b.id") + `, ''),
-	EXISTS (SELECT 1 FROM changelog_entries e WHERE e.workspace_id = b.workspace_id AND e.status = 'published' AND e.published_at <= now() AND COALESCE(e.brand_id, b.id) = b.id)
+	EXISTS (SELECT 1 FROM changelog_entries e WHERE e.workspace_id = b.workspace_id AND e.status = 'published' AND e.published_at <= now() AND COALESCE(e.brand_id, b.id) = b.id),
+	b.kb_author_display = 'hidden'
 	FROM brands b JOIN workspaces w ON w.id = b.workspace_id`
 
 func loadHelpCenter(ctx context.Context, q db.Querier, where string, arg any) (HelpCenter, error) {
@@ -41,7 +43,7 @@ func loadHelpCenter(ctx context.Context, q db.Querier, where string, arg any) (H
 	var imgs map[string]string
 	var wsLogo domain.Avatar
 	err := q.QueryRow(ctx, helpCenterSelect+` WHERE `+where, arg).
-		Scan(&hc.BrandID, &hc.WorkspaceID, &hc.Slug, &name, &title, &hc.Enabled, &hc.Locale, &hc.Color, &imgs, &wsLocale, &hc.LocaleFixed, &wsColor, &wsLogo, &hc.ActiveHost, &hc.Changelog)
+		Scan(&hc.BrandID, &hc.WorkspaceID, &hc.Slug, &name, &title, &hc.Enabled, &hc.Locale, &hc.Color, &imgs, &wsLocale, &hc.LocaleFixed, &wsColor, &wsLogo, &hc.ActiveHost, &hc.Changelog, &hc.AuthorHidden)
 	if err != nil {
 		return hc, err
 	}
@@ -89,7 +91,7 @@ func Featured(ctx context.Context, q db.Querier, hc HelpCenter, limit int) ([]Kb
 	rows, err := q.Query(ctx, articleSelect+` WHERE a.workspace_id = $1 AND a.status = 'published' AND `+forBrand(3)+`
 		ORDER BY a.views DESC, a.published_at DESC NULLS LAST, a.id LIMIT $2`, hc.WorkspaceID, limit, hc.BrandID)
 	arts, err := collectRows(rows, err, scanArticle)
-	return publicList(arts), err
+	return publicList(hc, arts), err
 }
 
 // CollectionBySlug returns a topic of the help center and its published articles, or a
@@ -103,7 +105,7 @@ func CollectionBySlug(ctx context.Context, q db.Querier, hc HelpCenter, slug str
 	rows, err := q.Query(ctx, articleSelect+` WHERE a.workspace_id = $1 AND a.collection_id = $2 AND a.status = 'published'
 		AND `+forBrand(3)+` ORDER BY a.position, a.title, a.id`, hc.WorkspaceID, c.ID, hc.BrandID)
 	arts, err := collectRows(rows, err, scanArticle)
-	return c, publicList(arts), err
+	return c, publicList(hc, arts), err
 }
 
 // ArticleBySlug returns a published article of the help center by its slug alone, or a
@@ -113,7 +115,7 @@ func ArticleBySlug(ctx context.Context, q db.Querier, hc HelpCenter, slug string
 	a, err := scanArticle(q.QueryRow(ctx, articleSelect+` WHERE a.workspace_id = $1 AND a.slug = $2 AND a.status = 'published' AND `+forBrand(3)+`
 		ORDER BY a.collection_id IS NOT NULL, a.created_at, a.id LIMIT 1`,
 		hc.WorkspaceID, slug, hc.BrandID))
-	return public(a), err
+	return public(hc, a), err
 }
 
 // CountView counts a view of a published article of the help center; false when it is
@@ -135,7 +137,7 @@ func SearchHelpCenter(ctx context.Context, q db.Querier, hc HelpCenter, query st
 	rows, err := q.Query(ctx, articleSelect+` WHERE a.workspace_id = $1 AND a.status = 'published' AND a.search @@ `+tsq+`
 		AND `+forBrand(5)+` ORDER BY ts_rank(a.search, `+tsq+`) DESC, a.views DESC, a.id LIMIT $4`, hc.WorkspaceID, query, pq, publicSearchLimit, hc.BrandID)
 	arts, err := collectRows(rows, err, scanArticle)
-	return publicList(arts), err
+	return publicList(hc, arts), err
 }
 
 // SitemapEntry is one page of a help center's sitemap.

@@ -17,4 +17,5 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	registerFromWiki(d, api)
 	registerChangelog(d, api)
 	registerPublic(d, api)
+	registerRevisions(d, api)
 }

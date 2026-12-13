@@ -14,6 +14,7 @@ CREATE TABLE kb_article_revisions (
     author_id    uuid REFERENCES users(id) ON DELETE SET NULL,
     summary      text NOT NULL DEFAULT '' CHECK (length(summary) <= 300),
     note         text NOT NULL DEFAULT '' CHECK (length(note) <= 2000),
+    restored_from integer,
     created_at   timestamptz NOT NULL DEFAULT now(),
     UNIQUE (article_id, number)
 );
@@ -21,7 +22,7 @@ CREATE INDEX kb_article_revisions_ws_idx ON kb_article_revisions(workspace_id, a
 CREATE INDEX kb_article_revisions_author_idx ON kb_article_revisions(author_id) WHERE author_id IS NOT NULL;
 
 -- The wiki already keeps snapshots; they gain a number and a summary.
-ALTER TABLE wiki_page_revisions ADD COLUMN number integer, ADD COLUMN summary text NOT NULL DEFAULT '' CHECK (length(summary) <= 300);
+ALTER TABLE wiki_page_revisions ADD COLUMN number integer, ADD COLUMN summary text NOT NULL DEFAULT '' CHECK (length(summary) <= 300), ADD COLUMN restored_from integer;
 UPDATE wiki_page_revisions r SET number = s.n
     FROM (SELECT id, row_number() OVER (PARTITION BY page_id ORDER BY created_at, id) AS n FROM wiki_page_revisions) s WHERE s.id = r.id;
 ALTER TABLE wiki_page_revisions ALTER COLUMN number SET NOT NULL;
