@@ -48,3 +48,15 @@ Não foi executado nenhum varredor de licenças de dependências nesta missão (
 ## 6. Limites técnicos preservados
 
 Nenhum servidor de licença, chave de ativação, telemetria, *kill switch* remoto ou restrição artificial foi (ou será) introduzido no produto. Os documentos `CONNECTSTAR-LICENSE-DRAFT.md` e `TEFWAY-CORPORATE-USE-LICENSE-DRAFT.md` são minutas contratuais, sem efeito técnico no software.
+
+## Apêndice: inventário de licenças das dependências de execução (2026-12-12)
+
+Fontes locais, sem rede: `go list -deps ./cmd/opendesk` com leitura do arquivo de licença de cada módulo no cache do Go (classificação por palavras-chave do texto, heurística) e `pnpm licenses list --prod` em `web/`. Não é parecer jurídico.
+
+| Conjunto | Módulos/pacotes | Resultado |
+| --- | --- | --- |
+| Binário Go da API (126 módulos) | Apache-2.0 46, MIT 52, BSD 20, MPL-2.0 6, ISC 1, MIT 1 (`internal/thirdparty/douceur`, copiado) | Nenhuma licença copyleft forte. MPL-2.0 (copyleft por arquivo): `riverqueue/river` e subpacotes, `hashicorp/golang-lru/v2`. Dois módulos sem classificação automática foram lidos à mão: `coder/websocket` (ISC) e `aymerick/douceur` (MIT) |
+| `web/` produção (306 pacotes) | MIT 252, ISC 33, Apache-2.0 8, BSD-3-Clause 7, OFL-1.1 2 (fontes Geist), Unlicense 2, 0BSD 1, combinações MIT/Apache/MPL 2 | `elkjs` 0.12.1: `EPL-2.0 OR GPL-3.0-or-later` (dupla; a opção EPL-2.0 é copyleft fraco; não é importado pelo código do app, entra por dependência transitiva). `khroma` 2.1.0: metadado sem licença, arquivo `license` é MIT |
+| Provedor WhatsApp | MIT (WuzAPI), depende de `whatsmeow` MPL-2.0, não modificado | Ver seção do provedor acima |
+
+Não cobertos: `admin/`, `desktop/`, `docs/`, `site/` (varridos só por nome em G00), Elixir (`realtime/mix.lock`, sem ferramenta no host), `ios/`, imagens-base de contêiner, módulos Go só de teste. A titularidade das adições locais continua **PENDENTE**; nenhuma restrição proprietária foi ativada.
