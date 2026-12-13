@@ -291,7 +291,7 @@ function RevealGrants() {
   const members = useQuery(q.members());
   const [pick, setPick] = useState(NONE);
   const [error, setError] = useState<string | null>(null);
-  const done = () => void qc.invalidateQueries({ queryKey: ["serviceRevealGrants"] });
+  const done = () => void qc.invalidateQueries({ queryKey: qk.serviceRevealGrants });
   const onError = (e: unknown) => setError(errorMessage(e));
   const grant = useMutation({ mutationFn: (id: string) => api.serviceRequests.grantReveal(id), onSuccess: () => { setError(null); setPick(NONE); done(); }, onError });
   const revoke = useMutation({ mutationFn: (id: string) => api.serviceRequests.revokeReveal(id), onSuccess: () => { setError(null); done(); }, onError });
