@@ -450,6 +450,12 @@ func (s *svc) createWorkspace(ctx context.Context, tx pgx.Tx, p *auth.Principal,
 		{"My open tickets", map[string]any{"status": []string{"open", "pending"}, "assignee": "me"}},
 		{"All open", map[string]any{"status": []string{"open"}}},
 	}
+	// The default views are named in the deployment's language (DEFAULT_LOCALE) when it has them.
+	if strings.HasPrefix(strings.ToLower(s.d.Cfg.DefaultLocale), "pt") {
+		for i, n := range []string{"Não atribuídos", "Meus chamados", "Todos os abertos"} {
+			views[i].name = n
+		}
+	}
 	for i, v := range views {
 		if _, err := tx.Exec(ctx, `INSERT INTO views (id, workspace_id, user_id, name, filters, position) VALUES ($1, $2, NULL, $3, $4, $5)`,
 			ids.New(), wid, v.name, v.filters, i); err != nil {
