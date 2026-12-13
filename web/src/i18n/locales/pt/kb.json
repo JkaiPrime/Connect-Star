@@ -264,7 +264,7 @@
     "note": "Nota interna",
     "restore": "Restaurar esta revisão",
     "restoreTitle": "Restaurar a revisão {{n}}?",
-    "restoreBody": "O artigo volta a este título, resumo e texto como uma nova revisão. Nada do histórico se perde.",
+    "restoreBody": "O artigo volta a este título, resumo e texto como uma nova revisão em rascunho e sai da central de ajuda até ser publicado de novo. Nada do histórico se perde.",
     "restoreDirty": "Suas alterações não salvas serão descartadas.",
     "restored": "Revisão restaurada",
     "blank": "Esta revisão não tinha texto.",

@@ -107,6 +107,25 @@ func TestArticleRevisionsAndPublicHistory(t *testing.T) {
 	if one.BodyHTML == nil || !strings.Contains(*one.BodyHTML, "v1") {
 		t.Fatalf("restored body: %v", one.BodyHTML)
 	}
+	// A restore is a draft: the help center stops serving the article and the restored text never reaches a customer
+	// until an editor publishes it, which is its own revision.
+	var st string
+	e.Scalar(`SELECT status FROM kb_articles WHERE id = $1`, &st, art.ID)
+	if st != "draft" || after[0].Status != "draft" {
+		t.Fatalf("restored article status %q, revision %q", st, after[0].Status)
+	}
+	e.Do("GET", "/v1/public/help/"+ws.Slug+"/articles/"+art.Slug, hdtest.Auth{}, nil).Want(t, 404)
+	if body := e.Do("GET", url, hdtest.Auth{}, nil).Body; strings.Contains(string(body), `"number":5`) {
+		t.Fatalf("restored draft in the public history: %s", body)
+	}
+	e.Do("PATCH", "/v1/kb/articles/"+art.ID, agent, map[string]any{"status": "published", "revision_summary": "Republicado"}).Want(t, 200)
+	if again := revs(t, e, agent, art.ID); len(again) != 6 || again[0].Status != "published" {
+		t.Fatalf("publication is not its own revision: %+v", again)
+	}
+	pa = e.Do("GET", "/v1/public/help/"+ws.Slug+"/articles/"+art.Slug, hdtest.Auth{}, nil).Want(t, 200)
+	if !strings.Contains(string(pa.Body), "v1") {
+		t.Fatalf("republished body: %s", pa.Body)
+	}
 	e.Do("POST", "/v1/kb/articles/"+art.ID+"/revisions/99/restore", agent, map[string]any{}).Want(t, 404)
 	// Reading history is for employees who edit the knowledge base.
 	e.Do("GET", "/v1/kb/articles/"+art.ID+"/revisions", ws.Viewer.As(ws), nil).Want(t, 403)

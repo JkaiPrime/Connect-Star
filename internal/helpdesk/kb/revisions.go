@@ -165,7 +165,7 @@ func registerRevisions(d *deps.Deps, api huma.API) {
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "restore-kb-article-revision", Method: http.MethodPost, Path: "/v1/kb/articles/{id}/revisions/{number}/restore",
-		Summary: "Restore a revision", Description: "Puts the revision's title, summary text and body back as a new revision. Nothing in the history is changed; the article's publication state stays as it is.", Tags: tags},
+		Summary: "Restore a revision", Description: "Puts the revision's title, summary text and body back as a new draft revision and takes the article off the help center until someone publishes it again. Nothing in the history is changed.", Tags: tags},
 		func(ctx context.Context, in *struct {
 			ID     string `path:"id"`
 			Number int    `path:"number" minimum:"1"`
@@ -202,11 +202,11 @@ func registerRevisions(d *deps.Deps, api huma.API) {
 				if err != nil {
 					return err
 				}
-				if _, err := tx.Exec(ctx, `UPDATE kb_articles SET title = $3, excerpt = $4, body_html = $5, version = version + 1, updated_at = now()
+				if _, err := tx.Exec(ctx, `UPDATE kb_articles SET title = $3, excerpt = $4, body_html = $5, status = 'draft', version = version + 1, updated_at = now()
 					WHERE workspace_id = $1 AND id = $2`, p.WorkspaceID, id, title, excerpt, body); err != nil {
 					return err
 				}
-				cur.Title, cur.Excerpt, cur.BodyHTML = title, excerpt, body
+				cur.Title, cur.Excerpt, cur.BodyHTML, cur.Status = title, excerpt, body, "draft"
 				n := in.Number
 				if err := recordArticleRevision(ctx, tx, p, id, cur, "", "", &n); err != nil {
 					return err

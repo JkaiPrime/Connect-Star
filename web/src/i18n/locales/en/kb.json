@@ -259,7 +259,7 @@
     "note": "Internal note",
     "restore": "Restore this revision",
     "restoreTitle": "Restore revision {{n}}?",
-    "restoreBody": "The article goes back to this title, summary and text as a new revision. Nothing in the history is lost.",
+    "restoreBody": "The article goes back to this title, summary and text as a new draft revision and is taken off the help center until it is published again. Nothing in the history is lost.",
     "restoreDirty": "Your unsaved changes will be discarded.",
     "restored": "Revision restored",
     "blank": "This revision had no text.",
