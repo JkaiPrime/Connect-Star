@@ -31,21 +31,21 @@ type CatalogBundle struct {
 	Key        string         `json:"key" pattern:"^[a-z0-9][a-z0-9_-]{0,39}$"`
 	Label      string         `json:"label" minLength:"1" maxLength:"120"`
 	Provenance map[string]any `json:"provenance,omitempty"`
-	Items      []Item         `json:"items" minItems:"1" maxItems:"5000"`
-	Links      []Link         `json:"links,omitempty" maxItems:"5000"`
+	Items      []CatalogItem  `json:"items" minItems:"1" maxItems:"5000"`
+	Links      []CatalogLink  `json:"links,omitempty" maxItems:"5000"`
 }
 
 // DefinitionBundle is one request type as an import carries it; the department is named, not an id.
 type DefinitionBundle struct {
-	Slug            string `json:"slug" pattern:"^[a-z0-9][a-z0-9-]{0,59}$"`
-	Name            string `json:"name" minLength:"1" maxLength:"120"`
-	Description     string `json:"description,omitempty" maxLength:"500"`
-	Team            string `json:"team,omitempty" maxLength:"120" doc:"A department's name in this workspace"`
-	Position        int    `json:"position,omitempty"`
-	Active          *bool  `json:"active,omitempty"`
-	CustomerVisible *bool  `json:"customer_visible,omitempty"`
-	Catalog         string `json:"catalog,omitempty" doc:"Key of the catalog the form is published against"`
-	Schema          Schema `json:"schema"`
+	Slug            string     `json:"slug" pattern:"^[a-z0-9][a-z0-9-]{0,59}$"`
+	Name            string     `json:"name" minLength:"1" maxLength:"120"`
+	Description     string     `json:"description,omitempty" maxLength:"500"`
+	Team            string     `json:"team,omitempty" maxLength:"120" doc:"A department's name in this workspace"`
+	Position        int        `json:"position,omitempty"`
+	Active          *bool      `json:"active,omitempty"`
+	CustomerVisible *bool      `json:"customer_visible,omitempty"`
+	Catalog         string     `json:"catalog,omitempty" doc:"Key of the catalog the form is published against"`
+	FormSchema      FormSchema `json:"schema"`
 }
 
 type catalogRow struct {
@@ -58,13 +58,13 @@ type catalogRow struct {
 }
 
 // Request is the stored submission an employee reads: labelled values, sensitive ones masked.
-type Request struct {
-	DefinitionID   uuid.UUID `json:"definition_id"`
-	DefinitionName string    `json:"definition_name"`
-	Version        int       `json:"version"`
-	Display        Display   `json:"display"`
-	HasSensitive   bool      `json:"has_sensitive"`
-	CreatedAt      time.Time `json:"created_at"`
+type StoredRequest struct {
+	DefinitionID   uuid.UUID      `json:"definition_id"`
+	DefinitionName string         `json:"definition_name"`
+	Version        int            `json:"version"`
+	RequestDisplay RequestDisplay `json:"display"`
+	HasSensitive   bool           `json:"has_sensitive"`
+	CreatedAt      time.Time      `json:"created_at"`
 }
 
 func requireAdmin(ctx context.Context, write bool) (*auth.Principal, error) {
@@ -76,7 +76,7 @@ func requireAdmin(ctx context.Context, write bool) (*auth.Principal, error) {
 	return p, httpx.Wrap(err)
 }
 
-func fieldErrors(errs []FieldErr) *httpx.Error {
+func fieldErrors(errs []FieldIssue) *httpx.Error {
 	e := httpx.Validation("Some fields need attention.")
 	for _, f := range errs {
 		e.Errors = append(e.Errors, &huma.ErrorDetail{Message: f.Code, Location: f.Path})
@@ -85,7 +85,7 @@ func fieldErrors(errs []FieldErr) *httpx.Error {
 }
 
 // FieldErrors is the 422 answer for a failed validation: paths and codes, never values.
-func FieldErrors(errs []FieldErr) error { return fieldErrors(errs) }
+func FieldErrors(errs []FieldIssue) error { return fieldErrors(errs) }
 
 var kindRE = regexp.MustCompile(`^[a-z][a-z0-9_]{0,29}$`)
 
@@ -144,9 +144,9 @@ func importCatalog(ctx context.Context, tx pgx.Tx, p *auth.Principal, b CatalogB
 }
 
 // referenceErrors checks that every catalog kind a schema names exists in the catalog.
-func referenceErrors(s Schema, cat *Catalog) error {
-	var walk func(fs []Field) error
-	walk = func(fs []Field) error {
+func referenceErrors(s FormSchema, cat *Catalog) error {
+	var walk func(fs []FormField) error
+	walk = func(fs []FormField) error {
 		for _, f := range fs {
 			if f.Catalog != nil && len(cat.Items(f.Catalog.Kind)) == 0 {
 				return fmt.Errorf("field %q: the catalog has no %q items", f.Key, f.Catalog.Kind)
@@ -169,7 +169,7 @@ func teamID(ctx context.Context, q db.Querier, wid uuid.UUID, name string) (*uui
 	return &id, err
 }
 
-func sameSchema(a, b *Schema) bool {
+func sameSchema(a, b *FormSchema) bool {
 	x, _ := json.Marshal(a)
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)
@@ -177,30 +177,30 @@ func sameSchema(a, b *Schema) bool {
 
 // upsertDefinition creates or updates a definition by slug; the form gets a new version only when it
 // or the catalog it is published against changed.
-func upsertDefinition(ctx context.Context, tx pgx.Tx, p *auth.Principal, b DefinitionBundle) (Definition, error) {
-	if err := b.Schema.Check(); err != nil {
-		return Definition{}, httpx.Validation(err.Error())
+func upsertDefinition(ctx context.Context, tx pgx.Tx, p *auth.Principal, b DefinitionBundle) (ServiceDefinition, error) {
+	if err := b.FormSchema.Check(); err != nil {
+		return ServiceDefinition{}, httpx.Validation(err.Error())
 	}
 	var cat *Catalog
 	var catID *uuid.UUID
 	if b.Catalog != "" {
 		c, err := LoadCatalog(ctx, tx, p.WorkspaceID, nil, b.Catalog)
 		if db.IsNotFound(err) {
-			return Definition{}, httpx.Validation("That catalog is not imported.")
+			return ServiceDefinition{}, httpx.Validation("That catalog is not imported.")
 		}
 		if err != nil {
-			return Definition{}, err
+			return ServiceDefinition{}, err
 		}
 		cat, catID = c, &c.ID
 	}
-	if err := referenceErrors(b.Schema, cat); err != nil {
-		return Definition{}, httpx.Validation(err.Error())
+	if err := referenceErrors(b.FormSchema, cat); err != nil {
+		return ServiceDefinition{}, httpx.Validation(err.Error())
 	}
 	var team *uuid.UUID
 	if b.Team != "" {
 		t, err := teamID(ctx, tx, p.WorkspaceID, b.Team)
 		if err != nil {
-			return Definition{}, err
+			return ServiceDefinition{}, err
 		}
 		team = t
 	}
@@ -217,32 +217,32 @@ func upsertDefinition(ctx context.Context, tx pgx.Tx, p *auth.Principal, b Defin
 		ON CONFLICT (workspace_id, slug) DO UPDATE SET name = $3, description = $4, team_id = $5, active = $6, customer_visible = $7, position = $8, updated_at = now()
 		RETURNING id`, p.WorkspaceID, b.Slug, b.Name, b.Description, team, active, visible, b.Position).Scan(&id)
 	if err != nil {
-		return Definition{}, err
+		return ServiceDefinition{}, err
 	}
 	cur, err := DefinitionByID(ctx, tx, p.WorkspaceID, id)
 	if err != nil {
-		return Definition{}, err
+		return ServiceDefinition{}, err
 	}
-	if cur.Version == 0 || !sameSchema(cur.Form, &b.Schema) || fmt.Sprint(cur.CatalogID) != fmt.Sprint(catID) {
-		if _, err := SaveVersion(ctx, tx, p.WorkspaceID, id, b.Schema, catID, "", p.ActorUserID()); err != nil {
-			return Definition{}, err
+	if cur.Version == 0 || !sameSchema(cur.Form, &b.FormSchema) || fmt.Sprint(cur.CatalogID) != fmt.Sprint(catID) {
+		if _, err := SaveVersion(ctx, tx, p.WorkspaceID, id, b.FormSchema, catID, "", p.ActorUserID()); err != nil {
+			return ServiceDefinition{}, err
 		}
 	}
 	if err := audit.Log(ctx, tx, p, p.WorkspaceID, "service_definition.saved", "service_definition", &id, map[string]any{"slug": b.Slug}); err != nil {
-		return Definition{}, err
+		return ServiceDefinition{}, err
 	}
 	return DefinitionByID(ctx, tx, p.WorkspaceID, id)
 }
 
 type defPatch struct {
-	Name            *string `json:"name,omitempty" minLength:"1" maxLength:"120"`
-	Description     *string `json:"description,omitempty" maxLength:"500"`
-	TeamID          *string `json:"team_id,omitempty" doc:"A department id of this workspace; empty clears it"`
-	Active          *bool   `json:"active,omitempty"`
-	CustomerVisible *bool   `json:"customer_visible,omitempty"`
-	Position        *int    `json:"position,omitempty"`
-	Schema          *Schema `json:"schema,omitempty" doc:"A changed form is saved as a new version"`
-	Summary         string  `json:"summary,omitempty" maxLength:"300"`
+	Name            *string     `json:"name,omitempty" minLength:"1" maxLength:"120"`
+	Description     *string     `json:"description,omitempty" maxLength:"500"`
+	TeamID          *string     `json:"team_id,omitempty" doc:"A department id of this workspace; empty clears it"`
+	Active          *bool       `json:"active,omitempty"`
+	CustomerVisible *bool       `json:"customer_visible,omitempty"`
+	Position        *int        `json:"position,omitempty"`
+	FormSchema      *FormSchema `json:"schema,omitempty" doc:"A changed form is saved as a new version"`
+	Summary         string      `json:"summary,omitempty" maxLength:"300"`
 }
 
 // Register adds the administration of the service catalog and the employees' view of a request.
@@ -288,12 +288,12 @@ func Register(d *deps.Deps, api huma.API) {
 			Body struct {
 				Definitions []DefinitionBundle `json:"definitions" minItems:"1" maxItems:"50"`
 			}
-		}) (*struct{ Body httpx.Page[Definition] }, error) {
+		}) (*struct{ Body httpx.Page[ServiceDefinition] }, error) {
 			p, err := requireAdmin(ctx, true)
 			if err != nil {
 				return nil, err
 			}
-			var out []Definition
+			var out []ServiceDefinition
 			if err := d.DB.Tx(ctx, func(tx pgx.Tx) error {
 				for _, b := range in.Body.Definitions {
 					def, err := upsertDefinition(ctx, tx, p, b)
@@ -307,12 +307,12 @@ func Register(d *deps.Deps, api huma.API) {
 			}); err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			return &struct{ Body httpx.Page[Definition] }{httpx.Page[Definition]{Data: out}}, nil
+			return &struct{ Body httpx.Page[ServiceDefinition] }{httpx.Page[ServiceDefinition]{Data: out}}, nil
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "list-service-definitions", Method: http.MethodGet, Path: "/v1/service-definitions",
 		Summary: "List request types", Tags: tags},
-		func(ctx context.Context, in *struct{}) (*struct{ Body httpx.Page[Definition] }, error) {
+		func(ctx context.Context, in *struct{}) (*struct{ Body httpx.Page[ServiceDefinition] }, error) {
 			p, err := requireAdmin(ctx, false)
 			if err != nil {
 				return nil, err
@@ -321,14 +321,14 @@ func Register(d *deps.Deps, api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			return &struct{ Body httpx.Page[Definition] }{httpx.Page[Definition]{Data: out}}, nil
+			return &struct{ Body httpx.Page[ServiceDefinition] }{httpx.Page[ServiceDefinition]{Data: out}}, nil
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "get-service-definition", Method: http.MethodGet, Path: "/v1/service-definitions/{id}",
 		Summary: "Get a request type with its current form", Tags: tags},
 		func(ctx context.Context, in *struct {
 			ID string `path:"id"`
-		}) (*struct{ Body Definition }, error) {
+		}) (*struct{ Body ServiceDefinition }, error) {
 			p, err := requireAdmin(ctx, false)
 			if err != nil {
 				return nil, err
@@ -341,7 +341,7 @@ func Register(d *deps.Deps, api huma.API) {
 			if db.IsNotFound(err) {
 				return nil, httpx.NotFound("Request type")
 			}
-			return &struct{ Body Definition }{def}, httpx.Wrap(err)
+			return &struct{ Body ServiceDefinition }{def}, httpx.Wrap(err)
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "update-service-definition", Method: http.MethodPatch, Path: "/v1/service-definitions/{id}",
@@ -349,7 +349,7 @@ func Register(d *deps.Deps, api huma.API) {
 		func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body defPatch
-		}) (*struct{ Body Definition }, error) {
+		}) (*struct{ Body ServiceDefinition }, error) {
 			p, err := requireAdmin(ctx, true)
 			if err != nil {
 				return nil, err
@@ -358,7 +358,7 @@ func Register(d *deps.Deps, api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			var out Definition
+			var out ServiceDefinition
 			err = d.DB.Tx(ctx, func(tx pgx.Tx) error {
 				cur, err := scanDef(tx.QueryRow(ctx, defSelect+` WHERE d.workspace_id = $1 AND d.id = $2 FOR UPDATE OF d`, p.WorkspaceID, id))
 				if db.IsNotFound(err) {
@@ -404,8 +404,8 @@ func Register(d *deps.Deps, api huma.API) {
 					WHERE workspace_id=$1 AND id=$2`, p.WorkspaceID, id, cur.Name, cur.Description, cur.TeamID, cur.Active, cur.CustomerVisible, cur.Position); err != nil {
 					return err
 				}
-				if b.Schema != nil {
-					if err := b.Schema.Check(); err != nil {
+				if b.FormSchema != nil {
+					if err := b.FormSchema.Check(); err != nil {
 						return httpx.Validation(err.Error())
 					}
 					cat := NewCatalog(nil, nil)
@@ -414,29 +414,29 @@ func Register(d *deps.Deps, api huma.API) {
 							return err
 						}
 					}
-					if err := referenceErrors(*b.Schema, cat); err != nil {
+					if err := referenceErrors(*b.FormSchema, cat); err != nil {
 						return httpx.Validation(err.Error())
 					}
-					if !sameSchema(cur.Form, b.Schema) {
-						if _, err := SaveVersion(ctx, tx, p.WorkspaceID, id, *b.Schema, cur.CatalogID, b.Summary, p.ActorUserID()); err != nil {
+					if !sameSchema(cur.Form, b.FormSchema) {
+						if _, err := SaveVersion(ctx, tx, p.WorkspaceID, id, *b.FormSchema, cur.CatalogID, b.Summary, p.ActorUserID()); err != nil {
 							return err
 						}
 					}
 				}
-				if err := audit.Log(ctx, tx, p, p.WorkspaceID, "service_definition.updated", "service_definition", &id, map[string]any{"slug": cur.Slug, "schema_changed": b.Schema != nil}); err != nil {
+				if err := audit.Log(ctx, tx, p, p.WorkspaceID, "service_definition.updated", "service_definition", &id, map[string]any{"slug": cur.Slug, "schema_changed": b.FormSchema != nil}); err != nil {
 					return err
 				}
 				out, err = DefinitionByID(ctx, tx, p.WorkspaceID, id)
 				return err
 			})
-			return &struct{ Body Definition }{out}, httpx.Wrap(err)
+			return &struct{ Body ServiceDefinition }{out}, httpx.Wrap(err)
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "get-ticket-service-request", Method: http.MethodGet, Path: "/v1/tickets/{id}/service-request",
 		Summary: "The structured request behind a ticket", Description: "Labelled values as submitted; sensitive ones are masked.", Tags: tags},
 		func(ctx context.Context, in *struct {
 			ID string `path:"id"`
-		}) (*struct{ Body *Request }, error) {
+		}) (*struct{ Body *StoredRequest }, error) {
 			p, err := auth.RequireWorkspace(ctx, auth.RoleViewer, auth.ScopeTicketsRead)
 			if err != nil {
 				return nil, httpx.Wrap(err)
@@ -448,20 +448,20 @@ func Register(d *deps.Deps, api huma.API) {
 			if _, err := domain.LoadReadableTicket(ctx, d.DB.Pool, p, id); err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			var r Request
+			var r StoredRequest
 			var raw []byte
 			var sealed []byte
 			err = d.DB.Pool.QueryRow(ctx, `SELECT definition_id, definition_name, version, display, sensitive_enc IS NOT NULL, created_at
 				FROM service_requests WHERE workspace_id = $1 AND ticket_id = $2`, p.WorkspaceID, id).Scan(&r.DefinitionID, &r.DefinitionName, &r.Version, &raw, &r.HasSensitive, &r.CreatedAt)
 			_ = sealed
 			if db.IsNotFound(err) {
-				return &struct{ Body *Request }{nil}, nil
+				return &struct{ Body *StoredRequest }{nil}, nil
 			}
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			_ = json.Unmarshal(raw, &r.Display)
-			return &struct{ Body *Request }{&r}, nil
+			_ = json.Unmarshal(raw, &r.RequestDisplay)
+			return &struct{ Body *StoredRequest }{&r}, nil
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "reveal-ticket-service-request", Method: http.MethodPost, Path: "/v1/tickets/{id}/service-request/reveal",

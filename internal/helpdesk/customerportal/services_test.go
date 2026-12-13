@@ -140,7 +140,7 @@ func TestServiceRequestFlow(t *testing.T) {
 	path := "/v1/tickets/" + tk.ID.String() + "/service-request"
 	var sr struct {
 		DefinitionName string `json:"definition_name"`
-		Display        struct{ Rows []struct{ Key, Value string } }
+		RequestDisplay struct{ Rows []struct{ Key, Value string } }
 	}
 	rr := e.Do("GET", path, comercial.As(ws), nil).Want(t, 200)
 	rr.JSON(t, &sr)

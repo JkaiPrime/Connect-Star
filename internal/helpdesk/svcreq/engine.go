@@ -14,52 +14,52 @@ import (
 
 // FieldErr names a field by path (acquirers.0.authorizer) and a stable code. The value that failed
 // is never echoed.
-type FieldErr struct{ Path, Code string }
+type FieldIssue struct{ Path, Code string }
 
 // Row, Table and Display are the labelled snapshot of a submission that employees read.
-type Row struct {
+type DisplayRow struct {
 	Key    string `json:"key"`
 	Label  string `json:"label"`
 	Value  string `json:"value"`
 	Masked bool   `json:"masked,omitempty"`
 }
-type Table struct {
+type DisplayTable struct {
 	Key     string     `json:"key"`
 	Label   string     `json:"label"`
 	Columns []string   `json:"columns"`
 	Rows    [][]string `json:"rows"`
 }
-type Display struct {
-	Rows   []Row   `json:"rows"`
-	Tables []Table `json:"tables"`
+type RequestDisplay struct {
+	Rows   []DisplayRow   `json:"rows"`
+	Tables []DisplayTable `json:"tables"`
 }
 
 // Result is a validated submission. Clean holds what is stored in the clear; Sensitive holds
 // the values stored sealed, by path.
-type Result struct {
-	Clean     map[string]any
-	Sensitive map[string]string
-	Display   Display
+type ValidationResult struct {
+	Clean          map[string]any
+	Sensitive      map[string]string
+	RequestDisplay RequestDisplay
 }
 
 // Validate checks values against the schema and the catalog. Hidden fields are dropped; a visible
 // required field must be present; catalog choices must be allowed for the chosen product.
-func Validate(s Schema, cat *Catalog, in map[string]any) (Result, []FieldErr) {
-	v := &validator{cat: cat, res: Result{Clean: map[string]any{}, Sensitive: map[string]string{}}}
+func Validate(s FormSchema, cat *Catalog, in map[string]any) (ValidationResult, []FieldIssue) {
+	v := &validator{cat: cat, res: ValidationResult{Clean: map[string]any{}, Sensitive: map[string]string{}}}
 	v.fields(s.Fields, in, in, "", v.res.Clean)
 	if len(v.errs) > 0 {
-		return Result{}, v.errs
+		return ValidationResult{}, v.errs
 	}
 	return v.res, nil
 }
 
 type validator struct {
 	cat  *Catalog
-	res  Result
-	errs []FieldErr
+	res  ValidationResult
+	errs []FieldIssue
 }
 
-func (v *validator) fail(path, code string) { v.errs = append(v.errs, FieldErr{path, code}) }
+func (v *validator) fail(path, code string) { v.errs = append(v.errs, FieldIssue{path, code}) }
 
 func str(x any) string {
 	switch t := x.(type) {
@@ -76,16 +76,16 @@ func str(x any) string {
 }
 
 // cond reads the referenced scalar: "/key" is top-level, any other name a sibling.
-func cond(c *Cond, top, row map[string]any) bool {
+func cond(c *FieldCond, top, row map[string]any) bool {
 	src := row
-	name := c.Field
+	name := c.FormField
 	if strings.HasPrefix(name, "/") {
 		src, name = top, name[1:]
 	}
 	return slices.Contains(c.In, str(src[name]))
 }
 
-func all(cs []Cond, top, row map[string]any) bool {
+func all(cs []FieldCond, top, row map[string]any) bool {
 	for i := range cs {
 		if !cond(&cs[i], top, row) {
 			return false
@@ -94,7 +94,7 @@ func all(cs []Cond, top, row map[string]any) bool {
 	return true
 }
 
-func (v *validator) fields(fs []Field, top, row map[string]any, prefix string, out map[string]any) {
+func (v *validator) fields(fs []FormField, top, row map[string]any, prefix string, out map[string]any) {
 	for _, f := range fs {
 		path := prefix + f.Key
 		if !all(f.VisibleIf, top, row) {
@@ -127,7 +127,7 @@ func (v *validator) fields(fs []Field, top, row map[string]any, prefix string, o
 		}
 		out[f.Key] = clean
 		if prefix == "" {
-			v.res.Display.Rows = append(v.res.Display.Rows, Row{Key: f.Key, Label: f.Label, Value: label})
+			v.res.RequestDisplay.Rows = append(v.res.RequestDisplay.Rows, DisplayRow{Key: f.Key, Label: f.Label, Value: label})
 		}
 	}
 	if prefix == "" {
@@ -136,19 +136,19 @@ func (v *validator) fields(fs []Field, top, row map[string]any, prefix string, o
 }
 
 // maskedRows adds the masked display row for each sensitive top-level field that was filled.
-func (v *validator) maskedRows(fs []Field, row map[string]any) {
+func (v *validator) maskedRows(fs []FormField, row map[string]any) {
 	for _, f := range fs {
 		if _, ok := v.res.Sensitive[f.Key]; ok && f.Sensitive && all(f.VisibleIf, row, row) {
 			m := "••••"
 			if f.Type == TCPF {
 				m = MaskCPF(v.res.Sensitive[f.Key])
 			}
-			v.res.Display.Rows = append(v.res.Display.Rows, Row{Key: f.Key, Label: f.Label, Value: m, Masked: true})
+			v.res.RequestDisplay.Rows = append(v.res.RequestDisplay.Rows, DisplayRow{Key: f.Key, Label: f.Label, Value: m, Masked: true})
 		}
 	}
 }
 
-func (v *validator) scalar(f Field, val string, raw any, top, row map[string]any, path string) (clean, label string, ok bool) {
+func (v *validator) scalar(f FormField, val string, raw any, top, row map[string]any, path string) (clean, label string, ok bool) {
 	maxLen := f.MaxLength
 	switch f.Type {
 	case TText:
@@ -248,8 +248,8 @@ func compile(p string) *regexp.Regexp {
 	return r
 }
 
-func (v *validator) catalogValue(f Field, val string, top, row map[string]any, path string) (string, string, bool) {
-	it, ok := v.cat.Item(f.Catalog.Kind, val)
+func (v *validator) catalogValue(f FormField, val string, top, row map[string]any, path string) (string, string, bool) {
+	it, ok := v.cat.CatalogItem(f.Catalog.Kind, val)
 	if !ok {
 		v.fail(path, "unknown_option")
 		return "", "", false
@@ -273,8 +273,8 @@ func (v *validator) catalogValue(f Field, val string, top, row map[string]any, p
 }
 
 // identifier reads an identifier field only when the chosen catalog item defines a rule for its key.
-func (v *validator) identifier(f Field, siblings []Field, row map[string]any, path string, out map[string]any) {
-	var ref *Field
+func (v *validator) identifier(f FormField, siblings []FormField, row map[string]any, path string, out map[string]any) {
+	var ref *FormField
 	for i := range siblings {
 		if siblings[i].Key == f.IdentifierOf {
 			ref = &siblings[i]
@@ -283,7 +283,7 @@ func (v *validator) identifier(f Field, siblings []Field, row map[string]any, pa
 	if ref == nil || ref.Catalog == nil {
 		return
 	}
-	it, ok := v.cat.Item(ref.Catalog.Kind, str(row[ref.Key]))
+	it, ok := v.cat.CatalogItem(ref.Catalog.Kind, str(row[ref.Key]))
 	if !ok {
 		return
 	}
@@ -307,7 +307,7 @@ func (v *validator) identifier(f Field, siblings []Field, row map[string]any, pa
 	out[f.Key] = val
 }
 
-func (v *validator) group(f Field, top map[string]any, raw any, required bool, path string, out map[string]any) {
+func (v *validator) group(f FormField, top map[string]any, raw any, required bool, path string, out map[string]any) {
 	rows, _ := raw.([]any)
 	if len(rows) == 0 {
 		if required || f.MinRows > 0 {
@@ -321,7 +321,7 @@ func (v *validator) group(f Field, top map[string]any, raw any, required bool, p
 	}
 	var clean []map[string]any
 	seen := map[string]bool{}
-	tab := Table{Key: f.Key, Label: f.Label}
+	tab := DisplayTable{Key: f.Key, Label: f.Label}
 	for _, c := range f.Fields {
 		tab.Columns = append(tab.Columns, c.Label)
 	}
@@ -348,11 +348,11 @@ func (v *validator) group(f Field, top map[string]any, raw any, required bool, p
 		tab.Rows = append(tab.Rows, cells)
 	}
 	out[f.Key] = clean
-	v.res.Display.Tables = append(v.res.Display.Tables, tab)
+	v.res.RequestDisplay.Tables = append(v.res.RequestDisplay.Tables, tab)
 }
 
 // cell is the label of one value in a group row: catalog and select choices show their label.
-func (v *validator) cell(c Field, row map[string]any, path string) string {
+func (v *validator) cell(c FormField, row map[string]any, path string) string {
 	if _, sealed := v.res.Sensitive[path]; sealed {
 		return "••••"
 	}
@@ -361,7 +361,7 @@ func (v *validator) cell(c Field, row map[string]any, path string) string {
 	case val == "":
 		return "—"
 	case c.Type == TCatalog || (c.Type == TSelect && c.Catalog != nil):
-		if it, ok := v.cat.Item(c.Catalog.Kind, val); ok {
+		if it, ok := v.cat.CatalogItem(c.Catalog.Kind, val); ok {
 			return it.Label
 		}
 	case c.Type == TSelect:
@@ -378,7 +378,7 @@ func (v *validator) cell(c Field, row map[string]any, path string) string {
 
 // Summary is the plain-text body of a request's first message: labelled values only, sensitive
 // ones masked, nothing the customer did not choose to show.
-func Summary(name string, d Display) string {
+func Summary(name string, d RequestDisplay) string {
 	var b strings.Builder
 	b.WriteString(name + "\n")
 	for _, r := range d.Rows {

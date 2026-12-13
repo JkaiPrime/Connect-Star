@@ -12,7 +12,7 @@ import (
 )
 
 // Item is one entry of a reference catalog; Attrs are the catalog's own data.
-type Item struct {
+type CatalogItem struct {
 	Kind  string         `json:"kind"`
 	Code  string         `json:"code"`
 	Label string         `json:"label"`
@@ -20,7 +20,7 @@ type Item struct {
 }
 
 // Link relates two items (for example a brand and an authorizer that can serve it).
-type Link struct {
+type CatalogLink struct {
 	Kind    string `json:"kind"`
 	From    string `json:"from"`
 	To      string `json:"to"`
@@ -33,18 +33,18 @@ type Catalog struct {
 	ID      uuid.UUID
 	Key     string
 	Version int
-	items   map[string]map[string]Item
+	items   map[string]map[string]CatalogItem
 	order   map[string][]string
 	links   map[string]struct{}
 	linksTo map[string]struct{}
 }
 
 // NewCatalog indexes items and links.
-func NewCatalog(items []Item, links []Link) *Catalog {
-	c := &Catalog{items: map[string]map[string]Item{}, order: map[string][]string{}, links: map[string]struct{}{}, linksTo: map[string]struct{}{}}
+func NewCatalog(items []CatalogItem, links []CatalogLink) *Catalog {
+	c := &Catalog{items: map[string]map[string]CatalogItem{}, order: map[string][]string{}, links: map[string]struct{}{}, linksTo: map[string]struct{}{}}
 	for _, it := range items {
 		if c.items[it.Kind] == nil {
-			c.items[it.Kind] = map[string]Item{}
+			c.items[it.Kind] = map[string]CatalogItem{}
 		}
 		c.items[it.Kind][it.Code] = it
 		c.order[it.Kind] = append(c.order[it.Kind], it.Code)
@@ -56,27 +56,27 @@ func NewCatalog(items []Item, links []Link) *Catalog {
 	return c
 }
 
-func (c *Catalog) Item(kind, code string) (Item, bool) {
+func (c *Catalog) CatalogItem(kind, code string) (CatalogItem, bool) {
 	if c == nil {
-		return Item{}, false
+		return CatalogItem{}, false
 	}
 	it, ok := c.items[kind][code]
 	return it, ok
 }
 
 // Items lists a kind in catalog order.
-func (c *Catalog) Items(kind string) []Item {
+func (c *Catalog) Items(kind string) []CatalogItem {
 	if c == nil {
 		return nil
 	}
-	out := make([]Item, 0, len(c.order[kind]))
+	out := make([]CatalogItem, 0, len(c.order[kind]))
 	for _, code := range c.order[kind] {
 		out = append(out, c.items[kind][code])
 	}
 	return out
 }
 
-func attrList(it Item, key string) []string {
+func attrList(it CatalogItem, key string) []string {
 	raw, _ := it.Attrs[key].([]any)
 	out := make([]string, 0, len(raw))
 	for _, v := range raw {
@@ -91,7 +91,7 @@ func attrList(it Item, key string) []string {
 // the "remove" value is open. With one, an item is open when it is marked available for that
 // product ("global_products"), or a link ties it to the sibling item (with) for that product.
 // A product with no data allows nothing: compatibility is never assumed.
-func (c *Catalog) Allowed(ref CatalogRef, it Item, product, with string) bool {
+func (c *Catalog) Allowed(ref CatalogRef, it CatalogItem, product, with string) bool {
 	if it.Attrs["meaning"] == "remove" {
 		return ref.AllowRemove && product != "" && slices.Contains(attrList(it, "remove_products"), product)
 	}
@@ -131,9 +131,9 @@ func LoadCatalog(ctx context.Context, q db.Querier, wid uuid.UUID, id *uuid.UUID
 	if err != nil {
 		return nil, err
 	}
-	var items []Item
+	var items []CatalogItem
 	for rows.Next() {
-		var it Item
+		var it CatalogItem
 		var raw []byte
 		if err := rows.Scan(&it.Kind, &it.Code, &it.Label, &raw); err != nil {
 			rows.Close()
@@ -151,9 +151,9 @@ func LoadCatalog(ctx context.Context, q db.Querier, wid uuid.UUID, id *uuid.UUID
 		return nil, err
 	}
 	defer lr.Close()
-	var links []Link
+	var links []CatalogLink
 	for lr.Next() {
-		var l Link
+		var l CatalogLink
 		if err := lr.Scan(&l.Kind, &l.From, &l.To, &l.Product, &l.Source); err != nil {
 			return nil, err
 		}
@@ -168,12 +168,12 @@ func LoadCatalog(ctx context.Context, q db.Querier, wid uuid.UUID, id *uuid.UUID
 }
 
 // linksList is for tests.
-func (c *Catalog) linksList() []Link {
-	var out []Link
+func (c *Catalog) linksList() []CatalogLink {
+	var out []CatalogLink
 	for k := range c.links {
 		p := strings.Split(k, "\x00")
-		out = append(out, Link{Kind: p[0], From: p[1], To: p[2], Product: p[3]})
+		out = append(out, CatalogLink{Kind: p[0], From: p[1], To: p[2], Product: p[3]})
 	}
-	slices.SortFunc(out, func(a, b Link) int { return strings.Compare(a.From+a.To, b.From+b.To) })
+	slices.SortFunc(out, func(a, b CatalogLink) int { return strings.Compare(a.From+a.To, b.From+b.To) })
 	return out
 }

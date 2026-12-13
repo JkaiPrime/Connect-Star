@@ -8,11 +8,11 @@ import (
 )
 
 type bundle struct {
-	Items []Item `json:"items"`
-	Links []Link `json:"links"`
+	Items []CatalogItem `json:"items"`
+	Links []CatalogLink `json:"links"`
 }
 
-func load(t *testing.T) (*Catalog, map[string]Schema) {
+func load(t *testing.T) (*Catalog, map[string]FormSchema) {
 	t.Helper()
 	raw, err := os.ReadFile("../../../deploy/tefway/tef-reference-catalog.json")
 	if err != nil {
@@ -28,24 +28,24 @@ func load(t *testing.T) (*Catalog, map[string]Schema) {
 	}
 	var d struct {
 		Definitions []struct {
-			Slug   string `json:"slug"`
-			Schema Schema `json:"schema"`
+			Slug       string     `json:"slug"`
+			FormSchema FormSchema `json:"schema"`
 		} `json:"definitions"`
 	}
 	if err := json.Unmarshal(raw, &d); err != nil {
 		t.Fatal(err)
 	}
-	m := map[string]Schema{}
+	m := map[string]FormSchema{}
 	for _, x := range d.Definitions {
-		if err := x.Schema.Check(); err != nil {
+		if err := x.FormSchema.Check(); err != nil {
 			t.Fatalf("%s: %v", x.Slug, err)
 		}
-		m[x.Slug] = x.Schema
+		m[x.Slug] = x.FormSchema
 	}
 	return NewCatalog(b.Items, b.Links), m
 }
 
-func codes(errs []FieldErr) string {
+func codes(errs []FieldIssue) string {
 	var s []string
 	for _, e := range errs {
 		s = append(s, e.Path+":"+e.Code)
@@ -91,10 +91,10 @@ func TestCredenciamentoSiTef(t *testing.T) {
 	if res.Sensitive["responsavel_cpf"] != "52998224725" {
 		t.Error("cpf not sealed")
 	}
-	if b, _ := json.Marshal([]any{res.Clean, res.Display}); strings.Contains(string(b), "52998224725") || strings.Contains(string(b), "529.982") {
+	if b, _ := json.Marshal([]any{res.Clean, res.RequestDisplay}); strings.Contains(string(b), "52998224725") || strings.Contains(string(b), "529.982") {
 		t.Error("cpf in clear")
 	}
-	if !strings.Contains(Summary("x", res.Display), "•••.•••.•••-25") || strings.Contains(Summary("x", res.Display), "529") {
+	if !strings.Contains(Summary("x", res.RequestDisplay), "•••.•••.•••-25") || strings.Contains(Summary("x", res.RequestDisplay), "529") {
 		t.Error("summary masking")
 	}
 	if res.Clean["cnpj"] != "11222333000181" {
@@ -152,8 +152,8 @@ func TestOtherProductsAreNotFabricated(t *testing.T) {
 	}
 }
 
-func mustItem(t *testing.T, c *Catalog, k, code string) Item {
-	it, ok := c.Item(k, code)
+func mustItem(t *testing.T, c *Catalog, k, code string) CatalogItem {
+	it, ok := c.CatalogItem(k, code)
 	if !ok {
 		t.Fatal(k, code)
 	}
@@ -230,12 +230,12 @@ func TestNumeroLogicoAndBoleto(t *testing.T) {
 }
 
 func TestSchemaCheck(t *testing.T) {
-	for name, s := range map[string]Schema{
+	for name, s := range map[string]FormSchema{
 		"empty":   {},
-		"dupkey":  {Fields: []Field{{Key: "a", Label: "A", Type: TText}, {Key: "a", Label: "B", Type: TText}}},
-		"pattern": {Fields: []Field{{Key: "a", Label: "A", Type: TText, Pattern: "abc"}}},
-		"nested":  {Fields: []Field{{Key: "g", Label: "G", Type: TGroup, Fields: []Field{{Key: "h", Label: "H", Type: TGroup, Fields: []Field{{Key: "x", Label: "X", Type: TText}}}}}}},
-		"type":    {Fields: []Field{{Key: "a", Label: "A", Type: "magic"}}},
+		"dupkey":  {Fields: []FormField{{Key: "a", Label: "A", Type: TText}, {Key: "a", Label: "B", Type: TText}}},
+		"pattern": {Fields: []FormField{{Key: "a", Label: "A", Type: TText, Pattern: "abc"}}},
+		"nested":  {Fields: []FormField{{Key: "g", Label: "G", Type: TGroup, Fields: []FormField{{Key: "h", Label: "H", Type: TGroup, Fields: []FormField{{Key: "x", Label: "X", Type: TText}}}}}}},
+		"type":    {Fields: []FormField{{Key: "a", Label: "A", Type: "magic"}}},
 	} {
 		if s.Check() == nil {
 			t.Errorf("%s accepted", name)
