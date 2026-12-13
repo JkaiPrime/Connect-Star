@@ -1,0 +1,153 @@
+{
+  "undo": "Desfazer",
+  "suggested": {
+    "label": "Resposta sugerida por {{name}}",
+    "title": "{{name}} sugeriu uma resposta",
+    "hint": "Nada é enviado até você enviar",
+    "send": "Enviar",
+    "edit": "Editar",
+    "discard": "Descartar",
+    "basedOn": "Com base em",
+    "sent": "Resposta enviada",
+    "gone": "Esta sugestão já foi tratada",
+    "sendFailed": "Não foi possível enviar a resposta",
+    "discardFailed": "Não foi possível descartar a sugestão",
+    "replaceTitle": "Substituir seu rascunho?",
+    "replaceBody": "A resposta de {{name}} substitui o que você escreveu.",
+    "replaceConfirm": "Substituir rascunho"
+  },
+  "composer": {
+    "menuLabel": "Escrever com IA",
+    "menuShort": "IA",
+    "draft": "Redigir uma resposta",
+    "draftWithGuide": "Redigir com instruções",
+    "guideTitle": "O que a resposta deve dizer?",
+    "guidePlaceholder": "Seja breve e mencione o reembolso",
+    "rewriteLabel": "Reescrever",
+    "translateInto": "Traduzir para",
+    "drafting": "Redigindo uma resposta",
+    "rewriting": "Reescrevendo seu rascunho",
+    "rewritingSelection": "Reescrevendo a seleção",
+    "translating": "Traduzindo",
+    "stop": "Parar",
+    "basedOn": "Com base em",
+    "hideSources": "Ocultar fontes",
+    "replaceTitle": "Substituir seu rascunho?",
+    "replaceBody": "O rascunho da IA substitui o que você escreveu. Você pode desfazer depois.",
+    "replaceConfirm": "Substituir rascunho",
+    "draftReplaced": "Rascunho substituído",
+    "draftFailed": "Não foi possível redigir uma resposta",
+    "rewrote": "Ficou {{mode}}",
+    "rewroteSelection": "Seleção reescrita",
+    "rewriteFailed": "Não foi possível reescrever o rascunho",
+    "translated": "Traduzido para {{language}}",
+    "translateFailed": "Não foi possível traduzir o rascunho",
+    "command": "Redigir uma resposta com IA",
+    "reading": "Lendo a conversa",
+    "keep": "Manter",
+    "diffBefore": "Antes",
+    "diffAfter": "Depois",
+    "diffSummary": "+{{added}} -{{removed}} palavras"
+  },
+  "rewrite": {
+    "friendlier": "Mais amigável",
+    "more_formal": "Mais formal",
+    "shorter": "Mais curto",
+    "longer": "Mais longo",
+    "fix_grammar": "Corrigir ortografia e gramática",
+    "simplify": "Mais simples"
+  },
+  "ollie": {
+    "idle": "Aqui para ajudar com este chamado",
+    "waiting_one": "Tem {{count}} sugestão para você",
+    "waiting_many": "Tem {{count}} sugestões para você",
+    "waiting_other": "Tem {{count}} sugestões para você",
+    "applying": "Atualizando o chamado",
+    "show": "Mostrar",
+    "hide": "Ocultar"
+  },
+  "summary": {
+    "generate": "Resumir",
+    "refresh": "Atualizar",
+    "refreshHint": "Resumir de novo",
+    "updated": "Atualizado {{when}}",
+    "mood": "Como o cliente se sente",
+    "failed": "Não foi possível resumir este chamado",
+    "working": "Lendo a conversa",
+    "hint": "{{name}} lê a conversa e faz um resumo"
+  },
+  "sentiment": {
+    "label": "Sentimento",
+    "positive": "Positivo",
+    "neutral": "Neutro",
+    "negative": "Negativo",
+    "frustrated": "Frustrado"
+  },
+  "suggest": {
+    "run": "Sugerir mudanças",
+    "working": "Analisando o chamado",
+    "apply": "Aplicar",
+    "skip": "Ignorar",
+    "applyAll": "Aplicar todas",
+    "skipAll": "Ignorar todas",
+    "applyAria": "Aplicar {{what}}",
+    "skipAria": "Ignorar {{what}}",
+    "sure": "{{name}} tem {{pct}}% de certeza",
+    "why": {
+      "below_threshold": "Abaixo do limite de {{pct}}%",
+      "field_off": "A triagem não está configurada para alterar este campo",
+      "not_on_team": "O responsável não está neste departamento"
+    },
+    "newTag": "Um novo rótulo, criado quando você aplicar",
+    "done": "Pronto. O chamado foi atualizado.",
+    "nothing": "Tudo já corresponde ao que {{name}} escolheria.",
+    "failed": "Não foi possível sugerir nada para este chamado",
+    "spam": "Marcar como spam",
+    "fields": {
+      "priority": "Prioridade",
+      "severity": "Gravidade",
+      "team": "Departamento",
+      "labels": "Rótulos",
+      "newLabels": "Novos rótulos",
+      "spam": "Spam"
+    },
+    "hint": "{{name}} propõe prioridade, gravidade, departamento e rótulos. Nada muda até você aplicar."
+  },
+  "ask": {
+    "title": "Perguntar a {{name}}",
+    "placeholder": "Pergunte a {{name}} sobre este chamado",
+    "send": "Perguntar",
+    "thinking": "Pensando",
+    "writing": "Escrevendo",
+    "answered": "Respondido em {{time}}",
+    "sources": "De",
+    "failed": "Não foi possível responder",
+    "clear": "Limpar",
+    "starters": {
+      "want": "O que o cliente quer?",
+      "tried": "O que já foi tentado até agora?",
+      "next": "O que devo fazer em seguida?"
+    }
+  },
+  "message": {
+    "translate": "Traduzir",
+    "translateHint": "Traduzir de {{language}}",
+    "translateInto": "Traduzir para {{language}}",
+    "translating": "Traduzindo",
+    "translatedFrom": "Traduzido de {{language}}",
+    "translatedInto": "Traduzido para {{language}}",
+    "showOriginal": "Mostrar original",
+    "showTranslation": "Mostrar tradução",
+    "failed": "Não foi possível traduzir esta mensagem",
+    "aiLabel": "IA",
+    "aiHint": "Respondido pelo assistente de IA com base na sua base de conhecimento",
+    "apiBotHint": "Escrito pela sua própria IA por meio da chave de API {{key}}"
+  },
+  "tools": {
+    "title": "Nas suas ferramentas",
+    "more_one": "mais {{count}}",
+    "more_many": "mais {{count}}",
+    "more_other": "mais {{count}}",
+    "fewer": "Menos"
+  }
+}

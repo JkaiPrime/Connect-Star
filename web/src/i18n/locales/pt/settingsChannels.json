@@ -1,0 +1,1121 @@
+{
+  "personal": {
+    "title": "Respostas a partir dos endereços próprios dos membros",
+    "description": "Com o Collab, os membros podem responder aos chamados deste endereço a partir de uma das suas contas de e-mail, uma resposta por vez. As respostas do cliente continuam voltando para o chamado.",
+    "workspaceLink": "Padrões do espaço de trabalho",
+    "allowed": "Permitido",
+    "allowedOn": "Os membros podem escolher um dos seus próprios endereços na caixa de resposta dos chamados deste endereço.",
+    "allowedOff": "As respostas nos chamados deste endereço sempre saem deste endereço.",
+    "workspaceDefault": "Padrão ({{value}})",
+    "on": "Ativado",
+    "off": "Desativado",
+    "replyTo": "As respostas vão para",
+    "replyToHint": "Para onde vão as respostas do cliente, a menos que o membro escolha outro. De qualquer forma elas voltam para o chamado.",
+    "replyToAddress": "O endereço dele",
+    "replyToMailbox": "Este endereço",
+    "accounts": "Quais endereços",
+    "accountsAny": "Qualquer endereço de uma conta a partir da qual o membro pode enviar, privada ou compartilhada.",
+    "accountsShared": "Somente contas compartilhadas com a equipe, nunca o e-mail privado de alguém.",
+    "accountsDomain": "Somente endereços em {{domains}}.",
+    "any": "Qualquer",
+    "shared": "Contas compartilhadas",
+    "domain": "Em {{domain}}"
+  },
+  "ollie": {
+    "description": "Deixe {{name}} responder aos e-mails desta caixa de e-mail a partir do seu conhecimento.",
+    "toggle": "{{name}} responde aos e-mails desta caixa de e-mail",
+    "toggleHint": "Desativado por padrão. Spam, respostas automáticas, listas e e-mails da sua equipe nunca são respondidos.",
+    "aiOff": "A IA está desativada neste espaço de trabalho.",
+    "aiOffLink": "Ative em Configurações > IA",
+    "mode": "Modo",
+    "draft": "Rascunho para revisão",
+    "send": "Enviar automaticamente",
+    "draftHint": "{{name}} escreve uma resposta sugerida no chamado. Um colega envia com um clique, edita ou descarta.",
+    "sendHint": "{{name}} responde por e-mail na hora e passa o e-mail para a sua equipe quando tem dúvida.",
+    "outsideHours": "Somente fora do horário comercial",
+    "outsideHoursHint": "Durante o horário comercial, a sua equipe responde como de costume.",
+    "hoursOff": "O horário comercial está desativado, então isto não tem efeito.",
+    "cost": "Cada resposta custa cerca de {{cost}} no modelo do agente.",
+    "handoff": "Quando {{name}} não pode ajudar, o chamado espera pela sua equipe, não atribuído.",
+    "behaviourLink": "Comportamento do agente"
+  },
+  "kind": {
+    "google": "Google",
+    "microsoft": "Microsoft 365",
+    "imap": "IMAP e SMTP",
+    "forwarding": "Encaminhamento"
+  },
+  "status": {
+    "active": "Ativa",
+    "error": "Precisa de atenção",
+    "disabled": "Desativada"
+  },
+  "list": {
+    "title": "Caixas de e-mail",
+    "description": "Endereços de e-mail cujas mensagens viram chamados. As respostas saem do mesmo endereço.",
+    "add": "Adicionar caixa de e-mail",
+    "addFirst": "Adicionar uma caixa de e-mail",
+    "count_one": "{{count}} caixa de e-mail",
+    "count_many": "{{count}} caixas de e-mail",
+    "count_other": "{{count}} caixas de e-mail",
+    "emptyTitle": "Nenhuma caixa de e-mail ainda",
+    "emptyBody": "Encaminhe o seu endereço de suporte de qualquer provedor e depois escolha como as respostas são enviadas.",
+    "never": "Nunca sincronizada",
+    "noMail": "Nenhum e-mail ainda",
+    "quiet": "Sem movimento há {{count}} dias",
+    "instant": "Instantâneo",
+    "syncedAgo": "Sincronizada {{when}}",
+    "actionsFor": "Ações de {{email}}",
+    "test": "Testar conexão",
+    "enable": "Ativar",
+    "disable": "Desativar",
+    "remove": "Remover",
+    "connected": "Caixa de e-mail conectada",
+    "connectedForward": "Conectada. Encaminhe o e-mail da caixa para o opendesk para concluir.",
+    "connectFailed": "Não foi possível conectar a caixa de e-mail.",
+    "noTeam": "Sem departamento",
+    "colAddress": "Endereço",
+    "colConnection": "Conexão",
+    "colTeam": "Departamento",
+    "colStatus": "Status",
+    "colSynced": "Último e-mail",
+    "emptyTips": {
+      "forward": "O encaminhamento funciona com qualquer provedor",
+      "team": "Cada caixa de e-mail pode direcionar para um departamento"
+    }
+  },
+  "summary": {
+    "total": "Caixas de e-mail",
+    "active": "Ativas",
+    "attention": "Precisam de atenção",
+    "disabled": "Desativadas",
+    "allGood": "Todas recebendo e-mail",
+    "checkThese": "Abra para ver o erro",
+    "paused": "Sem sincronizar"
+  },
+  "oauthErrors": {
+    "access_denied": "A conexão foi cancelada.",
+    "invalid_state": "A conexão expirou. Tente de novo.",
+    "provider_error": "O provedor retornou um erro. Tente de novo.",
+    "provider_unavailable": "Esse provedor não está configurado neste servidor."
+  },
+  "actions": {
+    "removeTitle": "Remover caixa de e-mail?",
+    "removeBody": "O e-mail enviado para {{email}} deixa de chegar ao opendesk. Os chamados existentes continuam.",
+    "removeBodyTickets_one": "O e-mail enviado para {{email}} deixa de chegar ao opendesk. O chamado que responde por ela continua ({{open}} aberto), mas as respostas dele deixam de sair de {{email}}.",
+    "removeBodyTickets_many": "O e-mail enviado para {{email}} deixa de chegar ao opendesk. Os {{count}} chamados que respondem por ela continuam ({{open}} abertos), mas as respostas deles deixam de sair de {{email}}.",
+    "removeBodyTickets_other": "O e-mail enviado para {{email}} deixa de chegar ao opendesk. Os {{count}} chamados que respondem por ela continuam ({{open}} abertos), mas as respostas deles deixam de sair de {{email}}.",
+    "removeConfirm": "Remover",
+    "removed": "Caixa de e-mail removida",
+    "testTitle": "Teste de conexão",
+    "testFailed": "Não foi possível executar o teste. Tente de novo em instantes.",
+    "done": "Concluir"
+  },
+  "test": {
+    "receiving": "O recebimento",
+    "sending": "O envio",
+    "works": "{{what}} funciona",
+    "failed": "{{what}} falhou",
+    "detail": "O servidor disse"
+  },
+  "receiving": {
+    "pill": "Sem receber",
+    "pillHint": "O recebimento por IMAP está desativado nesta instância. Mude a caixa de e-mail para encaminhamento.",
+    "offTitle": "Esta caixa de e-mail não está recebendo e-mail",
+    "offBody": "O recebimento por IMAP está desativado nesta instância, então o opendesk não busca mais e-mails de {{email}}. Mude para encaminhamento para continuar recebendo. As respostas continuam saindo como saem agora.",
+    "switch": "Mudar para encaminhamento",
+    "confirmTitle": "Mudar para encaminhamento?",
+    "confirmBody": "O opendesk deixa de entrar em {{email}} para buscar e-mails e dá a ela um endereço para o qual encaminhar. Os novos e-mails chegam quando o encaminhamento estiver configurado. As respostas continuam saindo como saem agora.",
+    "switched": "Mudou para encaminhamento. Configure o encaminhamento abaixo.",
+    "title": "Recebimento",
+    "imapHint": "O opendesk entra na caixa de e-mail para buscar novos e-mails. O encaminhamento funciona sem entrar.",
+    "apiHint": "O opendesk lê os novos e-mails por meio de {{provider}}. O encaminhamento funciona sem isso."
+  },
+  "sendingOff": {
+    "pill": "Sem enviar",
+    "pillHint": "Esta caixa de e-mail não tem como enviar respostas. Conecte o Google ou a Microsoft, ou adicione SMTP.",
+    "title": "Esta caixa de e-mail não pode enviar respostas",
+    "body": "As respostas de {{email}} saem pelo seu próprio provedor de e-mail. Conecte o Google ou a Microsoft, ou adicione SMTP do seu servidor de e-mail ou de um serviço de envio como Resend ou Postmark. Até lá, as respostas não podem ser enviadas.",
+    "choose": "Escolha SMTP ou conecte o seu provedor abaixo.",
+    "none": "Não configurado"
+  },
+  "smtpPresets": {
+    "label": "Usa um serviço de envio?",
+    "hint": {
+      "resend": "A senha é uma chave de API do Resend. Verifique o seu domínio no Resend primeiro.",
+      "postmark": "O nome de usuário e a senha são ambos o token de API do seu servidor Postmark. Verifique o seu domínio no Postmark primeiro.",
+      "sendgrid": "A senha é uma chave de API do SendGrid com acesso Mail Send. Verifique o seu domínio no SendGrid primeiro.",
+      "mailgun": "Use o nome de usuário e a senha SMTP do seu domínio no Mailgun. Domínios na região da UE usam smtp.eu.mailgun.org.",
+      "brevo": "Use o login SMTP e uma chave SMTP das configurações de SMTP e API do Brevo. Verifique o seu domínio no Brevo primeiro.",
+      "ses": "Use as credenciais SMTP do console do Amazon SES e coloque a sua região no nome do servidor. Verifique o seu domínio no SES primeiro."
+    }
+  },
+  "detail": {
+    "fallbackTitle": "Caixa de e-mail",
+    "back": "Caixas de e-mail",
+    "notFound": "Caixa de e-mail não encontrada",
+    "notFoundBody": "Ela pode ter sido removida.",
+    "backToList": "Voltar às caixas de e-mail",
+    "connection": "Conexão",
+    "testConnection": "Testar conexão",
+    "lastSyncFailed": "A última sincronização falhou",
+    "foldersSkipped": "Algumas pastas não foram lidas",
+    "lastSynced": "Última sincronização",
+    "never": "Nunca",
+    "forwardingInstant": "O e-mail encaminhado chega assim que é enviado.",
+    "lastReceived": "Último e-mail recebido",
+    "lastReceivedHint": "E-mails que chegaram a este endereço por qualquer via, incluindo os que não viraram chamado.",
+    "noMail": "Nenhum e-mail ainda",
+    "quietNeverTitle": "Nenhum e-mail chegou ainda",
+    "quietTitle_one": "Sem e-mail há {{count}} dia",
+    "quietTitle_many": "Sem e-mail há {{count}} dias",
+    "quietTitle_other": "Sem e-mail há {{count}} dias",
+    "quietForwarding": "Se os clientes escrevem para {{email}}, verifique se ele ainda encaminha para o endereço abaixo e depois envie um teste de outro endereço.",
+    "quietConnected": "Se os clientes escrevem para {{email}}, teste a conexão e reconecte se o acesso foi revogado.",
+    "account": "Conta",
+    "accountHint": "Conectada com {{provider}}. Reconecte se o acesso foi revogado ou a senha mudou.",
+    "accountHintNoImap": "Conectada com {{provider}}. Reconectar a conecta somente para enviar, e o e-mail dela passa a chegar por encaminhamento.",
+    "accountSendOnly": "Conectada com {{provider}} somente para enviar. O opendesk não pode ler a caixa de e-mail. Reconecte se o acesso foi revogado.",
+    "accountDirect": "Lê a caixa de entrada diretamente por meio de {{provider}}. Os novos e-mails viram chamados sozinhos. Reconecte se o acesso foi revogado.",
+    "directTitle": "Ler a caixa de entrada diretamente",
+    "directHint": "Os novos e-mails viram chamados sozinhos. Sem encaminhamento para configurar. Você entrará com {{provider}} para permitir.",
+    "directButton": "Ler a caixa de entrada diretamente",
+    "syncTitle": "Ler a caixa de entrada por IMAP",
+    "syncHint": "O opendesk busca os novos e-mails de {{email}} por conta própria, em vez de esperar o e-mail encaminhado. A caixa de e-mail e os chamados dela continuam como estão. Você entrará com {{provider}} para permitir que ele leia a caixa de e-mail.",
+    "syncButton": "Conectar {{provider}}",
+    "reconnect": "Reconectar",
+    "incoming": "Entrada (IMAP)",
+    "outgoing": "Saída (SMTP)",
+    "send": {
+      "title": "Envio",
+      "hint": "Como as respostas desta caixa de e-mail chegam aos clientes.",
+      "via": "As respostas são enviadas",
+      "server": "Servidor SMTP",
+      "passwordNeeded": "Informe a senha deste servidor.",
+      "testHint": "Entra no servidor sem enviar nada.",
+      "saveToTest": "Salve para testar as novas configurações. Salvar entra primeiro.",
+      "providerBody": "De {{email}} mesmo, enviado com {{provider}}.",
+      "with": "Com {{provider}}",
+      "connectTitle": "Enviar com {{provider}}",
+      "connectHint": "As respostas saem de {{email}} mesmo. Conectar só permite que o opendesk envie como este endereço. Ele não lê a caixa de e-mail.",
+      "connect": "Conectar {{provider}}"
+    },
+    "sending": "Nome e endereços",
+    "sendingHint": "Como esta caixa de e-mail aparece para a sua equipe e para os clientes.",
+    "name": "Nome",
+    "nameHint": "Mostrado à sua equipe.",
+    "senderName": "Nome do remetente",
+    "senderNameHint": "Preenche {mailbox} no nome do remetente. Em branco usa o nome.",
+    "team": "Departamento",
+    "teamHint": "Os novos chamados desta caixa de e-mail vão para este departamento.",
+    "noTeam": "Sem departamento",
+    "signature": "Assinatura",
+    "signatureHint": "Adicionada abaixo de toda resposta enviada deste endereço, a menos que o departamento do chamado tenha a sua. Inclua as linhas de cada remetente com {{tag}}.",
+    "signaturePlaceholder": "A equipe de suporte da Empresa",
+    "autoReply": "Resposta automática",
+    "autoReplyHint": "Enviada uma vez quando um cliente abre um novo chamado por e-mail.",
+    "autoReplyToggle": "Enviar uma resposta automática",
+    "subject": "Assunto",
+    "subjectPlaceholder": "Recebemos a sua mensagem",
+    "message": "Mensagem",
+    "messagePlaceholder": "Obrigado por escrever. Costumamos responder em algumas horas.",
+    "autoReplyLabel": "Mensagem da resposta automática",
+    "danger": "Zona de perigo",
+    "enableTitle": "Ativar caixa de e-mail",
+    "disableTitle": "Desativar caixa de e-mail",
+    "enableHint": "Voltar a receber e enviar e-mails.",
+    "disableHint": "Parar de sincronizar e enviar sem remover nada.",
+    "enable": "Ativar",
+    "disable": "Desativar",
+    "removeTitle": "Remover caixa de e-mail",
+    "removeHint": "Os chamados existentes continuam. Os novos e-mails para este endereço deixam de chegar.",
+    "remove": "Remover",
+    "saved": "Caixa de e-mail salva",
+    "testRunFailed": "Não foi possível executar o teste",
+    "server": "Servidor",
+    "port": "Porta",
+    "username": "Nome de usuário",
+    "password": "Senha",
+    "passwordKeep": "Deixe em branco para manter a salva.",
+    "security": "Segurança",
+    "tlsNone": "Nenhuma",
+    "preview": "Prévia",
+    "subjectVariable": "Inserir uma variável",
+    "autoReplyNoAgent": "As variáveis do remetente, como o nome do agente, ficam vazias nas respostas automáticas."
+  },
+  "new": {
+    "title": "Adicionar uma caixa de e-mail",
+    "description": "Escolha como o e-mail chega ao opendesk. Você pode alterar os detalhes depois.",
+    "limitTitle": "Você atingiu um limite do plano Gratuito",
+    "upgrade": "Fazer upgrade para o Pro"
+  },
+  "wizard": {
+    "methodsLabel": "Método de conexão",
+    "stepDone": "Concluída",
+    "continue": "Continuar",
+    "continueGoogle": "Continuar com o Google",
+    "continueMicrosoft": "Continuar com a Microsoft",
+    "connectTest": "Conectar e testar",
+    "create": "Criar caixa de e-mail",
+    "back": "Voltar",
+    "cancel": "Cancelar",
+    "done": "Concluir",
+    "chooseMethod": "Escolha como esta caixa de e-mail se conecta.",
+    "fixFields": "Corrija os campos destacados para continuar.",
+    "discardTitle": "Descartar esta caixa de e-mail?",
+    "discardBody": "Os detalhes que você informou serão perdidos.",
+    "discard": "Descartar",
+    "name": "Nome",
+    "nameHint": "Mostrado à sua equipe, como Suporte ou Cobrança.",
+    "namePlaceholder": "Suporte",
+    "email": "Endereço de e-mail",
+    "senderName": "Nome do remetente",
+    "senderNameHint": "Preenche {mailbox} no nome do remetente. Em branco usa o nome.",
+    "senderPlaceholder": "Suporte da Empresa",
+    "oauthNote": "Você irá para {{provider}} para aprovar o acesso e depois voltará aqui. O opendesk lê e envia e-mails somente para este endereço, e você pode desconectar a qualquer momento.",
+    "incoming": "E-mail de entrada (IMAP)",
+    "outgoing": "E-mail de saída (SMTP)",
+    "sameCredentials": "Usar o mesmo nome de usuário e senha do IMAP",
+    "syncStart": "Começar com",
+    "syncStartRecent": "Os últimos 7 dias",
+    "syncStartNew": "Somente e-mails novos",
+    "syncStartRecentHint": "Os e-mails dos últimos 7 dias viram chamados, até 200, e depois os novos e-mails à medida que chegam.",
+    "syncStartNewHint": "Somente o e-mail que chegar a partir de agora vira chamado. Escolha isto quando o seu histórico veio com uma importação.",
+    "server": "Servidor",
+    "port": "Porta",
+    "security": "Segurança",
+    "noTls": "As senhas trafegam sem criptografia. Use isto somente em uma rede privada.",
+    "tlsNone": "Nenhuma",
+    "username": "Nome de usuário",
+    "password": "Senha",
+    "passwordHint": "Uma senha de app se o seu provedor exigir.",
+    "connected": "{{name}} está conectada",
+    "created": "{{name}} está pronta",
+    "createdForward": "Encaminhe o e-mail dela para o endereço abaixo para começar a receber.",
+    "testRunning": "O teste de conexão ainda está em execução. Verifique o status da caixa de e-mail em um minuto.",
+    "fixLater": "Você pode corrigir as configurações do servidor na página da caixa de e-mail e testar de novo.",
+    "err": {
+      "name": "Dê um nome à caixa de e-mail, como Suporte.",
+      "email": "Informe o endereço para o qual os clientes escrevem.",
+      "emailInvalid": "Isso não parece um endereço de e-mail.",
+      "imapHost": "Informe o nome de um servidor, como imap.example.com.",
+      "imapUser": "Costuma ser o seu endereço de e-mail completo.",
+      "imapPassword": "Informe a senha ou uma senha de app.",
+      "smtpHost": "Informe o nome de um servidor, como smtp.example.com.",
+      "smtpUser": "Informe o nome de usuário SMTP.",
+      "smtpPassword": "Informe a senha SMTP.",
+      "port": "Informe uma porta de 1 a 65535."
+    },
+    "stepAddress": "Endereço",
+    "stepConnect": "Conectar",
+    "emailHint": "O endereço para o qual os clientes escrevem.",
+    "connect": "Conectar"
+  },
+  "forwarding": {
+    "forwardTo": "Encaminhe o e-mail de <code>{{email}}</code> para",
+    "checkIt": "Para verificar se funciona, envie um e-mail para <code>{{email}}</code> de outra conta. Ele aparece como um novo chamado em Não atribuídos.",
+    "gmail": "Gmail",
+    "workspace": "Google Workspace",
+    "microsoft": "Microsoft 365",
+    "outlook": "Outlook.com",
+    "other": "Outro",
+    "microsoftBlocked": "O Microsoft 365 bloqueia por padrão o encaminhamento automático para endereços externos. Um administrador o permite uma vez, e depois o encaminhamento é definido na caixa de e-mail.",
+    "open": {
+      "gmail": "Abrir as configurações de encaminhamento do Gmail",
+      "googleAdmin": "Abrir o roteamento do Gmail no console de administração",
+      "defender": "Abrir as políticas de antispam",
+      "exchange": "Abrir as caixas de e-mail no centro de administração do Exchange",
+      "outlookForwarding": "Abrir as configurações de encaminhamento do Outlook",
+      "outlookCom": "Abrir as configurações de encaminhamento do Outlook.com"
+    },
+    "help": "Guia de {{provider}}",
+    "docs": "Guia completo na documentação do opendesk",
+    "sendTest": "Escrever um e-mail de teste",
+    "testSubject": "Testando o opendesk",
+    "steps": {
+      "gmail": {
+        "s1": "Abra as configurações <b>Encaminhamento e POP/IMAP</b> do Gmail, conectado como este endereço.",
+        "s2": "Escolha <b>Adicionar um endereço de encaminhamento</b> e cole o endereço acima.",
+        "s3": "O Gmail envia um e-mail de confirmação. Ele chega ao opendesk como um chamado: abra-o e clique no link, ou copie o código para o Gmail.",
+        "s4": "De volta ao Gmail, selecione <b>Encaminhar uma cópia dos e-mails recebidos para</b> o novo endereço e salve."
+      },
+      "workspace": {
+        "s1": "Para uma caixa de e-mail, siga os passos do Gmail conectado como esse usuário.",
+        "s2": "Para um grupo ou vários usuários, um administrador abre <b>Roteamento</b> no console de administração do Google (<b>Apps</b>, <b>Google Workspace</b>, <b>Gmail</b>).",
+        "s3": "Adicione uma regra de roteamento para e-mails <b>Recebidos</b> no endereço, escolha <b>Modificar mensagem</b>, depois <b>Adicionar mais destinatários</b>, e adicione o endereço acima.",
+        "s4": "Salve. As mudanças podem levar alguns minutos para valer."
+      },
+      "microsoft": {
+        "s1": "Um administrador abre as políticas de <b>Antispam</b> no Microsoft Defender, edita a política de <b>Saída</b> e define <b>Regras de encaminhamento automático</b> como <b>Ativado</b>.",
+        "s2": "No <b>centro de administração do Exchange</b>, abra <b>Caixas de correio</b> e selecione a caixa de e-mail.",
+        "s3": "Em <b>Configurações do fluxo de e-mail</b>, edite <b>Encaminhamento de e-mail</b>: ative, cole o endereço acima e mantenha uma cópia na caixa de e-mail.",
+        "s4": "Sem acesso ao centro de administração? Depois do passo 1, abra <b>Encaminhamento</b> nas configurações do Outlook como a caixa de e-mail, ative, cole o endereço acima e mantenha uma cópia."
+      },
+      "outlook": {
+        "s1": "Abra as configurações de <b>Encaminhamento</b> do Outlook.com, conectado como este endereço.",
+        "s2": "Ative <b>Habilitar encaminhamento</b> e cole o endereço acima.",
+        "s3": "Ative <b>Manter uma cópia das mensagens encaminhadas</b> e salve."
+      },
+      "other": {
+        "s1": "Nas configurações do seu provedor de e-mail, encontre o encaminhamento. Alguns chamam de redirecionamento ou de alias.",
+        "s2": "Encaminhe todo o e-mail deste endereço para o endereço acima, mantendo uma cópia se quiser."
+      }
+    }
+  },
+  "addressing": {
+    "brand": "Marca",
+    "brandHint": "Os chamados para este endereço pertencem a esta marca, e as respostas dele levam o nome e o logotipo da marca.",
+    "team": "Os novos chamados para este endereço vão para",
+    "teamHint": "O departamento dono do e-mail para este endereço. As regras de roteamento ainda podem enviar um chamado para outro lugar.",
+    "noTeam": "Sem departamento",
+    "privateTeam": "{{name}} é privado: só os seus membros veem os chamados para este endereço e enviam por ele.",
+    "fromName": "Nome do remetente",
+    "previewMailbox": "Suporte",
+    "fromNameHint": "O que os clientes veem como remetente. Clique em uma variável para adicioná-la.",
+    "fromInvalid": "Corrija primeiro o nome do remetente.",
+    "previewReply": "Uma resposta",
+    "previewAuto": "Resposta automática",
+    "fromErrors": {
+      "long": "Mantenha abaixo de {{max}} caracteres.",
+      "chars": "Deixe de fora < > e aspas.",
+      "variable": "Use somente as variáveis abaixo."
+    },
+    "vars": {
+      "agent": "O nome completo do autor",
+      "agent_first": "O primeiro nome do autor",
+      "team": "O departamento do chamado, senão a marca",
+      "brand": "O nome da marca",
+      "mailbox": "O nome do remetente deste endereço"
+    },
+    "aliases": "Aliases",
+    "aliasesHint": "Outros endereços que entregam nesta caixa de e-mail, como help@. As respostas saem como o endereço para o qual o cliente escreveu. Até 20. Dê a um alias o seu próprio departamento quando ele pertencer a outro projeto.",
+    "noAliases": "Nenhum alias",
+    "aliasSame": "Esse é o endereço da própria caixa de e-mail.",
+    "aliasTeams": "Os novos chamados para cada alias vão para",
+    "aliasTeamSame": "{{name}}, como a caixa de e-mail",
+    "aliasTeamNone": "Sem departamento, como a caixa de e-mail",
+    "aliasTeamsPrivate": "{{name}} é privado, então os novos chamados para todos os aliases vão para ele também."
+  },
+  "forms": {
+    "title": "Formulários de contato",
+    "hint": "Adicione o endereço do qual o formulário de contato do seu site envia. Quando o e-mail dele passa na verificação do remetente, o visitante que preencheu o formulário vira o contato e as respostas vão para ele.",
+    "empty": "Nenhum formulário de contato. Informe um endereço ou @domínio.",
+    "publicDomain": "{{domain}} é um provedor de e-mail público. Informe o endereço exato do formulário.",
+    "ownAddress": "Esse é o endereço da própria caixa de e-mail."
+  },
+  "automatic": {
+    "title": "E-mail automático",
+    "hint": "Alguns helpdesks marcam todo e-mail que enviam como automático, até um que uma pessoa escreveu. Esse e-mail é ignorado, a menos que esta caixa de e-mail o mantenha. O e-mail mantido vira chamado como de costume, e nada automático o responde: nem resposta automática, nem resposta de automação, nem resposta da Ollie. As respostas de ausência continuam ignoradas.",
+    "toggle": "Manter e-mail automático"
+  },
+  "connect": {
+    "detecting": "Consultando {{domain}}",
+    "unknownHost": "Provedor desconhecido",
+    "source": {
+      "known": "Um provedor de e-mail conhecido",
+      "mx": "Detectado pelos registros MX do domínio",
+      "autoconfig": "Do arquivo de autoconfiguração do domínio",
+      "ispdb": "Do banco de dados de provedores do Thunderbird",
+      "srv": "Dos registros de serviço DNS do domínio",
+      "none": "Não conseguimos saber quem hospeda {{domain}}. Informe as configurações do servidor ou encaminhe o e-mail.",
+      "noneForward": "Não conseguimos saber quem hospeda {{domain}}. O encaminhamento funciona com qualquer provedor."
+    },
+    "detectFailed": "Não conseguimos consultar {{domain}}. Você ainda pode escolher como conectar.",
+    "howTitle": "Como o e-mail deve chegar ao opendesk?",
+    "forwardingOnly": "O e-mail chega por encaminhamento",
+    "forwardingOnlyBody": "Você encaminha {{email}} para um endereço privado que o opendesk fornece. Funciona com qualquer provedor, e o opendesk nunca lê a caixa de e-mail.",
+    "anotherWay": "Escolher outra forma",
+    "suggestedWays": "Mostrar as formas sugeridas",
+    "recommended": "Recomendado",
+    "advanced": "Avançado",
+    "method": {
+      "google": "Receber sincronizando a caixa de e-mail (IMAP)",
+      "googleBody": "Entre com o Google. O opendesk busca os novos e-mails por IMAP e responde do seu endereço.",
+      "microsoft": "Receber sincronizando a caixa de e-mail (IMAP)",
+      "microsoftBody": "Entre com a Microsoft. O opendesk busca os novos e-mails por IMAP e responde do seu endereço.",
+      "google_api": "Ler a caixa de entrada diretamente",
+      "google_apiBody": "Entre com o Google. Os novos e-mails viram chamados sozinhos. Sem encaminhamento para configurar.",
+      "microsoft_api": "Ler a caixa de entrada diretamente",
+      "microsoft_apiBody": "Entre com a Microsoft. Os novos e-mails viram chamados sozinhos. Sem encaminhamento para configurar.",
+      "app_password": "Senha de app",
+      "app_passwordBody": "Crie uma senha de app em {{host}} e cole aqui. Os servidores são configurados para você.",
+      "password": "Senha do e-mail",
+      "passwordBody": "Entre com a senha da caixa de e-mail. Os servidores são configurados para você.",
+      "forwarding": "Encaminhar o e-mail para o opendesk",
+      "forwardingBody": "Encaminhe o e-mail para um endereço que o opendesk fornece. Funciona com qualquer provedor, e o opendesk nunca lê a caixa de e-mail.",
+      "imap": "Outro IMAP e SMTP",
+      "imapBody": "Informe você mesmo as configurações do servidor."
+    },
+    "microsoftNoPassword": "A Microsoft desativou o login por senha via IMAP, então sem o login da Microsoft esta caixa de e-mail recebe por encaminhamento.",
+    "protonNoImap": "O Proton Mail oferece IMAP somente pelo Proton Mail Bridge, um app no seu próprio computador que o opendesk não alcança. Encaminhe o e-mail do Proton no lugar (os planos pagos do Proton podem encaminhar).",
+    "notConfigured": {
+      "title": "O login de {{provider}} não está configurado neste servidor",
+      "body": "Conectar caixas de e-mail com o login de {{provider}} exige um cliente OAuth. Adicione isto ao ambiente do seu opendesk e reinicie:",
+      "docs": "Guia de configuração",
+      "alternatives": "Nenhuma configuração é necessária para as formas abaixo."
+    },
+    "servers": {
+      "title": "Configurações do servidor, definidas para você",
+      "edit": "Editar",
+      "imap": "IMAP",
+      "smtp": "SMTP",
+      "tls": "TLS",
+      "starttls": "STARTTLS"
+    },
+    "password": "Senha",
+    "passwordPlaceholder": "A senha da caixa de e-mail",
+    "appPassword": "Senha de app",
+    "appPasswordPlaceholder": "Cole a senha de app",
+    "zohoTwoFactor": "Autenticação em duas etapas ativada? O Zoho exige uma senha de app no lugar da sua senha.",
+    "checking": "Verificando o login com {{host}}",
+    "checkingGeneric": "Verificando o login com o servidor",
+    "verifiedNote": "O opendesk entra nos dois servidores antes de salvar qualquer coisa.",
+    "addressing": "Departamento, marca e nome do remetente",
+    "addressingHint": "Opcional. Você pode alterar depois.",
+    "sending": "Como as respostas são enviadas",
+    "send": {
+      "google": "Conectar o Google",
+      "googleBody": "As respostas saem de {{email}} mesmo. Isso só permite que o opendesk envie como o endereço. Ele não lê a caixa de e-mail.",
+      "microsoft": "Conectar a Microsoft",
+      "microsoftBody": "As respostas saem de {{email}} mesmo. Isso só permite que o opendesk envie como o endereço. Ele não lê a caixa de e-mail.",
+      "smtp": "Seu servidor SMTP",
+      "smtpBody": "As respostas saem de {{email}} pelo seu servidor de e-mail ou por um serviço de envio como Resend ou Postmark.",
+      "system": "Pelo opendesk",
+      "systemBody": "De {{sender}} com o nome da sua caixa de e-mail. As respostas dos clientes voltam para {{email}}."
+    },
+    "sendOnlyNote": "Você irá para {{provider}} para permitir o envio e depois voltará para configurar o encaminhamento. O opendesk pede somente permissão para enviar.",
+    "sendSystem": "Pelo opendesk",
+    "sendSystemBody": "De {{sender}} com o nome da sua caixa de e-mail, e as respostas ao cliente voltam para {{email}}.",
+    "sendSmtp": "Pelo seu servidor SMTP",
+    "sendSmtpBody": "De {{email}} mesmo.",
+    "sendSmtpMicrosoft": "A Microsoft está eliminando o login por senha no SMTP AUTH do Exchange Online, e muitos administradores já o desativaram. Se o login for recusado, envie com a Microsoft ou por um serviço de envio.",
+    "failedTitle": "Não foi possível conectar",
+    "legInbound": "IMAP",
+    "legOutbound": "SMTP",
+    "gmail": {
+      "banner": "Uma senha de app conecta o Gmail ou o Google Workspace por IMAP e SMTP em cerca de dois minutos.",
+      "p1": "Verificação em duas etapas",
+      "p2": "Senha de app",
+      "p3": "Conectar",
+      "s1Title": "Ative a verificação em duas etapas",
+      "s1Sub": "O Google só oferece senhas de app em contas que a têm ativada.",
+      "s1a": "Abra a página de segurança da sua Conta do Google e encontre <b>Verificação em duas etapas</b> em Como fazer login no Google.",
+      "s1b": "Ative com uma notificação no telefone, um app autenticador ou uma mensagem de texto.",
+      "s1Open": "Abrir as configurações de segurança do Google",
+      "s1Note": "No Google Workspace, um administrador pode exigir ou bloquear a verificação em duas etapas da organização. Contas na Proteção Avançada não podem ter senhas de app.",
+      "s1Already": "Já está ativada? Basta continuar.",
+      "s1Next": "Está ativada, continuar",
+      "s2Title": "Crie uma senha de app",
+      "s2Sub": "Uma senha de 16 letras que o Google cria para um app. O opendesk a guarda criptografada.",
+      "s2a": "Abra a página de senhas de app. O Google pode pedir que você entre de novo.",
+      "s2b": "Digite <b>opendesk</b> como nome do app e escolha <b>Criar</b>.",
+      "s2c": "Copie as 16 letras que ele mostra. Os espaços não importam.",
+      "s2Open": "Abrir senhas de app",
+      "s2Note": "Sem a página de senhas de app? A verificação em duas etapas ainda está desativada, ou o administrador do seu Google Workspace desativou as senhas de app para a sua organização. Peça a ele para permitir senhas de app na sua conta.",
+      "s2Next": "Já tenho, continuar",
+      "s3Title": "Conecte a caixa de e-mail",
+      "s3Sub": "Cole a senha de app. Mais nada para digitar.",
+      "lengthHint": "As senhas de app do Google têm 16 letras. Isto parece outra coisa, talvez a senha da conta. De qualquer forma ela é verificada quando você conecta.",
+      "s3Note": "Use o endereço com o qual você entra no Google, não um alias. Excluir a senha de app na sua Conta do Google desconecta a caixa de e-mail."
+    },
+    "guide": {
+      "title": "Crie uma senha de app",
+      "yahoo": {
+        "s1": "Entre no Yahoo e abra <b>Segurança da conta</b>.",
+        "s2": "Escolha <b>Gerar senha de app</b>, dê o nome <b>opendesk</b> e escolha <b>Gerar senha</b>.",
+        "s3": "Copie a senha e cole abaixo.",
+        "open": "Abrir a segurança da conta do Yahoo"
+      },
+      "aol": {
+        "s1": "Entre no AOL e abra <b>Segurança da conta</b>.",
+        "s2": "Escolha <b>Gerar senha de app</b>, dê o nome <b>opendesk</b> e escolha <b>Gerar senha</b>.",
+        "s3": "Copie a senha e cole abaixo.",
+        "open": "Abrir a segurança da conta do AOL"
+      },
+      "icloud": {
+        "s1": "Entre em account.apple.com e abra <b>Login e segurança</b>. A autenticação de dois fatores precisa estar ativada.",
+        "s2": "Escolha <b>Senhas específicas de app</b> e adicione uma com o nome <b>opendesk</b>.",
+        "s3": "Copie a senha e cole abaixo. O endereço precisa ser o seu endereço do iCloud, não um alias.",
+        "open": "Abrir a sua Conta Apple"
+      },
+      "fastmail": {
+        "s1": "No Fastmail, abra <b>Configurações</b>, <b>Privacidade e segurança</b> e depois <b>Gerenciar senhas de app</b>.",
+        "s2": "Crie uma com o nome <b>opendesk</b> com acesso a IMAP e SMTP.",
+        "s3": "Copie a senha e cole abaixo.",
+        "open": "Abrir as senhas de app do Fastmail"
+      },
+      "zoho": {
+        "s1": "Em Zoho Accounts, abra <b>Segurança</b> e depois <b>Senhas de app</b>.",
+        "s2": "Gere uma com o nome <b>opendesk</b>.",
+        "s3": "Copie e cole abaixo. Verifique também se o acesso IMAP está ativado nas configurações do Zoho Mail, em Contas de e-mail.",
+        "open": "Abrir as senhas de app do Zoho"
+      },
+      "yandex": {
+        "s1": "Abra o Yandex ID, depois <b>Segurança</b> e <b>Senhas de app</b>.",
+        "s2": "Crie uma senha para <b>Mail</b> com o nome <b>opendesk</b>.",
+        "s3": "Copie e cole abaixo. Permita também o IMAP nas configurações do Yandex Mail, em Clientes de e-mail.",
+        "open": "Abrir as senhas de app do Yandex"
+      }
+    },
+    "method_label": {
+      "signin": "Login",
+      "app_password": "Senha de app",
+      "password": "Senha",
+      "forwarding": "Encaminhamento",
+      "sendsWith": "Envia com {{provider}}",
+      "direct": "Lê a caixa de entrada diretamente por meio de {{provider}}"
+    },
+    "forwardingIntro": "Você recebe um endereço privado para o qual encaminhar o e-mail desta caixa de e-mail. O opendesk vê somente o e-mail que você encaminhar.",
+    "directNote": "O opendesk lê os novos e-mails da caixa de entrada por meio de {{provider}} e responde do seu endereço. Os novos e-mails viram chamados sozinhos. Sem encaminhamento para configurar."
+  },
+  "provider": {
+    "title": "No {{app}}",
+    "replies": "As respostas aparecem na mesma conversa do {{app}} que o e-mail do cliente, e em Enviados.",
+    "markRead": "Marcar e-mails como lidos no {{app}} quando virarem chamados",
+    "archive": "Arquivar no {{app}} quando o chamado for resolvido",
+    "label": "Rotular e-mails \"opendesk\" no {{app}}",
+    "labelOutlook": "O Outlook mostra como categoria."
+  },
+  "supportChannels": {
+    "title": "Canais de suporte",
+    "description": "Espelhe chamados de e-mail no Slack, Discord e Telegram. Os colegas podem responder, adicionar notas e trabalhar os chamados a partir da conversa do chamado.",
+    "linkAccount": "Vincular minha conta",
+    "linkError": "Não foi possível criar um código de vínculo.",
+    "link": {
+      "title": "Vincule a sua conta de chat",
+      "description": "Envie este código ao bot a partir da sua conta de chat: /opendesk link {{code}} no Slack, ou /link {{code}} no Discord e no Telegram. Funciona uma vez e expira em 10 minutos.",
+      "done": "Concluir"
+    },
+    "connections": {
+      "title": "Conexões",
+      "description": "As credenciais do bot são guardadas criptografadas. O opendesk configura o Discord e o Telegram para você; o Slack exige alguns passos nas próprias configurações dele.",
+      "webhook": "Endereço de eventos"
+    },
+    "delivery": {
+      "title": "Atividade de entrega",
+      "description": "Eventos recentes de chamados enviados aos canais do provedor. Os eventos com falha ficam aqui até serem repetidos.",
+      "emptyTitle": "Nenhuma atividade de entrega ainda",
+      "emptyBody": "Os eventos de chamados aparecerão aqui depois de enviados a um canal de suporte.",
+      "refresh": "Atualizar entregas",
+      "loadMore": "Carregar mais",
+      "ticket": "Chamado #{{number}}",
+      "event": "Evento {{seq}}",
+      "eventCreated": "Chamado criado",
+      "eventUpdated": "Chamado atualizado",
+      "eventMessage": "Mensagem adicionada",
+      "waiting": "Aguardando a primeira tentativa",
+      "attempts_one": "{{count}} tentativa",
+      "attempts_many": "{{count}} tentativas",
+      "attempts_other": "{{count}} tentativas",
+      "retry": "Tentar de novo",
+      "retryQueued": "Entrega na fila para nova tentativa.",
+      "retryError": "Não foi possível tentar esta entrega de novo.",
+      "status": {
+        "queued": "Na fila",
+        "retrying": "Tentando de novo",
+        "delivered": "Entregue",
+        "failed": "Falhou"
+      }
+    },
+    "operations": {
+      "title": "Confiabilidade",
+      "description": "Saúde das conexões, latência de entrega e atividade de webhooks de entrada nas últimas 24 horas.",
+      "refresh": "Atualizar métricas",
+      "unavailable": "Não foi possível carregar as métricas operacionais.",
+      "alerted_one": "{{count}} conexão permanece com problemas há pelo menos 15 minutos. Os administradores foram avisados.",
+      "alerted_many": "{{count}} conexões permanecem com problemas há pelo menos 15 minutos. Os administradores foram avisados.",
+      "alerted_other": "{{count}} conexões permanecem com problemas há pelo menos 15 minutos. Os administradores foram avisados.",
+      "connectionHealth": "Saúde das conexões",
+      "healthyCount": "{{healthy}} de {{total}} saudáveis",
+      "unhealthy_one": "{{count}} precisa de atenção",
+      "unhealthy_many": "{{count}} precisam de atenção",
+      "unhealthy_other": "{{count}} precisam de atenção",
+      "allHealthy": "Nenhuma conexão com problemas",
+      "deliveryLatency": "Latência média de entrega",
+      "oldestPending": "Pendente mais antiga {{age}}",
+      "maximumLatency": "Máxima {{duration}}",
+      "webhookRejections": "Webhooks rejeitados",
+      "duplicatesSuppressed": "Duplicatas suprimidas",
+      "lastHours": "Últimas 24 horas",
+      "window": "Totais de entrega das últimas 24 horas"
+    },
+    "ollie": {
+      "title": "A Ollie nos canais de suporte",
+      "description": "A Ollie resume a conversa de cada novo chamado, sugere respostas, responde perguntas e avisa sobre SLAs e clientes insatisfeitos. Escolha quais mudanças ela pode fazer quando decidir.",
+      "error": "Não foi possível salvar o que a Ollie pode fazer.",
+      "commands": "Os comandos digitados, como reply, note e status, são do próprio agente e sempre funcionam. As mudanças que a Ollie sugere para uma resposta ao cliente, um novo chamado ou um fechamento ainda pedem confirmação.",
+      "actions": {
+        "reply": {
+          "title": "Enviar respostas",
+          "hint": "A Ollie pode preparar uma resposta ao cliente. Ela só é enviada depois que o agente confirma."
+        },
+        "note": {
+          "title": "Adicionar notas internas",
+          "hint": "A Ollie pode adicionar uma nota que o cliente não vê."
+        },
+        "assign_self": {
+          "title": "Atribuir chamados",
+          "hint": "A Ollie pode atribuir o chamado ao agente que está falando com ela."
+        },
+        "status": {
+          "title": "Alterar status",
+          "hint": "A Ollie pode alterar o status do chamado. Fechar pede confirmação."
+        },
+        "priority": {
+          "title": "Alterar prioridade",
+          "hint": "A Ollie pode aumentar ou diminuir a prioridade do chamado."
+        },
+        "create_ticket": {
+          "title": "Criar chamados",
+          "hint": "A Ollie pode criar um chamado a partir de uma mensagem do canal, após confirmação."
+        }
+      },
+      "channel": {
+        "label": "Configurações da Ollie para {{name}}",
+        "title": "A Ollie em #{{name}}",
+        "description": "Como a Ollie trabalha nas conversas de chamados deste canal.",
+        "summary": "Resumir novas conversas",
+        "summaryHint": "A Ollie publica o que o cliente precisa, o que já tentou, o sentimento e a urgência quando a conversa de um chamado é aberta. Usa créditos de IA.",
+        "warnings": "Avisos de SLA e de sentimento",
+        "warningsHint": "A Ollie avisa na conversa quando uma meta de SLA está próxima ou foi perdida, e quando o cliente parece insatisfeito.",
+        "length": "Tamanho da resposta",
+        "lengthHint": "Quão longas são as respostas e sugestões da Ollie neste canal.",
+        "lengthValues": {
+          "brief": "Breve",
+          "standard": "Padrão",
+          "detailed": "Detalhada"
+        },
+        "personality": "Personalidade",
+        "personalityHint": "Como a Ollie soa aqui. Molda só o tom e nunca muda o que a Ollie pode fazer.",
+        "personalityPlaceholder": "Amigável e animada, palavras simples, sem jargão",
+        "personalityInvalid": "A personalidade não pode conter < ou >.",
+        "submit": "Salvar",
+        "cancel": "Cancelar",
+        "saved": "Configurações da Ollie salvas.",
+        "error": "Não foi possível salvar as configurações da Ollie."
+      }
+    },
+    "empty": {
+      "title": "Nenhum canal de suporte ainda",
+      "body": "Conecte um bot e depois escolha onde os chamados de e-mail de cada departamento aparecem.",
+      "tipThreads": "Cada chamado tem a sua própria conversa",
+      "tipOllie": "Pergunte à Ollie sobre um chamado na conversa dele",
+      "tipCreate": "Mencione o bot em um canal para criar um chamado"
+    },
+    "status": {
+      "connected": "Conectado",
+      "error": "Precisa de atenção"
+    },
+    "health": {
+      "unknown": "Não testado",
+      "healthy": "Conectado",
+      "action_required": "Conclua a configuração",
+      "error": "A verificação falhou",
+      "test": "Testar conexão",
+      "tested": "A conexão funciona.",
+      "testError": "Não foi possível testar a conexão.",
+      "testedAttention": "Verificado. A conexão ainda precisa de atenção."
+    },
+    "rotate": {
+      "label": "Rotacionar credenciais de {{name}}",
+      "title": "Rotacionar credenciais de {{name}}",
+      "description": "Informe as credenciais substitutas da mesma conta do provedor. Os destinos e as conversas dos chamados continuam conectados.",
+      "submit": "Rotacionar credenciais",
+      "cancel": "Cancelar",
+      "rotated": "Credenciais rotacionadas.",
+      "error": "Não foi possível rotacionar as credenciais."
+    },
+    "allTeams": "Todos os departamentos",
+    "withNotes": "com notas",
+    "addDestination": "Adicionar destino",
+    "removeDestinationLabel": "Remover {{name}}",
+    "removeDestinationTitle": "Remover destino",
+    "removeDestinationBody": "Parar de espelhar chamados em {{name}}? As conversas já publicadas continuam no canal.",
+    "remove": "Remover",
+    "destinationRemoved": "Destino removido.",
+    "destinationRemoveError": "Não foi possível remover o destino.",
+    "disconnect": "Desconectar",
+    "disconnectLabel": "Desconectar {{name}}",
+    "disconnectTitle": "Desconectar canal de suporte",
+    "disconnectBody": "Desconectar {{name}}? Os destinos dele são removidos e as conversas dos chamados param de atualizar.",
+    "disconnected": "Canal de suporte desconectado.",
+    "disconnectError": "Não foi possível desconectar o canal de suporte.",
+    "providers": {
+      "title": "Provedores disponíveis",
+      "descriptionAdmin": "Conecte uma conta de bot para cada produto de chat em que a sua equipe trabalha.",
+      "description": "Um administrador pode conectar contas de provedores."
+    },
+    "provider": {
+      "slack": {
+        "description": "Espelhe chamados de e-mail em conversas do Slack e trabalhe neles conversando com a Ollie.",
+        "setup": "Crie um app do Slack com os escopos de bot chat:write, app_mentions:read, channels:read, groups:read, channels:history, groups:history e files:read, instale-o e depois cole o token do bot e o segredo de assinatura. Depois de conectar, o opendesk mostra os passos de configuração para concluir no Slack.",
+        "steps": [
+          "No seu app do Slack, abra Event Subscriptions, ative e cole o endereço acima como Request URL.",
+          "Em Subscribe to bot events, adicione app_mention, message.channels e message.groups e salve.",
+          "Abra Interactivity & Shortcuts, ative e use o mesmo endereço como Request URL.",
+          "Abra Slash Commands, crie /opendesk e use o mesmo endereço como Request URL.",
+          "Convide o bot para cada canal para o qual você direciona chamados: /invite @your-bot."
+        ],
+        "noChannels": "O bot ainda não está em nenhum canal. Convide-o com /invite @your-bot no Slack e depois atualize."
+      },
+      "discord": {
+        "description": "Espelhe chamados de e-mail em threads do Discord e trabalhe neles conversando com a Ollie.",
+        "setup": "Crie um bot do Discord, ative o intent Message Content dele e copie o token e a chave pública. O opendesk encontra os servidores dele e registra o endpoint de interações e os comandos.",
+        "noChannels": "Nenhum canal de texto encontrado. Dê ao bot acesso a um canal de texto neste servidor e depois atualize."
+      },
+      "telegram": {
+        "description": "Espelhe chamados de e-mail em tópicos de fórum do Telegram e trabalhe neles conversando com a Ollie.",
+        "setup": "Crie um bot com o BotFather, desative o modo de privacidade dele (/setprivacy) e cole o token. O opendesk configura o webhook. Depois torne o bot administrador de um grupo de fórum.",
+        "noChannels": "Nenhum grupo de fórum ainda. Torne o bot administrador de um grupo com tópicos ativados, ou envie uma mensagem em um grupo em que ele já está, e depois atualize."
+      },
+      "google_chat": {
+        "description": "Espelhe chamados de e-mail em espaços do Google Chat e trabalhe neles conversando com a Ollie.",
+        "setup": "Ative a API do Google Chat e crie uma chave de conta de serviço com o escopo chat.bot. Configure um app de Chat padrão, não um complemento do Google Workspace, para o mesmo projeto e adicione-o aos espaços que você quer usar.",
+        "steps": [
+          "No Google Cloud Console, ative a API do Google Chat e configure um app de Chat padrão, não um complemento do Google Workspace, para o projeto usado por esta conta de serviço.",
+          "Defina a URL de conexão e o público de autenticação como o endereço do webhook acima. Escolha HTTP endpoint URL como o público de autenticação.",
+          "Adicione um comando de barra /opendesk e inscreva o app nos eventos de mensagem, atualização de mensagem, exclusão de mensagem, clique em cartão, app adicionado e app removido.",
+          "Adicione o app de Chat a cada espaço para o qual você quer direcionar chamados e depois atualize a lista de espaços."
+        ],
+        "noChannels": "Nenhum espaço disponível. Adicione o app de Chat a um espaço com nome e depois atualize."
+      },
+      "mattermost": {
+        "description": "Espelhe chamados de e-mail em threads do Mattermost e trabalhe neles conversando com a Ollie.",
+        "setup": "Crie uma conta de bot no Mattermost (Integrations, Bot Accounts), copie o token de acesso e cole com o endereço do seu servidor. O opendesk encontra as equipes em que o bot está. Adicione o bot aos canais para os quais os chamados vão.",
+        "steps": [
+          "No Mattermost, adicione o bot à equipe e a cada canal para o qual você direciona chamados.",
+          "Converse com ele na conversa de um chamado: mencione-o para falar com a Ollie, ou comece uma mensagem com !reply, !note, !assign, !status ou !priority.",
+          "Os botões da mensagem de um chamado chamam o opendesk a partir do seu servidor Mattermost. Se o opendesk está em um endereço privado, permita em System Console, Developer, Allow untrusted internal connections."
+        ],
+        "noChannels": "O bot ainda não está em nenhum canal. Adicione-o a um canal no Mattermost e depois atualize.",
+        "findAccounts": "Encontrar equipes",
+        "accountPlaceholder": "Escolha uma equipe",
+        "refreshAccounts": "Atualizar equipes",
+        "noAccounts": "Este bot ainda não é membro de nenhuma equipe. Adicione-o a uma equipe no Mattermost.",
+        "discoveryError": "Não foi possível carregar as equipes de {{name}}. Verifique o endereço do servidor e o token.",
+        "help": {
+          "server_url": "Onde fica o seu Mattermost, como https://chat.example.com.",
+          "bot_token": "O token de acesso de uma conta de bot, não o de uma pessoa."
+        }
+      }
+    },
+    "field": {
+      "bot_token": "Token do bot",
+      "signing_secret": "Segredo de assinatura",
+      "public_key": "Chave pública de interações",
+      "guild_id": "Servidor",
+      "webhook_secret": "Segredo do webhook",
+      "service_account_json": "JSON da conta de serviço",
+      "server_url": "Endereço do servidor",
+      "team_id": "Equipe",
+      "webhook_token": "Token dos botões"
+    },
+    "connect": {
+      "title": "Conectar {{name}}",
+      "name": "Nome da conexão",
+      "submit": "Conectar",
+      "findAccounts": "Encontrar servidores",
+      "accountPlaceholder": "Escolha um servidor",
+      "refreshAccounts": "Atualizar servidores",
+      "noAccounts": "Este bot ainda não está instalado em nenhum servidor.",
+      "discoveryError": "Não foi possível carregar os servidores de {{name}}.",
+      "cancel": "Cancelar",
+      "connected": "{{name}} conectado.",
+      "error": "Não foi possível conectar {{name}}."
+    },
+    "destination": {
+      "title": "Adicionar destino",
+      "description": "Escolha quais chamados de e-mail vão para este canal: um departamento público, uma prioridade e quaisquer condições. As rotas mais específicas têm precedência.",
+      "team": "Departamento",
+      "teamPlaceholder": "Escolha um departamento",
+      "allTeams": "Todos os departamentos públicos",
+      "priority": "Prioridade",
+      "allPriorities": "Todas as prioridades",
+      "priorityValues": {
+        "low": "Baixa",
+        "normal": "Normal",
+        "high": "Alta",
+        "urgent": "Urgente"
+      },
+      "routeExists": "Um destino já usa este departamento e esta prioridade.",
+      "channel": "Canal do provedor",
+      "channelHint": "Canais em que o bot pode publicar.",
+      "channelPlaceholder": "Escolha um canal",
+      "loading": "Carregando canais",
+      "refresh": "Atualizar canais",
+      "none": "Nenhum canal encontrado. Dê ao bot acesso a um canal e depois atualize.",
+      "loadError": "Não foi possível carregar os canais do provedor.",
+      "displayName": "Nome de exibição",
+      "displayNamePlaceholder": "suporte",
+      "notes": "Incluir notas internas",
+      "notesHint": "Desativado por padrão. Quando ativado, as notas são publicadas neste canal e a Ollie pode usá-las nas respostas dela ali.",
+      "messageLimit": "Tamanho da mensagem",
+      "messageLimitHint": "Mensagens mais longas são encurtadas com um link Ver no opendesk. Os provedores podem usar um limite menor.",
+      "messageLimitValue": "{{count}} caracteres",
+      "submit": "Adicionar destino",
+      "cancel": "Cancelar",
+      "added": "Destino adicionado.",
+      "error": "Não foi possível adicionar o destino.",
+      "enterId": "Informar o ID de um canal",
+      "pickFromList": "Escolher da lista",
+      "channelId": "ID do canal",
+      "channelIdHint": "O ID do canal no provedor, como C0123ABCD no Slack ou -1001234567890 no Telegram."
+    },
+    "noDestinations": "Os chamados ainda não estão indo a lugar nenhum.",
+    "addFirstDestination": "Adicionar um destino",
+    "setup": {
+      "title": "Conclua a configuração do app",
+      "show": "Mostrar os passos de configuração",
+      "hide": "Ocultar",
+      "generic": "Informe este endereço nas configurações do provedor como o endereço para o qual ele envia eventos.",
+      "waiting": "Isto muda para Conectado quando o provedor enviar o primeiro evento. Mencione o bot em um canal para enviar um."
+    },
+    "routing": {
+      "mode": "Publicação",
+      "modeValues": {
+        "route": "Direcionar para cá",
+        "copy": "Publicar também aqui"
+      },
+      "modeHint": {
+        "route": "Uma conexão publica cada chamado na rota correspondente mais específica: primeiro o departamento, depois a prioridade, depois a rota com mais condições.",
+        "copy": "Publica todo chamado correspondente além da rota dele, como os chamados urgentes em um canal de escalonamento."
+      },
+      "conditions": "Somente quando",
+      "conditionsHint": "As condições escolhem onde a conversa de um chamado começa. Quando um chamado tem uma conversa aqui, ela continua acompanhando o chamado.",
+      "addCondition": "Adicionar condição",
+      "incomplete": "Preencha todas as condições ou remova-a.",
+      "mirror": "Mostrar nas conversas",
+      "mirrorHint": "O cartão do chamado sempre fica atualizado.",
+      "mirrorValues": {
+        "customer_replies": "Respostas do cliente",
+        "agent_replies": "Respostas do agente",
+        "status_changes": "Mudanças de status",
+        "assignee_changes": "Mudanças de responsável",
+        "priority_changes": "Mudanças de prioridade"
+      },
+      "conditionCount_one": "{{count}} condição",
+      "conditionCount_many": "{{count}} condições",
+      "conditionCount_other": "{{count}} condições",
+      "alsoPosts": "também publica",
+      "label": "Roteamento de {{name}}",
+      "title": "Roteamento de #{{name}}",
+      "description": "Escolha quais chamados iniciam uma conversa neste canal e o que as conversas mostram.",
+      "submit": "Salvar",
+      "cancel": "Cancelar",
+      "saved": "Roteamento salvo.",
+      "error": "Não foi possível salvar o roteamento."
+    },
+    "access": {
+      "label": "Quem pode agir a partir de {{name}}",
+      "title": "Quem pode agir a partir de {{name}}",
+      "description": "As pessoas vinculadas podem responder, alterar o chamado e perguntar à Ollie nas conversas deste canal. Escolha quem pode.",
+      "who": "Quem pode agir",
+      "values": {
+        "agents": "Qualquer agente",
+        "admins": "Somente administradores",
+        "chosen": "Pessoas escolhidas"
+      },
+      "hints": {
+        "agents": "Todo agente e administrador vinculado. Este é o padrão.",
+        "admins": "Somente administradores e proprietários. Os agentes que escrevem em uma conversa são avisados de que não têm acesso.",
+        "chosen": "Somente as pessoas que você escolher. Todas as outras que escrevem em uma conversa são avisadas de que não têm acesso."
+      },
+      "people": "Pessoas",
+      "cancel": "Cancelar",
+      "submit": "Salvar",
+      "saved": "Acesso salvo.",
+      "error": "Não foi possível salvar quem pode agir aqui."
+    }
+  },
+  "aliases": {
+    "title": "Aliases",
+    "hint": "Outros endereços que entregam nesta caixa de e-mail, como help@ ou o hello@ de um projeto paralelo. Cada um funciona como uma caixa de e-mail própria, com o seu próprio nome do remetente, assinatura, departamento e marca. Os aliases são grátis em todos os planos e não contam como caixas de e-mail. Até 20.",
+    "identities": "Cada alias",
+    "edit": "Editar {{alias}}",
+    "badgeSelf": "Envia como ele mesmo",
+    "badgeVia": "Responde de {{email}}",
+    "openTickets": "Abrir os chamados dele",
+    "senderName": "Nome do remetente",
+    "senderNameHint": "O que {mailbox} mostra no nome do remetente. Em branco usa o da caixa de e-mail.",
+    "team": "Os novos chamados vão para",
+    "brand": "Marca",
+    "brandHint": "Os novos chamados para este alias usam os e-mails, a central de ajuda e a pesquisa desta marca.",
+    "signature": "Assinatura",
+    "signatureLabel": "Assinatura de {{alias}}",
+    "signaturePlaceholder": "Em branco usa a assinatura do departamento ou da caixa de e-mail",
+    "signatureHint": "O e-mail para este alias a leva, antes da do departamento e da caixa de e-mail.",
+    "sendAs": {
+      "label": "Respostas",
+      "smtp": "Saem deste endereço.",
+      "system": "Saem de {{sender}} e respondem para este endereço.",
+      "gmailVerified": "Saem deste endereço. O Gmail o lista como um do qual pode enviar.",
+      "gmailUnverified": "Saem de {{email}} e respondem para este endereço. O Gmail não o lista como um do qual pode enviar.",
+      "gmailClaimed": "Saem deste endereço, já que o Gmail pode enviar como ele.",
+      "replyTo": "Saem de {{email}} e respondem para este endereço.",
+      "gmailClaim": "O Gmail pode enviar como este endereço",
+      "gmailHow": "Adicione-o primeiro no Gmail: Configurações > Contas > Enviar e-mail como. Depois ative isto.",
+      "microsoft": "Saem deste endereço onde a Microsoft permite, senão de {{email}}.",
+      "microsoftRefused": "A Microsoft recusou enviar como este endereço, então saem de {{email}} e respondem para ele.",
+      "tryAgain": "Tentar de novo"
+    },
+    "gmail": {
+      "title": "Do Gmail",
+      "hint": "Outros endereços como os quais {{account}} pode enviar no Gmail. Adicione um para receber e responder o e-mail dele aqui.",
+      "checkedAt": "Verificado {{when}}.",
+      "check": "Verificar de novo",
+      "checked": "Endereços de envio do Gmail verificados",
+      "add": "Adicionar",
+      "addLabel": "Adicionar {{email}} como alias",
+      "pending": "Aguardando confirmação no Gmail",
+      "none": "O Gmail não lista outros endereços.",
+      "sendOnly": "O Google não compartilha os outros endereços de envio desta conta com uma conexão somente de envio. Adicione-os acima manualmente."
+    }
+  },
+  "phone": {
+    "title": "Telefone",
+    "description": "Conecte o seu sistema telefônico em nuvem. Cada chamada cai no chamado de quem ligou, com quem atendeu, quanto durou e a gravação.",
+    "connections": {
+      "title": "Sistemas telefônicos",
+      "description": "As ligações destas contas são documentadas nos chamados."
+    },
+    "empty": {
+      "title": "Nenhum sistema telefônico ainda",
+      "body": "Conecte o Aircall ou o Voys e cada ligação é documentada no chamado de quem ligou.",
+      "tipTimeline": "Ligações na linha do tempo do chamado",
+      "tipMissed": "Ligações perdidas nunca ficam sem resposta",
+      "tipAutomations": "Automações quando uma ligação termina"
+    },
+    "health": {
+      "healthy": "Recebendo ligações",
+      "action_required": "Ação necessária",
+      "error": "Não está funcionando",
+      "unknown": "Ainda não verificado",
+      "test": "Testar",
+      "tested": "A conexão funciona.",
+      "testedAttention": "A conexão precisa de atenção.",
+      "testError": "Não foi possível testar a conexão.",
+      "waiting": "Aguardando a primeira ligação"
+    },
+    "healthCode": {
+      "receiving": "As ligações são enviadas ao opendesk.",
+      "webhook_missing": "O sistema telefônico não está enviando ligações ao opendesk. Teste a conexão para configurar de novo.",
+      "credentials_refused": "O sistema telefônico recusou as credenciais. Substitua-as por credenciais que funcionem.",
+      "provider_unreachable": "Não foi possível alcançar o sistema telefônico. Tente de novo em instantes.",
+      "webhookManual": "Nenhuma ligação chegou ainda. Adicione o endereço do webhook abaixo em {{name}} e depois faça uma ligação de teste."
+    },
+    "lastEvent": "Último evento de ligação {{when}}",
+    "noEventYet": "Nenhuma ligação ainda. As ligações aparecem nos chamados assim que tocam.",
+    "webhook": "Endereço do webhook, registrado na sua conta pelo opendesk",
+    "rotate": {
+      "label": "Substituir as credenciais de {{name}}",
+      "title": "Substituir as credenciais de {{name}}",
+      "submit": "Substituir",
+      "saved": "Credenciais substituídas."
+    },
+    "disconnectLabel": "Desconectar {{name}}",
+    "disconnectTitle": "Desconectar o sistema telefônico?",
+    "disconnectBody": "O opendesk remove o próprio webhook de {{name}} e para de documentar novas ligações. As ligações que já estão nos chamados continuam.",
+    "disconnect": "Desconectar",
+    "disconnected": "Sistema telefônico desconectado.",
+    "disconnectError": "Não foi possível desconectar o sistema telefônico.",
+    "saveError": "Não foi possível salvar a mudança.",
+    "placement": {
+      "title": "Ligações de {{name}}",
+      "description": "Para onde vai uma ligação e o que ela faz ali.",
+      "reuse": "Usar um chamado resolvido recentemente",
+      "reuseHint": "Quando quem ligou não tem chamado aberto, a ligação vai para o último chamado resolvido dele no período escolhido.",
+      "reuseNever": "Quando quem ligou não tem chamado aberto, a ligação abre um novo.",
+      "never": "Nunca",
+      "day": "Em até 1 dia",
+      "daysN": "Em até {{n}} dias",
+      "assign": "Atribuir as ligações atendidas",
+      "assignHint": "Um chamado que ninguém tem vai para o colega que atendeu a ligação. Os colegas são associados pelo e-mail.",
+      "cards": "Mostrar quem ligou no Aircall",
+      "cardsHint": "Enquanto uma ligação toca, o Aircall mostra quem ligou, o chamado em que a ligação cai e os últimos chamados da pessoa.",
+      "dial": "Ligar a partir do opendesk",
+      "dialHint": "Os números de telefone em contatos e chamados abrem o seu app de telefone. Defina {{name}} como o app padrão para links de telefone para ligar com ele."
+    },
+    "automations": {
+      "title": "Automações",
+      "description": "As automações podem rodar quando uma ligação termina, com o resultado, a direção, a linha, os rótulos e se ela veio fora do horário comercial.",
+      "docs": "Guia de telefone",
+      "docsHint": "Passos de configuração e exemplos de automação.",
+      "openDocs": "Abrir o guia"
+    },
+    "example": {
+      "name": "Ligação perdida fora do horário de atendimento",
+      "hint": "Reabrir o chamado de quem ligou, adicionar uma nota e aumentar a prioridade. Criada desativada, para você revisar.",
+      "create": "Criar esta automação",
+      "note": "Ligação perdida fora do horário de atendimento: retornar a ligação.",
+      "created": "Automação criada, desativada.",
+      "error": "Não foi possível criar a automação."
+    },
+    "providers": {
+      "title": "Sistemas telefônicos que você pode conectar",
+      "descriptionAdmin": "Escolha um para conectá-lo com a sua chave de API.",
+      "description": "Um administrador pode conectar um sistema telefônico."
+    },
+    "provider": {
+      "aircall": "Sistema telefônico em nuvem. Ligações, gravações e resumos de IA caem nos chamados.",
+      "voys": "Sistema telefônico em nuvem holandês. Ligações, transcrições e resumos do Voys Intelligence caem nos chamados."
+    },
+    "field": {
+      "api_id": "ID da API",
+      "api_token": "Token da API"
+    },
+    "connect": {
+      "title": "Conectar {{name}}",
+      "aircallSetup": "No Aircall, abra Integrations & API, depois API keys, e crie uma chave. Cole aqui o ID da API e o token dela: o opendesk registra o próprio webhook na sua conta e deixa os outros em paz.",
+      "cancel": "Cancelar",
+      "submit": "Conectar",
+      "connected": "{{name}} conectado.",
+      "error": "Não foi possível conectar {{name}}.",
+      "voysSetup": "No Voys Freedom, abra as suas configurações pessoais e copie o seu token de API. Use o token de um administrador com acesso às gravações de ligações, para que transcrições e resumos venham junto. Em seguida, você adiciona o endereço do webhook do opendesk no Voys."
+    },
+    "webhookManual": "Endereço do webhook, para adicionar em {{name}} como notificação de ligação",
+    "disconnectBodyManual": "O opendesk para de documentar novas ligações de {{name}}. Remova também a notificação de ligação em {{name}}. As ligações que já estão nos chamados continuam.",
+    "hook": {
+      "title": "Adicionar o opendesk em {{name}}",
+      "description": "{{name}} envia as ligações a este endereço depois que você o adiciona como notificação de ligação.",
+      "done": "Concluir",
+      "rotate": "Gerar um novo endereço",
+      "rotateLabel": "Gerar um novo endereço de webhook para {{name}}",
+      "rotateTitle": "Gerar um novo endereço de webhook?",
+      "rotateBody": "O endereço atual para de funcionar na hora. Cole o novo em {{name}} para continuar recebendo ligações.",
+      "rotateError": "Não foi possível gerar um novo endereço de webhook."
+    },
+    "voys": {
+      "step1": "No Voys Freedom, abra Integratie, depois Gespreksnotificaties, e clique em Toevoegen.",
+      "step2": "Informe uma descrição como opendesk e escolha Custom como serviço.",
+      "step3": "Cole o endereço do webhook como Web hook URL.",
+      "step4": "Marque os eventos de resumo e de transcrição (eles exigem o Voys Intelligence) e clique em Opslaan.",
+      "step5": "Faça uma ligação de teste: a conexão mostra Recebendo ligações assim que ela chegar."
+    }
+  },
+  "folders": {
+    "title": "Pastas",
+    "description": "O opendesk pega e-mails destas pastas do seu servidor IMAP. Escolha as pastas para as quais as regras do seu servidor direcionam o e-mail de suporte, como o e-mail de um alias. Uma mensagem em várias delas vira uma só mensagem de chamado.",
+    "inbox": "Caixa de entrada",
+    "choose": "Escolher pastas",
+    "done": "Concluir",
+    "failed": "Não foi possível listar as pastas",
+    "retry": "Tentar de novo",
+    "hint": "Escolha até {{max}} pastas. As mudanças valem quando você salvar.",
+    "full": "{{max}} pastas é o máximo que uma caixa de e-mail lê. Desmarque uma para escolher outra.",
+    "saveFirst": "Salve primeiro as configurações do servidor e depois escolha as pastas.",
+    "special": {
+      "sent": "Enviados",
+      "drafts": "Rascunhos",
+      "trash": "Lixeira",
+      "junk": "Spam",
+      "all": "Todos os e-mails"
+    }
+  },
+  "sentCopy": {
+    "title": "Manter os e-mails enviados no servidor",
+    "hint": "Salve uma cópia de cada e-mail que esta caixa de e-mail envia em uma pasta do seu servidor IMAP, como o seu app de e-mail faz, para que a sua caixa de e-mail tenha a conversa inteira.",
+    "folder": "Pasta dos e-mails enviados",
+    "choose": "Escolha uma pasta",
+    "loading": "Carregando pastas…"
+  }
+}
