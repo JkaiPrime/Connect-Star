@@ -119,6 +119,7 @@ func (s *Service) Register(api huma.API, r chi.Router) {
 	s.registerTicketAPI(api)
 	s.registerTefwayAPI(api)
 	s.registerTefwayMediaAPI(api)
+	s.registerCleanupAPI(api)
 	r.Get("/v1/whatsapp/hooks/{connection}", s.verifyWebhook)
 	r.Post("/v1/whatsapp/hooks/{connection}", s.webhook)
 	r.Post("/v1/whatsapp/tefway/hooks/{connection}", s.tefwayWebhook)

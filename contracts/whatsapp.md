@@ -712,6 +712,15 @@ to `WUZAPI_MEDIA_UNACKED_KEEP_DAYS` (30). A failed acknowledgment fails the job,
 acknowledges again without downloading or linking a second file. A provider without the route (earlier
 candidates) answers `404`, which is not a failure.
 
+**Stranded sessions (admin).** A removed connection's provider session is destroyed once the provider
+confirms; one that still holds undelivered messages or files is kept in `whatsapp_session_cleanups`
+(`discard_unresolved` false) and reported, scoped to the workspace: `GET /v1/whatsapp/session-cleanups`
+(`session_id, connection_id, attempts, last_error, created_at, next_try_at, discard_unresolved`),
+`POST .../{session_id}/retry` (safe, audited `whatsapp.session_cleanup_retried`) and
+`POST .../{session_id}/discard` (owner-level step-up, audited `whatsapp.session_cleanup_discarded`, sets
+`discard_unresolved`). Settings > WhatsApp > Pending work shows these and the failed deliveries
+(`GET /v1/whatsapp/events`, `POST /v1/whatsapp/events/{id}/retry`).
+
 Outgoing: one file per reply (images, documents, audio, video; the caption is the reply's text, audio
 takes none and a reply with both is refused with a reason). The file is streamed from storage to the
 provider as a data URL (never an HTTP URL) with `Id = OD<message uuid>`, so every receipt echoes it.

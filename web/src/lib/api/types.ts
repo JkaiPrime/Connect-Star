@@ -1364,6 +1364,10 @@ export type WhatsAppCapabilities = {
 /** Which WhatsApp providers this instance offers. */
 export type WhatsAppProviders = { meta: boolean; tefway: boolean; tefway_instances: string[] };
 /** A QR-paired session's state; provider_reachable false means state is the last one known. */
+/** What the provider-facing queues owe: accepted deliveries by state, and the failed ones (GET /v1/whatsapp/events). */
+export type WhatsAppEventReport = { counts: Record<"pending" | "applied" | "failed" | "dropped", number>; oldest_pending?: string; failed: { id: string; connection_id: string; received_at: string; error: string }[] };
+/** A provider session kept after its connection was removed, because the provider still holds undelivered messages or files. */
+export type WhatsAppSessionCleanup = { session_id: string; connection_id: string; attempts: number; last_error: string; created_at: string; next_try_at: string; discard_unresolved: boolean };
 export type WhatsAppSession = { state: WhatsAppSessionState; reason?: string; state_at?: string | null; provider_reachable: boolean; qr_available: boolean };
 /** The pairing QR, a PNG data URL: shown once, never stored. */
 export type WhatsAppQR = { qr: string };

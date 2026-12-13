@@ -129,5 +129,26 @@
       "pending": "Pendente",
       "rejected": "Rejeitado"
     }
+  },
+  "health": {
+    "title": "Pendências",
+    "description": "Mensagens e sessões de WhatsApp que o provedor ainda deve entregar ou mantém retidas. Nada aqui exige acesso ao banco de dados.",
+    "clean": "Nada pendente: toda entrega aceita foi aplicada e nenhuma sessão do provedor está retida.",
+    "pending": "{{count}} entregas aguardam para serem aplicadas.",
+    "queued": "Reenfileirado.",
+    "discarded": "Descarte solicitado. A sessão do provedor é destruída na próxima tentativa.",
+    "error": "Não foi possível concluir a ação.",
+    "retry": "Tentar de novo",
+    "failedTitle_one": "{{count}} entrega com falha",
+    "failedTitle_other": "{{count}} entregas com falha",
+    "failedBody": "Estas mensagens foram aceitas, mas não puderam ser aplicadas. Ficam guardadas até você tentar de novo.",
+    "keptTitle_one": "{{count}} sessão do provedor retida",
+    "keptTitle_other": "{{count}} sessões do provedor retidas",
+    "keptBody": "Um número foi removido, mas o provedor ainda guarda mensagens ou arquivos que não entregou, então manteve a sessão. Tentar de novo é seguro. Descartar apaga tudo em definitivo.",
+    "attempts_one": "{{count}} tentativa",
+    "attempts_other": "{{count}} tentativas",
+    "discard": "Descartar",
+    "discardTitle": "Apagar o que o provedor ainda guarda?",
+    "discardBody": "As mensagens e os arquivos ainda não entregues são apagados e o WhatsApp não os enviará de novo. Exige login recente com o segundo fator e fica registrado na auditoria."
   }
 }

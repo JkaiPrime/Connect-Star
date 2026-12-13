@@ -21,6 +21,7 @@ import type { WhatsAppConnection, WhatsAppSessionState } from "@/lib/api/types";
 import { relShort } from "@/lib/format";
 import { q, qk, removeFromList, upsertInList } from "@/lib/queries";
 import { atLeast, useRole } from "@/lib/session";
+import { WhatsAppHealth } from "./WhatsAppHealth";
 
 const TEMPLATE_STATUS = ["approved", "pending", "rejected"] as const;
 type TemplateStatusKey = (typeof TEMPLATE_STATUS)[number];
@@ -252,6 +253,7 @@ export default function WhatsApp() {
       )}
 
       {connecting && <ConnectDialog tefway={!!providers?.tefway} onClose={() => setConnecting(false)} />}
+      {admin && <WhatsAppHealth />}
     </SettingsPage>
   );
 }

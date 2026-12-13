@@ -129,5 +129,26 @@
     "loading": "Getting the QR code…",
     "unavailable": "No QR code is waiting. Start the session and try again.",
     "close": "Close"
+  },
+  "health": {
+    "title": "Pending work",
+    "description": "Messages and WhatsApp sessions the provider still owes or holds. Nothing here needs database access.",
+    "clean": "Nothing is waiting: every accepted delivery was applied and no provider session is being kept.",
+    "pending": "{{count}} deliveries are waiting to be applied.",
+    "queued": "Queued again.",
+    "discarded": "Discard requested. The provider session is destroyed on the next attempt.",
+    "error": "The action did not go through.",
+    "retry": "Try again",
+    "failedTitle_one": "{{count}} failed delivery",
+    "failedTitle_other": "{{count}} failed deliveries",
+    "failedBody": "These messages were accepted but could not be applied. They are kept until you try again.",
+    "keptTitle_one": "{{count}} provider session kept",
+    "keptTitle_other": "{{count}} provider sessions kept",
+    "keptBody": "A number was removed, but the provider still holds messages or files it has not delivered, so it kept the session. Trying again is safe. Discarding erases them for good.",
+    "attempts_one": "{{count}} attempt",
+    "attempts_other": "{{count}} attempts",
+    "discard": "Discard",
+    "discardTitle": "Erase what the provider still holds?",
+    "discardBody": "The messages and files not yet delivered are erased and WhatsApp will not send them again. This needs a recent sign-in with your second factor and is recorded in the audit log."
   }
 }

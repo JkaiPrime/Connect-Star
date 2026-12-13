@@ -568,6 +568,13 @@ export const api = {
     logoutSession: (id: string) => http.post<T.WhatsAppSession>(`/v1/whatsapp/connections/${id}/session/logout`, { confirm: true }),
     /** The pairing QR, read on demand and never cached. */
     assignInstance: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/instance`, {}),
+    /** Accepted deliveries by state, and the failed ones; an admin queues a failed one again. */
+    events: () => http.get<T.WhatsAppEventReport>("/v1/whatsapp/events"),
+    retryEvent: (id: string) => http.post<void>(`/v1/whatsapp/events/${id}/retry`),
+    /** Provider sessions kept after their connection was removed; retrying is safe, discarding erases what the provider holds. */
+    sessionCleanups: () => http.get<{ data: T.WhatsAppSessionCleanup[] }>("/v1/whatsapp/session-cleanups"),
+    retryCleanup: (sessionId: string) => http.post<void>(`/v1/whatsapp/session-cleanups/${encodeURIComponent(sessionId)}/retry`),
+    discardCleanup: (sessionId: string) => http.post<void>(`/v1/whatsapp/session-cleanups/${encodeURIComponent(sessionId)}/discard`),
     retryMedia: (messageId: string) => http.post<{ queued: boolean }>(`/v1/whatsapp/messages/${messageId}/media/retry`),
     qr: (id: string) => http.get<T.WhatsAppQR>(`/v1/whatsapp/connections/${id}/session/qr`),
     reconcile: (id: string) => http.post<void>(`/v1/whatsapp/connections/${id}/reconcile`),
