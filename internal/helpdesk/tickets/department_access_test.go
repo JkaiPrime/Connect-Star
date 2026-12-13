@@ -1,0 +1,135 @@
+package tickets_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/useopendesk/opendesk/internal/auth"
+	"github.com/useopendesk/opendesk/internal/domain"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
+	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
+	"github.com/useopendesk/opendesk/internal/ids"
+)
+
+// TestDepartmentAccessMatrix: private departments isolate ordinary staff, a team with
+// global_read reads every department of its own workspace and nothing more, and
+// every write stays inside the departments a person is on.
+func TestDepartmentAccessMatrix(t *testing.T) {
+	e, ws := newEnv(t)
+	other := e.NewWorkspace()
+	uA := e.AddUser(ws, auth.RoleAgent, "Atendimento")
+	uB := e.AddUser(ws, auth.RoleAgent, "Comercial")
+	uAB := e.AddUser(ws, auth.RoleAgent, "Multi")
+	dev := e.AddUser(ws, auth.RoleAgent, "Desenvolvimento")
+	adm := e.AddUser(ws, auth.RoleAdmin, "Administracao")
+	teamA := addPrivateTeam(t, e, ws, map[uuid.UUID]string{uA.ID: hd.TeamMember, uAB.ID: hd.TeamMember})
+	teamB := addPrivateTeam(t, e, ws, map[uuid.UUID]string{uB.ID: hd.TeamMember, uAB.ID: hd.TeamMember})
+	teamC := addPrivateTeam(t, e, ws, map[uuid.UUID]string{})
+	global := addPrivateTeam(t, e, ws, map[uuid.UUID]string{dev.ID: hd.TeamMember})
+	e.Exec(`UPDATE teams SET global_read = true WHERE id = $1`, global)
+	// A global reader in another workspace never reaches this one.
+	foreign := addPrivateTeam(t, e, other, map[uuid.UUID]string{other.Agent.ID: hd.TeamMember})
+	e.Exec(`UPDATE teams SET global_read = true WHERE id = $1`, foreign)
+
+	mk := func(team uuid.UUID, channel, subject string) domain.Ticket {
+		var tk domain.Ticket
+		e.Do("POST", "/v1/tickets", ws.Owner.As(ws), map[string]any{"subject": subject, "body_html": "<p>x</p>", "kind": "note",
+			"team_id": team.String()}).Want(t, 201).JSON(t, &tk)
+		e.Exec(`UPDATE tickets SET channel = $2 WHERE id = $1`, tk.ID, channel)
+		return tk
+	}
+	// Owner is on no team: creating into a private team is allowed, reading is not.
+	tA, tB, tC := mk(teamA, "whatsapp", "Alpha wa"), mk(teamB, "email", "Beta mail"), mk(teamC, "whatsapp", "Gamma wa")
+	list := func(u hdtest.User, q string) []string {
+		return ticketIDs(t, e.Do("GET", "/v1/tickets"+q, u.As(ws), nil).Want(t, 200))
+	}
+	want := func(name string, got []string, in, out []domain.Ticket) {
+		t.Helper()
+		for _, tk := range in {
+			if !slices.Contains(got, tk.ID.String()) {
+				t.Errorf("%s: missing %s", name, tk.Subject)
+			}
+		}
+		for _, tk := range out {
+			if slices.Contains(got, tk.ID.String()) {
+				t.Errorf("%s: leaked %s", name, tk.Subject)
+			}
+		}
+	}
+	want("A", list(uA, ""), []domain.Ticket{tA}, []domain.Ticket{tB, tC})
+	want("B", list(uB, ""), []domain.Ticket{tB}, []domain.Ticket{tA, tC})
+	want("multi", list(uAB, ""), []domain.Ticket{tA, tB}, []domain.Ticket{tC})
+	want("admin without global", list(adm, ""), nil, []domain.Ticket{tA, tB, tC})
+	want("global", list(dev, ""), []domain.Ticket{tA, tB, tC}, nil)
+	// Channel and search are projections of what the caller may already read.
+	want("A whatsapp", list(uA, "?channel=whatsapp"), []domain.Ticket{tA}, []domain.Ticket{tC})
+	want("A search", list(uA, "?q=Gamma"), nil, []domain.Ticket{tC})
+	want("global whatsapp", list(dev, "?channel=whatsapp"), []domain.Ticket{tA, tC}, []domain.Ticket{tB})
+	want("global search", list(dev, "?q=Beta"), []domain.Ticket{tB}, nil)
+	want("other workspace reader", ticketIDs(t, e.Do("GET", "/v1/tickets", other.Agent.As(other), nil).Want(t, 200)), nil, []domain.Ticket{tA, tB, tC})
+	e.Do("GET", "/v1/tickets/"+tA.ID.String(), other.Agent.As(other), nil).Want(t, 404)
+
+	// Counters follow the same rule.
+	var counts struct {
+		Teams map[string]struct{ Open, Unassigned int } `json:"teams"`
+	}
+	e.Do("GET", "/v1/tickets/counts", uA.As(ws), nil).Want(t, 200).JSON(t, &counts)
+	if _, ok := counts.Teams[teamC.String()]; ok || counts.Teams[teamA.String()].Open != 1 {
+		t.Errorf("A counts %+v", counts.Teams)
+	}
+	e.Do("GET", "/v1/tickets/counts", dev.As(ws), nil).Want(t, 200).JSON(t, &counts)
+	if counts.Teams[teamA.String()].Open != 1 || counts.Teams[teamB.String()].Open != 1 || counts.Teams[teamC.String()].Open != 1 {
+		t.Errorf("global counts %+v", counts.Teams)
+	}
+
+	// Reading: direct id, messages, activities. Unauthorized is the same 404 as a missing one.
+	for _, p := range []string{"", "/messages", "/activities"} {
+		e.Do("GET", "/v1/tickets/"+tC.ID.String()+p, dev.As(ws), nil).Want(t, 200)
+		e.Do("GET", "/v1/tickets/"+tC.ID.String()+p, uA.As(ws), nil).Want(t, 404)
+		e.Do("GET", "/v1/tickets/"+tC.ID.String()+p, adm.As(ws), nil).Want(t, 404)
+	}
+	// Reading is all a global reader gets: no reply, note, change, bulk change, merge or delete.
+	path := "/v1/tickets/" + tC.ID.String()
+	e.Do("POST", path+"/messages", dev.As(ws), map[string]any{"kind": "note", "body_html": "<p>n</p>"}).Want(t, 404)
+	e.Do("POST", path+"/messages", dev.As(ws), map[string]any{"kind": "reply", "body_html": "<p>r</p>"}).Want(t, 404)
+	e.Do("PATCH", path, dev.As(ws), map[string]any{"priority": "high"}).Want(t, 404)
+	e.Do("PATCH", path, dev.As(ws), map[string]any{"assignee_id": dev.ID.String()}).Want(t, 404)
+	e.Do("PATCH", path, dev.As(ws), map[string]any{"team_id": global.String()}).Want(t, 404)
+	e.Do("DELETE", path, dev.As(ws), nil).Want(t, 404)
+	e.Do("POST", "/v1/tickets/bulk", dev.As(ws), map[string]any{"ids": []string{tC.ID.String()}, "patch": map[string]any{"priority": "high"}}).Want(t, 404)
+	e.Do("POST", "/v1/tickets/"+tA.ID.String()+"/merge", dev.As(ws), map[string]any{"into_id": tB.ID.String()}).Want(t, 404)
+
+	// Revoking the team removes the access at once.
+	e.Exec(`DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`, global, dev.ID)
+	want("revoked", list(dev, ""), nil, []domain.Ticket{tA, tB, tC})
+	e.Do("GET", path, dev.As(ws), nil).Want(t, 404)
+	e.Exec(`INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, 'member')`, global, dev.ID)
+	e.Exec(`UPDATE teams SET global_read = false WHERE id = $1`, global)
+	e.Do("GET", path, dev.As(ws), nil).Want(t, 404)
+}
+
+// TestStrictDepartmentsHaveNoUnroutedTickets: with strict departments a ticket nobody routed
+// goes to the triage team and cannot be left without a department.
+func TestStrictDepartmentsHaveNoUnroutedTickets(t *testing.T) {
+	e, ws := newEnv(t)
+	triage := addPrivateTeam(t, e, ws, map[uuid.UUID]string{ws.Agent.ID: hd.TeamMember})
+	e.Exec(`UPDATE teams SET triage = true WHERE id = $1`, triage)
+	loose := createTicket(t, e, ws, map[string]any{"kind": "note"})
+	e.Exec(`UPDATE workspaces SET strict_departments = true WHERE id = $1`, ws.ID)
+	if loose.TeamID != nil {
+		t.Fatalf("a non-strict workspace routed %v", loose.TeamID)
+	}
+	tk := createTicket(t, e, ws, map[string]any{"kind": "note"})
+	if tk.TeamID == nil || *tk.TeamID != triage || tk.Routed == nil || tk.Routed.Via != "triage" {
+		t.Fatalf("unrouted ticket: team %v routed %+v", tk.TeamID, tk.Routed)
+	}
+	// Someone outside the triage team does not see it.
+	e.Do("GET", "/v1/tickets/"+tk.ID.String(), ws.Viewer.As(ws), nil).Want(t, 404)
+	// Taking the department away is refused; moving to another is fine.
+	e.Do("PATCH", "/v1/tickets/"+tk.ID.String(), ws.Agent.As(ws), map[string]any{"team_id": nil}).Want(t, 422)
+	next := ids.New()
+	e.Exec(`INSERT INTO teams (id, workspace_id, name, private) VALUES ($1, $2, 'Next', true)`, next, ws.ID)
+	e.Do("PATCH", "/v1/tickets/"+tk.ID.String(), ws.Agent.As(ws), map[string]any{"team_id": next.String()}).Want(t, 200)
+}

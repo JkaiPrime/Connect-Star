@@ -447,14 +447,21 @@ func (s *svc) registerInvitations(api huma.API) {
 				var email, role string
 				var copied bool
 				var teamIDs []uuid.UUID
-				err := tx.QueryRow(ctx, `SELECT id, workspace_id, email, role, link_copied_at IS NOT NULL, team_ids FROM invitations
+				var invitedBy *uuid.UUID
+				err := tx.QueryRow(ctx, `SELECT id, workspace_id, email, role, link_copied_at IS NOT NULL, team_ids, invited_by FROM invitations
 					WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() FOR UPDATE`, crypto.HashToken(in.Body.Token)).
-					Scan(&id, &wid, &email, &role, &copied, &teamIDs)
+					Scan(&id, &wid, &email, &role, &copied, &teamIDs, &invitedBy)
 				if db.IsNotFound(err) {
 					return httpx.E(404, "invalid_invitation", "This invitation is invalid or has expired.")
 				}
 				if err != nil {
 					return err
+				}
+				// The authority that issued it is checked again now, not only when it was sent.
+				if ok, err := issuerStillAuthorized(ctx, tx, wid, invitedBy, role, teamIDs); err != nil {
+					return err
+				} else if !ok {
+					return httpx.E(404, "invalid_invitation", "This invitation is invalid or has expired.")
 				}
 				var userEmail string
 				if err := tx.QueryRow(ctx, `SELECT email FROM users WHERE id = $1`, p.UserID).Scan(&userEmail); err != nil {
@@ -572,4 +579,31 @@ func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, wid, id uuid.UUID) 
 	err = tx.QueryRow(ctx, `UPDATE invitations SET token_hash = $2, token_enc = $3, expires_at = $4 WHERE id = $1 RETURNING expires_at`,
 		id, crypto.HashToken(inv.token), sealed, time.Now().Add(inviteTTL)).Scan(&inv.expiresAt)
 	return inv, err
+}
+
+// issuerStillAuthorized: an invitation holds only while whoever sent it still may send it. An
+// active admin or owner may; a department lead only for agents and viewers into teams they
+// still all lead. An invitation without an issuer (an API key's) is not rechecked.
+func issuerStillAuthorized(ctx context.Context, q db.Querier, wid uuid.UUID, by *uuid.UUID, role string, teams []uuid.UUID) (bool, error) {
+	if by == nil {
+		return true, nil
+	}
+	var issuerRole string
+	err := q.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2 AND suspended_at IS NULL FOR SHARE`, wid, *by).Scan(&issuerRole)
+	if db.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if auth.Role(issuerRole).AtLeast(auth.RoleAdmin) {
+		return true, nil
+	}
+	if role == string(auth.RoleAdmin) || len(teams) == 0 {
+		return false, nil
+	}
+	var led int
+	err = q.QueryRow(ctx, `SELECT count(*) FROM team_members tm JOIN teams t ON t.id = tm.team_id
+		WHERE t.workspace_id = $1 AND tm.user_id = $2 AND tm.role = 'lead' AND tm.team_id = ANY($3)`, wid, *by, teams).Scan(&led)
+	return led == len(teams), err
 }

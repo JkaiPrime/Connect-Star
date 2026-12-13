@@ -42,7 +42,7 @@ type listQuery struct {
 
 // forCaller returns q with the caller's visibility applied.
 func forCaller(ctx context.Context, qr db.Querier, p *auth.Principal, q listQuery) (listQuery, error) {
-	hidden, err := domain.HiddenTeams(ctx, qr, p)
+	hidden, err := domain.ReadHiddenTeams(ctx, qr, p)
 	if err != nil {
 		return q, err
 	}
@@ -685,7 +685,7 @@ func ticketCounts(ctx context.Context, q db.Querier, p *auth.Principal) (TicketC
 	}
 	// Folder totals count only tickets the caller may see: a private team's are left out
 	// unless they are on it or the ticket is theirs, as in the lists.
-	hidden, err := domain.HiddenTeams(ctx, q, p)
+	hidden, err := domain.ReadHiddenTeams(ctx, q, p)
 	if err != nil {
 		return c, err
 	}

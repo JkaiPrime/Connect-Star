@@ -220,7 +220,7 @@ func (s *svc) applyEffectiveMail(ctx context.Context, q db.Querier, w *CoreWorks
 
 func (s *svc) loadMemberships(ctx context.Context, q db.Querier, uid uuid.UUID) ([]CoreMembership, error) {
 	rows, err := q.Query(ctx, `SELECT `+workspaceCols+`, m.role, w.suspended_at IS NOT NULL FROM members m JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.user_id = $1 ORDER BY m.created_at LIMIT 200`, uid)
+		WHERE m.user_id = $1 AND m.suspended_at IS NULL ORDER BY m.created_at LIMIT 200`, uid)
 	if err != nil {
 		return nil, err
 	}

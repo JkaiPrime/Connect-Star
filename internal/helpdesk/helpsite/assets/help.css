@@ -200,6 +200,8 @@ img.glyph { object-fit: contain; }
   transition: background-color 150ms, color 150ms;
 }
 .hc-nav:hover, .hc-nav[aria-current] { background: var(--hover); color: var(--fg); }
+.hc-portal { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.hc-portal::-webkit-scrollbar { display: none; }
 .icon-btn {
   display: flex;
   width: 32px;

@@ -81,7 +81,7 @@ export function useTeamsCtx(): TeamsCtx {
       mailbox: byId(mailboxes),
       widget: byId(widgets),
       canSendFrom: (m) => !m.private || (!!m.team_id && myTeams.has(m.team_id)),
-      canSeeTeam: (t) => !t.private || myTeams.has(t.id),
+      canSeeTeam: (t) => !t.private || myTeams.has(t.id) || readsAll,
     };
   }, [me, teams, brands, mailboxes, widgets]);
 }

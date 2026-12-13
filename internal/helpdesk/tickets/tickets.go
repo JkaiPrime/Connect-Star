@@ -451,7 +451,7 @@ func registerTickets(d *deps.Deps, api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			id, err := domain.ResolveVisibleTicket(ctx, d.DB.Pool, p, in.ID)
+			id, err := domain.ResolveReadableTicket(ctx, d.DB.Pool, p, in.ID)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}

@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -51,9 +52,43 @@ func HiddenTeams(ctx context.Context, q db.Querier, p *auth.Principal) ([]uuid.U
 	return hidden, nil
 }
 
-// VisibleTeams returns the private teams p may see: the ws token's teams claim.
+// ReadHiddenTeams is HiddenTeams for a read: a member of a team with global_read (a
+// capability set by an admin, contracts/teams.md "Global reading") hides nothing, in the
+// workspace of p only. Every write keeps using HiddenTeams, so global reading never lets
+// someone reply to, assign, move, change or delete another department's ticket.
+func ReadHiddenTeams(ctx context.Context, q db.Querier, p *auth.Principal) ([]uuid.UUID, error) {
+	if p.Kind == auth.KindUser {
+		var global bool
+		if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id
+			WHERE t.workspace_id = $1 AND t.global_read AND tm.user_id = $2)`, p.WorkspaceID, p.UserID).Scan(&global); err != nil {
+			return nil, fmt.Errorf("global reader: %w", err)
+		}
+		if global {
+			return []uuid.UUID{}, nil
+		}
+	}
+	return HiddenTeams(ctx, q, p)
+}
+
+// CanRead is CanSee for a read.
+func CanRead(ctx context.Context, q db.Querier, p *auth.Principal, teamID *uuid.UUID, assigneeID *uuid.UUID) (bool, error) {
+	if teamID == nil {
+		return true, nil
+	}
+	if p.Kind == auth.KindUser && assigneeID != nil && *assigneeID == p.UserID {
+		return true, nil
+	}
+	hidden, err := ReadHiddenTeams(ctx, q, p)
+	if err != nil {
+		return false, err
+	}
+	return !slices.Contains(hidden, *teamID), nil
+}
+
+// VisibleTeams returns the private teams p may see: the ws token's teams claim. It is a
+// read: global readers get every private team of the workspace.
 func VisibleTeams(ctx context.Context, q db.Querier, p *auth.Principal) ([]uuid.UUID, error) {
-	hidden, err := HiddenTeams(ctx, q, p)
+	hidden, err := ReadHiddenTeams(ctx, q, p)
 	if err != nil {
 		return nil, err
 	}

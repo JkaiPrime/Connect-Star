@@ -36,6 +36,8 @@ func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	s.registerMembers(api)
 	s.registerInvitations(api)
 	s.registerTeams(api)
+	s.registerAccessPolicy(api)
+	s.registerSuspend(api)
 	s.registerAPIKeys(api)
 	s.registerAPIKeyRequests(api)
 	s.registerWebhooks(api)

@@ -154,6 +154,10 @@ export type Team = {
   color: LabelColor;
   /** Only its members, observers and the assignee see its tickets. */
   private: boolean;
+  /** Its members read every ticket of the workspace (reads only); set by an admin. */
+  global_read?: boolean;
+  /** The team that receives unrouted tickets while departments are strict. */
+  triage?: boolean;
   members: { user_id: string; role: TeamRole }[];
   /** Every member, any role. */
   member_ids: string[];

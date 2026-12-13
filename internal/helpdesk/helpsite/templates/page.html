@@ -51,7 +51,14 @@
       <bdi>{{.Site.Title}}</bdi>
     </a>
     <div class="hc-actions">
-      {{- if .Site.PortalURL}}<a class="hc-nav" href="{{.Site.PortalURL}}">{{.T.T "portal.login"}}</a>{{end}}
+      {{- if .Site.PortalURL}}
+      <nav class="hc-portal" aria-label="{{.T.T "portal.nav.label"}}">
+        <a class="hc-nav" href="{{.Site.PortalURL}}">{{.T.T "portal.nav.home"}}</a>
+        <a class="hc-nav" href="{{.Link "/"}}"{{if and (ne .Kind "changelog") (ne .Kind "entry")}} aria-current="page"{{end}}>{{.T.T "portal.nav.help"}}</a>
+        <a class="hc-nav" href="{{.Site.PortalURL}}/tickets">{{.T.T "portal.nav.tickets"}}</a>
+        <a class="hc-nav" href="{{.Site.PortalURL}}/new">{{.T.T "portal.nav.new"}}</a>
+      </nav>
+      {{- end}}
       {{- if .Site.Changelog}}
       <a class="hc-nav" href="{{.CategoryURL ""}}"{{if or (eq .Kind "changelog") (eq .Kind "entry")}} aria-current="page"{{end}}>{{.T.T "help.changelog"}}</a>
       {{- end}}

@@ -61,7 +61,7 @@ func CheckRef(ctx context.Context, q db.Querier, wid uuid.UUID, kind string, id 
 // CheckMember confirms uid is a workspace member who can work tickets (not a viewer).
 func CheckMember(ctx context.Context, q db.Querier, wid, uid uuid.UUID) error {
 	var role string
-	err := q.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2`, wid, uid).Scan(&role)
+	err := q.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2 AND suspended_at IS NULL`, wid, uid).Scan(&role)
 	if db.IsNotFound(err) || role == "viewer" {
 		return httpx.Validation("assignee must be an agent in this workspace")
 	}

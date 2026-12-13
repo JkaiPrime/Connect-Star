@@ -203,6 +203,18 @@ func CreateTicket(ctx context.Context, tx pgx.Tx, nt NewTicket) (Ticket, error) 
 		return Ticket{}, err
 	}
 	if nt.TeamID == nil {
+		// A strict workspace sends what nobody routed to its triage team, never to everyone.
+		var triage uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT t.id FROM teams t JOIN workspaces w ON w.id = t.workspace_id
+			WHERE t.workspace_id = $1 AND t.triage AND w.strict_departments`, nt.WorkspaceID).Scan(&triage)
+		if err != nil && !db.IsNotFound(err) {
+			return Ticket{}, fmt.Errorf("triage team: %w", err)
+		}
+		if err == nil {
+			nt.TeamID, nt.Routed = &triage, &TicketRouted{Via: "triage"}
+		}
+	}
+	if nt.TeamID == nil {
 		nt.Routed = nil
 	}
 	var created *time.Time // now, unless imported history has its own time
