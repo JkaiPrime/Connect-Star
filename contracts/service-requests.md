@@ -25,3 +25,11 @@ Customer: `GET /v1/customer/portal/services[/{slug}]`, `GET .../services/{slug}/
 ## Help center
 
 An article offers one active, customer-visible request type by id (`kb_articles.service_definition_id`); the public page links to `/portal/<slug>/request/<service slug>`, an address the portal resolves for the signed-in customer, never a free URL, and an inactive or removed type simply shows no action. Article history (migration 000797): see `kb_article_revisions`; `GET /v1/public/help/{slug}/articles/{article}/revisions` and the page's "Revision history" list published revisions only: number, date, public summary, an approved name unless the brand hides authors.
+
+## Revealing sealed values
+
+Sealed values (CPF and any field marked sensitive) are revealed by `POST /v1/tickets/{id}/service-request/reveal`. The permission is its own and is never implied by reaching the ticket: an administrator grants it to a member (`PUT /v1/service-reveal-grants/{user_id}`, withdrawn with `DELETE`; `GET` lists), the member must be an agent or above, and the grant ends with the membership. A reveal also needs a ticket the caller may change (a global reader never reveals), a person as the principal (not an API key, AI client or assistant), and stays within 30 reveals an hour per person. Each reveal is audit-logged with field keys only. `GET .../service-request` reports `can_reveal` for the caller. Revealed values are never written to logs, search, notifications or exports.
+
+## Imports
+
+Imports of one workspace run one at a time. A catalog import carrying the content of its latest version adds no version. A request type that exists keeps its availability, customer visibility and department when it is imported again; an import refreshes its text, order and form, and sets a department only where none is configured. A competing write answers `409`, never a server error. A CPF field is optional in the shipped definition and becomes required only by the administrator's configuration.

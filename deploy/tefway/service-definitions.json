@@ -96,8 +96,8 @@
       "key": "responsavel_cpf",
       "label": "CPF do responsável",
       "type": "cpf",
-      "required": true,
       "sensitive": true,
+      "help": "Opcional.",
       "visible_if": [
        {
         "field": "/request_type",
