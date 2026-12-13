@@ -17,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { customerPortal } from "@/lib/customerPortal/client";
 import type { CatalogOption, ServiceField } from "@/lib/customerPortal/types";
 import { NewRequest, UploadBox, useUploads } from "../PortalNewRequest";
+import { RoutingMatrix } from "./RoutingMatrix";
 
 const publicTextLink = "text-fg-2 underline underline-offset-4 hover:text-fg focus-visible:rounded-sm focus-visible:shadow-[0_0_0_3px_var(--focus)]";
 
@@ -54,18 +55,19 @@ const shown = (f: ServiceField, root: Vals, row: Vals) => (f.visible_if ?? []).e
 const needed = (f: ServiceField, root: Vals, row: Vals) => !!f.required || (!!f.required_if && holds(f.required_if, root, row));
 
 /** What narrows a catalog field's options: the product (the row's, else the form's) and the sibling item chosen. */
-function narrow(f: ServiceField, root: Vals, row: Vals) {
+function narrow(f: ServiceField, root: Vals, row: Vals, fixed?: string) {
   const pf = f.catalog?.product_field;
-  const product = pf ? str(pf.startsWith("/") ? root[pf.slice(1)] : row[pf] ?? root[pf]) : "";
+  // A service that serves one product takes it from its definition, never from a field.
+  const product = pf ? fixed ?? str(pf.startsWith("/") ? root[pf.slice(1)] : row[pf] ?? root[pf]) : "";
   const wf = f.catalog?.with_field;
   return { product, withCode: wf ? str(row[wf]) : "" };
 }
 const optionsKey = (slug: string, service: string, path: string, product: string, withCode: string) => ["customerPortal", slug, "service-options", service, path, product, withCode];
-type Ctx = { slug: string; service: string; qc: QueryClient };
+type Ctx = { slug: string; service: string; qc: QueryClient; product?: string };
 const isCatalog = (f: ServiceField) => !!f.catalog && (f.type === "catalog" || f.type === "select");
 
 function useOptions(ctx: Ctx, f: ServiceField, path: string, root: Vals, row: Vals) {
-  const { product, withCode } = narrow(f, root, row);
+  const { product, withCode } = narrow(f, root, row, ctx.product);
   const ready = isCatalog(f) && (!f.catalog?.product_field || !!product) && (!f.catalog?.with_field || !!withCode);
   return useQuery({
     queryKey: optionsKey(ctx.slug, ctx.service, path, product, withCode),
@@ -75,17 +77,16 @@ function useOptions(ctx: Ctx, f: ServiceField, path: string, root: Vals, row: Va
 }
 /** The cached options of a catalog field, for what needs them outside a render (identifier rules, the submit). */
 function cachedOptions(ctx: Ctx, f: ServiceField, path: string, root: Vals, row: Vals) {
-  const { product, withCode } = narrow(f, root, row);
+  const { product, withCode } = narrow(f, root, row, ctx.product);
   return ctx.qc.getQueryData<{ data: CatalogOption[] }>(optionsKey(ctx.slug, ctx.service, path, product, withCode))?.data;
 }
 
-/** The pattern an identifier must match, or null when it does not apply: the chosen item defines one, or the field is required. */
+/** The identifiers an authorizer needs are its catalog metadata: the pattern an identifier must match ("" for any text), or null when the chosen item does not ask for it. */
 function identifierRule(f: ServiceField, siblings: ServiceField[], row: Vals, options: (ref: ServiceField) => CatalogOption[] | undefined): string | null {
   const ref = siblings.find((s) => s.key === f.identifier_of);
   const chosen = ref && str(row[ref.key]);
   if (!ref || !chosen) return null;
-  const rule = options(ref)?.find((o) => o.code === chosen)?.identifiers?.[f.key];
-  return rule ?? (f.required ? f.pattern ?? ".+" : null);
+  return options(ref)?.find((o) => o.code === chosen)?.identifiers?.[f.key] ?? null;
 }
 const matches = (pattern: string, value: string) => { try { return new RegExp(`^(?:${pattern})$`).test(value); } catch { return true; } };
 
@@ -108,7 +109,7 @@ function collect(fields: ServiceField[], row: Vals, scan: Scan, loc: string, qpa
     if (f.type === "identifier") {
       const rule = identifierRule(f, fields, row, options);
       if (rule === null) continue;
-      if (!text) errors[at] = "required"; else if (!matches(rule, text)) errors[at] = "invalid";
+      if (!text) errors[at] = "required"; else if (rule && !matches(rule, text)) errors[at] = "invalid";
     } else if (!text) {
       const none = isCatalog(f) && cachedOptions(scan.ctx, f, qpath + f.key, scan.root, row)?.length === 0; // a limitation text stands in for the select
       if (needed(f, scan.root, row) && !none) errors[at] = "required";
@@ -140,7 +141,9 @@ function Leaf({ f, p }: { f: ServiceField; p: FieldsProps }) {
   const { t } = useTranslation("public");
   const path = p.qpath + f.key;
   const value = str(p.row[f.key]);
-  const set = (v: unknown) => p.onRow({ ...p.row, [f.key]: v });
+  // Changing the authorizer drops what was typed for the identifiers it asked for: they may not apply to the next one.
+  const dependents = p.fields.filter((x) => x.type === "identifier" && x.identifier_of === f.key).map((x) => x.key);
+  const set = (v: unknown) => p.onRow({ ...p.row, ...Object.fromEntries(dependents.map((k) => [k, ""])), [f.key]: v });
   const options = useOptions(p.scan.ctx, f, path, p.scan.root, p.row);
   const siblingRef = f.type === "identifier" ? p.fields.find((s) => s.key === f.identifier_of) : undefined;
   const sibling = useOptions(p.scan.ctx, siblingRef ?? f, p.qpath + (siblingRef?.key ?? f.key), p.scan.root, p.row);
@@ -165,7 +168,8 @@ function Leaf({ f, p }: { f: ServiceField; p: FieldsProps }) {
     : f.type === "email" ? text({ type: "email", maxLength: f.max_length ?? 254 })
     : f.type === "month" ? text({ inputMode: "numeric", maxLength: 7, placeholder: "AAAA-MM" })
     : text({});
-  const label: ReactNode = <>{f.label}{needed(f, p.scan.root, p.row) && <span aria-hidden> *</span>}</>;
+  const own = f.type === "identifier" ? sibling.data?.data.find((o) => o.code === str(p.row[f.identifier_of ?? ""]))?.identifier_labels?.[f.key] : undefined;
+  const label: ReactNode = <>{own ?? f.label}{(f.type === "identifier" || needed(f, p.scan.root, p.row)) && <span aria-hidden> *</span>}</>;
   return <Field label={label} hint={hint} error={error}>{control}</Field>;
 }
 
@@ -179,6 +183,12 @@ function Group({ f, p }: { f: ServiceField; p: FieldsProps }) {
   const setRows = (next: Vals[]) => p.onRow({ ...p.row, [f.key]: next });
   const min = f.min_rows ?? 0;
   const code = p.errors[p.loc + f.key];
+  if (f.view === "routing") {
+    const pf = f.fields?.find((c) => c.key === "authorizer")?.catalog?.product_field;
+    const product = p.scan.ctx.product ?? str(pf ? p.scan.root[pf] : "");
+    const bad = Object.keys(p.errors).some((k) => k.startsWith(`${p.loc}${f.key}.`));
+    return <RoutingMatrix f={f} slug={p.scan.ctx.slug} service={p.scan.ctx.service} product={product} rows={rows as never} onRows={(next) => setRows(next as Vals[])} error={code || bad ? t("portal.service.routing.invalid") : undefined} />;
+  }
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-line p-4">
       <legend className="px-1 text-sm font-medium">{f.label}{(f.required || min > 0) && <span aria-hidden> *</span>}</legend>
@@ -242,7 +252,7 @@ export function ServiceRequestForm({ slug, service }: { slug: string; service: s
   );
   if (form.isError || !form.data || !values) return <Notice>{t("portal.error")}</Notice>;
   const { schema } = form.data;
-  const scan: Scan = { ctx: { slug, service, qc }, root: values };
+  const scan: Scan = { ctx: { slug, service, qc, product: schema.product }, root: values };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (create.isPending || up.uploading) return;

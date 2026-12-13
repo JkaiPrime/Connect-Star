@@ -1,7 +1,7 @@
 import { ApiError, send } from "@/lib/api/client";
 import { config } from "@/lib/config";
 import { queryClient } from "@/lib/queryClient";
-import type { CustomerToken, CustomerLogin, HelpHome, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page, ServiceSummary, ServiceForm, CatalogOption, ServiceRequestBody } from "./types";
+import type { CustomerToken, CustomerLogin, HelpHome, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page, ServiceSummary, ServiceForm, CatalogOption, Compatibility, ServiceRequestBody } from "./types";
 
 let accessToken: string | null = null;
 let activeSlug: string | null = null;
@@ -121,6 +121,9 @@ export const customerPortal = {
   /** The catalog items a field offers, narrowed by the product and the sibling item chosen so far. */
   serviceOptions: (slug: string, service: string, field: string, product = "", withCode = "") =>
     authed<{ data: CatalogOption[] }>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}/options?${new URLSearchParams({ field, product, with: withCode })}`),
+  /** Which authorizers each brand allows, for a routing group's authorizer field. */
+  serviceCompatibility: (slug: string, service: string, field: string, product = "") =>
+    authed<Compatibility>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}/compatibility?${new URLSearchParams({ field, product })}`),
   createService: (slug: string, body: ServiceRequestBody) => authed<CustomerTicket>(slug, "/v1/customer/portal/service-requests", { workspace_slug: slug, ...body }),
   reply: (slug: string, id: string, body: string, attachmentIds: string[] = []) =>
     authed<CustomerMessage>(slug, `/v1/customer/portal/tickets/${encodeURIComponent(id)}/messages`, { body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),

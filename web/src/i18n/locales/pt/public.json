@@ -204,6 +204,24 @@
         "not_allowed": "Esta opção não é permitida para a escolha anterior.",
         "duplicate": "Este valor já foi informado em outro item.",
         "too_long": "Texto longo demais."
+      },
+      "routing": {
+        "bulk_pick": "Autorizadora para várias bandeiras",
+        "select_compatible": "Selecionar bandeiras compatíveis",
+        "apply": "Aplicar às selecionadas ({{n}})",
+        "clear_selection": "Limpar seleção",
+        "result": "Aplicada a {{done}} bandeiras. {{skipped}} bandeiras selecionadas não são compatíveis e ficaram como estavam.",
+        "search": "Buscar bandeira ou modalidade",
+        "only_compatible": "Só bandeiras compatíveis com ela",
+        "count": "{{done}} de {{total}} bandeiras configuradas",
+        "select": "Selecionar {{brand}}",
+        "authorizer_of": "Autorizadora de {{brand}}",
+        "unconfigured": "Não configurada",
+        "none_compatible": "Sem autorizadora compatível",
+        "unset": "Deixar {{brand}} sem configuração",
+        "summary": "Resumo do roteamento: {{done}} configuradas, {{rest}} sem configuração",
+        "summary_empty": "Nenhuma bandeira configurada. As bandeiras que você não tocar ficam sem configuração neste pedido.",
+        "invalid": "Algumas regras de roteamento precisam de atenção."
       }
     },
     "attachments": "Anexos",

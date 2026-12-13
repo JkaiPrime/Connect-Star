@@ -74,6 +74,7 @@ export function registerPortalRoutes() {
     if (ctx.params.slug !== service.slug) throw notFound("Service");
     return service;
   });
+  get("/v1/customer/portal/services/:slug/compatibility", () => ({ brands: {} }));
   get("/v1/customer/portal/services/:slug/options", () => ({ data: [{ code: "A", label: "Option A" }, { code: "B", label: "Option B" }] }));
   post("/v1/customer/portal/service-requests", (ctx) => {
     const values = ctx.body.values as Record<string, unknown> | undefined;

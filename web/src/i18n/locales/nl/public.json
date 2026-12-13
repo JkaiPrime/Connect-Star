@@ -202,6 +202,24 @@
         "not_allowed": "Deze optie is niet toegestaan voor de vorige keuze.",
         "duplicate": "Deze waarde is al in een ander item ingevuld.",
         "too_long": "De tekst is te lang."
+      },
+      "routing": {
+        "bulk_pick": "Authorizer for several brands",
+        "select_compatible": "Select compatible brands",
+        "apply": "Apply to selected ({{n}})",
+        "clear_selection": "Clear selection",
+        "result": "Applied to {{done}} brands. {{skipped}} selected brands are not compatible and were left as they were.",
+        "search": "Search brand or modality",
+        "only_compatible": "Only brands compatible with it",
+        "count": "{{done}} of {{total}} brands configured",
+        "select": "Select {{brand}}",
+        "authorizer_of": "Authorizer for {{brand}}",
+        "unconfigured": "Not configured",
+        "none_compatible": "No compatible authorizer",
+        "unset": "Leave {{brand}} unconfigured",
+        "summary": "Routing summary: {{done}} configured, {{rest}} not configured",
+        "summary_empty": "No brand configured. Brands you leave alone stay unconfigured in this request.",
+        "invalid": "Some routing rules need attention."
       }
     },
     "attachments": "Bijlagen",

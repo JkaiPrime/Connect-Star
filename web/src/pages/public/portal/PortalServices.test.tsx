@@ -113,6 +113,42 @@ describe("service request form", () => {
     await vi.waitFor(() => expect(host.textContent).toContain("No authorizers for this product."));
   });
 
+  it("asks exactly the identifiers the chosen authorizer needs, labelled as the catalog says, and drops the rest on a change", async () => {
+    const idForm: ServiceForm = { slug: "nl", name: "Change", description: "", version: 1, schema: { product: "SITEF", fields: [
+      { key: "authorizer", label: "Authorizer", type: "catalog", required: true, catalog: { kind: "authorizer", product_field: "product" } },
+      { key: "estabelecimento", label: "Establishment code", type: "identifier", identifier_of: "authorizer" },
+      { key: "numero_logico", label: "Logical number", type: "identifier", identifier_of: "authorizer" },
+      { key: "terminal_logico", label: "Logical terminal", type: "identifier", identifier_of: "authorizer" },
+    ] } };
+    vi.spyOn(customerPortal, "service").mockResolvedValue(idForm);
+    const options = vi.spyOn(customerPortal, "serviceOptions").mockResolvedValue({ data: [
+      { code: "ONE", label: "One field", identifiers: { numero_logico: "" } },
+      { code: "TWO", label: "Two fields", identifiers: { estabelecimento: "", terminal_logico: "" }, identifier_labels: { estabelecimento: "Establishment", terminal_logico: "Terminal" } },
+    ] });
+    const create = vi.spyOn(customerPortal, "createService").mockResolvedValue(created);
+    const host = await mount(<ServiceRequestForm slug="acme" service="nl" />);
+    // The service's product comes from its definition: no product field, and the options are asked for it.
+    expect(host.textContent).not.toContain("Product");
+    await vi.waitFor(() => expect(options).toHaveBeenCalledWith("acme", "nl", "authorizer", "SITEF", ""));
+    await choose(host, "Authorizer", "One field");
+    expect(host.querySelectorAll('input[name="numero_logico"]')).toHaveLength(1);
+    expect(host.querySelector('input[name="estabelecimento"]')).toBeNull();
+    await type(host, "numero_logico", "000123");
+    await choose(host, "Authorizer", "Two fields");
+    expect(host.querySelector('input[name="numero_logico"]')).toBeNull();
+    expect(host.textContent).toContain("Establishment");
+    expect(host.textContent).toContain("Terminal");
+    expect(host.textContent).not.toContain("Logical number");
+    await choose(host, "Authorizer", "One field");
+    expect(host.querySelector<HTMLInputElement>('input[name="numero_logico"]')!.value).toBe(""); // what was typed before is gone
+    await choose(host, "Authorizer", "Two fields");
+    await type(host, "estabelecimento", "00123456");
+    await type(host, "terminal_logico", "00098765");
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    expect(create.mock.calls[0][1].values).toEqual({ authorizer: "TWO", estabelecimento: "00123456", terminal_logico: "00098765" }); // strings, zeros kept, no product sent
+  });
+
   it("puts the server's refusals under their field and keeps what was typed", async () => {
     vi.spyOn(customerPortal, "createService").mockRejectedValue(new ApiError({ status: 422, errors: [{ message: "invalid_cnpj", location: "pdvs.1.name" }] }));
     const host = await mount();

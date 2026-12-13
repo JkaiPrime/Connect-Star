@@ -21,8 +21,10 @@ export type ServiceField = {
   help?: string; required?: boolean; sensitive?: boolean; options?: { value: string; label: string }[];
   catalog?: { kind: string; product_field?: string; with_field?: string; link_kind?: string; allow_remove?: boolean };
   visible_if?: Cond[]; required_if?: Cond; min?: number; max?: number; max_length?: number; pattern?: string;
-  fields?: ServiceField[]; min_rows?: number; max_rows?: number; unique_by?: string; identifier_of?: string;
+  fields?: ServiceField[]; min_rows?: number; max_rows?: number; unique_by?: string; identifier_of?: string; view?: "routing";
 };
-export type ServiceForm = ServiceSummary & { version: number; schema: { notice?: string; fields: ServiceField[] } };
-export type CatalogOption = { code: string; label: string; identifiers?: Record<string, string> };
+export type ServiceForm = ServiceSummary & { version: number; schema: { notice?: string; product?: string; fields: ServiceField[] } };
+export type CatalogOption = { code: string; label: string; identifiers?: Record<string, string>; identifier_labels?: Record<string, string> };
+/** Per brand code, the authorizer codes it may be routed to. */
+export type Compatibility = { brands: Record<string, string[]> };
 export type ServiceRequestBody = { service: string; version: number; idempotency_key: string; values: Record<string, unknown>; attachment_ids?: string[] };
