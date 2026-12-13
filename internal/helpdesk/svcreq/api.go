@@ -476,6 +476,13 @@ func Register(d *deps.Deps, api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			_ = json.Unmarshal(raw, &r.SvcRequestDisplay)
+			// A request without groups is an empty list on the wire, never null.
+			if r.SvcRequestDisplay.Rows == nil {
+				r.SvcRequestDisplay.Rows = []SvcDisplayRow{}
+			}
+			if r.SvcRequestDisplay.Tables == nil {
+				r.SvcRequestDisplay.Tables = []SvcDisplayTable{}
+			}
 			return &struct{ Body *SvcStoredRequest }{&r}, nil
 		})
 

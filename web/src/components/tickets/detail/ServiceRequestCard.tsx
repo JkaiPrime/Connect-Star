@@ -28,7 +28,8 @@ export function ServiceRequestCard({ ticketId }: { ticketId: string }) {
   if (!data) return null;
 
   const values = reveal.data?.values;
-  const { rows, tables } = data.display;
+  const rows = data.display.rows ?? [];
+  const tables = data.display.tables ?? [];
   const headingId = `sr-${ticketId}`;
   return (
     <section aria-labelledby={headingId} className="shrink-0 border-b border-line bg-surface">

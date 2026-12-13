@@ -176,6 +176,14 @@ func TestServiceCatalogVersionsAndIsolation(t *testing.T) {
 	ok := map[string]any{"cnpj": "11222333000181", "referencia": "2026-11"}
 	var first struct{ ID uuid.UUID }
 	submit(e, ws, a, "segunda-via-boleto", form.Version, "boleto-0001", ok).Want(t, 201).JSON(t, &first)
+	// A request without repeated groups lists no tables as an empty array, never null.
+	var tk uuid.UUID
+	e.Scalar(`SELECT ticket_id FROM service_requests WHERE ticket_id = $1`, &tk, first.ID)
+	reader := e.AddUser(ws, "agent", "Bia Boleto")
+	e.Exec(`INSERT INTO team_members (team_id, user_id) SELECT team_id, $1 FROM tickets WHERE id = $2`, reader.ID, tk)
+	if body := e.Do("GET", "/v1/tickets/"+tk.String()+"/service-request", reader.As(ws), nil).Want(t, 200).Body; !strings.Contains(string(body), `"tables":[]`) {
+		t.Fatalf("display: %s", body)
+	}
 
 	// The administrator changes the form: a new version; the old ticket keeps what it was.
 	var defs struct{ Data []struct{ ID, Slug string } }
