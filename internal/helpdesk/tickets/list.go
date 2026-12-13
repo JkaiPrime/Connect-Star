@@ -623,6 +623,8 @@ type TicketCounts struct {
 	Solved     int            `json:"solved"`
 	Spam       int            `json:"spam"`
 	Views      map[string]int `json:"views"`
+	// Channels counts the active tickets of each channel the caller may read, for the channel rows of the inbox.
+	Channels map[string]int `json:"channels" doc:"Active tickets per channel"`
 	// Teams counts every team the caller can see; MyTeams the tickets of the caller's teams.
 	Teams   map[string]TeamCount `json:"teams" doc:"Every team the caller can see"`
 	MyTeams TeamCount            `json:"my_teams" doc:"Tickets of the caller's teams"`
@@ -670,7 +672,7 @@ func statCols(a, cond string) string {
 func (s *TicketStats) dest() []any { return []any{&s.Awaiting, &s.Urgent, &s.Overdue} }
 
 func ticketCounts(ctx context.Context, q db.Querier, p *auth.Principal) (TicketCounts, error) {
-	c := TicketCounts{Views: map[string]int{}, Teams: map[string]TeamCount{}, Mailboxes: map[string]MailboxCount{}, Stats: map[string]TicketStats{}}
+	c := TicketCounts{Views: map[string]int{}, Channels: map[string]int{}, Teams: map[string]TeamCount{}, Mailboxes: map[string]MailboxCount{}, Stats: map[string]TicketStats{}}
 	const (
 		unassigned = `NOT spam AND status IN ('open','pending','on_hold') AND assignee_id IS NULL`
 		mine       = `NOT spam AND status IN ('open','pending','on_hold') AND assignee_id = $2`
@@ -721,6 +723,25 @@ func ticketCounts(ctx context.Context, q db.Querier, p *auth.Principal) (TicketC
 		return c, err
 	}
 	c.Spam += solvedSpam
+	// Per channel, over the same tickets a read may see (a global reader's include every department's).
+	cr, err := q.Query(ctx, `SELECT channel, count(*) FROM tickets WHERE workspace_id = $1 AND deleted_at IS NULL AND NOT spam
+		AND status IN ('open','pending','on_hold') AND `+domain.VisibleSQLUser("tickets", 3, 2)+` GROUP BY channel`, p.WorkspaceID, p.ActorUserID(), hidden)
+	if err != nil {
+		return c, err
+	}
+	for cr.Next() {
+		var ch string
+		var n int
+		if err := cr.Scan(&ch, &n); err != nil {
+			cr.Close()
+			return c, err
+		}
+		c.Channels[ch] = n
+	}
+	cr.Close()
+	if err := cr.Err(); err != nil {
+		return c, err
+	}
 	c.Stats["ticket_folder:unassigned"] = sUnassigned
 	c.Stats["ticket_folder:mine"] = sMine
 	c.Stats["ticket_folder:open"] = sOpen

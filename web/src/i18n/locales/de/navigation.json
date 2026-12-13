@@ -103,7 +103,10 @@
     "pending": "Wartend",
     "solved": "Gelöst",
     "spam": "Spam",
-    "all": "Alle Tickets"
+    "all": "Alle Tickets",
+    "whatsapp": "WhatsApp",
+    "email": "E-Mail",
+    "portal": "Kundenportal"
   },
   "groups": {
     "account": "Konto",

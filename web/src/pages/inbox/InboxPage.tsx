@@ -2,11 +2,11 @@ import { AddToSidebarButton } from "@/components/collab/AddToSidebar";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useRouter, useSearch, type NavigateOptions } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { CircleCheck, CircleDashed, Clock, Inbox, Layers, ShieldAlert, User, Users } from "lucide-react";
+import { CircleCheck, CircleDashed, Clock, Globe, Inbox, Layers, Mail, MessageCircle, ShieldAlert, User, Users } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Team, Ticket, TicketStatus } from "@/lib/api/types";
-import { folderById, listQuery, teamQuery, type FolderId, type InboxSearch } from "@/lib/folders";
+import { folderById, isChannelFolder, listQuery, teamQuery, type FolderId, type InboxSearch } from "@/lib/folders";
 import { q, qk } from "@/lib/queries";
 import { leavesList, nextInList, useNextTicketAfterSend } from "@/lib/nextTicket";
 import { teamsOf } from "@/lib/ticketCache";
@@ -52,6 +52,9 @@ const folderIcon: Record<FolderId, ReactNode> = {
   solved: <CircleCheck />,
   spam: <ShieldAlert />,
   all: <Layers />,
+  whatsapp: <MessageCircle />,
+  email: <Mail />,
+  portal: <Globe />,
 };
 
 
@@ -162,7 +165,7 @@ export default function InboxPage() {
   const teamCounts = teamId ? (teamId === "mine" ? counts?.my_teams : counts?.teams?.[teamId]) : undefined;
   const title = (folder ? tNav(folder.labelKey) : undefined) ?? (view && viewName(view)) ?? (teamId ? (teamId === "mine" ? tr("teams.myTeams") : (team?.name ?? tr("teams.team"))) : tr("list.view"));
   // One ticket inbox (?mailbox=) counts its own folder; Solved, Spam and All are not counted per inbox.
-  const inboxCount = folder && search.mailbox && counts?.mailboxes && folder.id !== "solved" && folder.id !== "spam" && folder.id !== "all" ? (counts.mailboxes[search.mailbox]?.[folder.id] ?? 0) : undefined;
+  const inboxCount = folder && search.mailbox && counts?.mailboxes && !isChannelFolder(folder.id) && folder.id !== "solved" && folder.id !== "spam" && folder.id !== "all" ? (counts.mailboxes[search.mailbox]?.[folder.id] ?? 0) : undefined;
   const count = folder
     ? search.mailbox
       ? (inboxCount ?? null)

@@ -73,15 +73,23 @@ func TestDepartmentAccessMatrix(t *testing.T) {
 
 	// Counters follow the same rule.
 	var counts struct {
-		Teams map[string]struct{ Open, Unassigned int } `json:"teams"`
+		Teams    map[string]struct{ Open, Unassigned int } `json:"teams"`
+		Channels map[string]int                            `json:"channels"`
 	}
 	e.Do("GET", "/v1/tickets/counts", uA.As(ws), nil).Want(t, 200).JSON(t, &counts)
+	// A department sees only its own tickets in a channel's count; a global reader sees every department's.
+	if counts.Channels["whatsapp"] != 1 || counts.Channels["email"] != 0 {
+		t.Errorf("A channel counts %+v", counts.Channels)
+	}
 	if _, ok := counts.Teams[teamC.String()]; ok || counts.Teams[teamA.String()].Open != 1 {
 		t.Errorf("A counts %+v", counts.Teams)
 	}
 	e.Do("GET", "/v1/tickets/counts", dev.As(ws), nil).Want(t, 200).JSON(t, &counts)
 	if counts.Teams[teamA.String()].Open != 1 || counts.Teams[teamB.String()].Open != 1 || counts.Teams[teamC.String()].Open != 1 {
 		t.Errorf("global counts %+v", counts.Teams)
+	}
+	if counts.Channels["whatsapp"] != 2 || counts.Channels["email"] != 1 {
+		t.Errorf("global channel counts %+v", counts.Channels)
 	}
 
 	// Reading: direct id, messages, activities. Unauthorized is the same 404 as a missing one.

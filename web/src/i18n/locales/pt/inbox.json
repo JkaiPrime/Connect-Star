@@ -504,6 +504,18 @@
     "manyReplying": "{{name}} respondendo… +{{others}}"
   },
   "empty": {
+    "whatsapp": {
+      "title": "Nenhuma conversa de WhatsApp",
+      "description": "As conversas abertas que chegaram pelo WhatsApp aparecem aqui. Cada solicitação segue sendo um único chamado, seja qual for o canal."
+    },
+    "email": {
+      "title": "Nenhuma conversa por e-mail",
+      "description": "As conversas abertas que chegaram por e-mail aparecem aqui."
+    },
+    "portal": {
+      "title": "Nenhuma solicitação do portal",
+      "description": "As solicitações que seus clientes enviam pelo portal aparecem aqui."
+    },
     "unassigned": {
       "title": "Caixa zerada",
       "description": "Toda conversa tem um dono. As novas chegam aqui até alguém assumir."

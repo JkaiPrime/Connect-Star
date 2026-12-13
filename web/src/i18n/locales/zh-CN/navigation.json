@@ -103,7 +103,10 @@
     "pending": "等待中",
     "solved": "已解决",
     "spam": "垃圾邮件",
-    "all": "全部工单"
+    "all": "全部工单",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "portal": "Customer portal"
   },
   "groups": {
     "account": "账户",

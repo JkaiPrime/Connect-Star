@@ -104,7 +104,10 @@
     "pending": "Pendentes",
     "solved": "Resolvidos",
     "spam": "Spam",
-    "all": "Todos os chamados"
+    "all": "Todos os chamados",
+    "whatsapp": "WhatsApp",
+    "email": "E-mail",
+    "portal": "Portal do cliente"
   },
   "groups": {
     "account": "Conta",

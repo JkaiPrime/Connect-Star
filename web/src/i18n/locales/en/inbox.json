@@ -199,6 +199,18 @@
     "manyReplying": "{{name}} replying… +{{others}}"
   },
   "empty": {
+    "whatsapp": {
+      "title": "No WhatsApp conversations",
+      "description": "Open conversations that reached you on WhatsApp appear here. Tickets stay one per customer request, whatever the channel."
+    },
+    "email": {
+      "title": "No email conversations",
+      "description": "Open conversations that reached you by email appear here."
+    },
+    "portal": {
+      "title": "No customer portal requests",
+      "description": "Requests your customers send from the portal appear here."
+    },
     "unassigned": {
       "title": "Inbox zero",
       "description": "Every conversation has an owner. New ones land here until someone picks them up."

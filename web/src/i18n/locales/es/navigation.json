@@ -103,7 +103,10 @@
     "pending": "Pendientes",
     "solved": "Resueltos",
     "spam": "Spam",
-    "all": "Todos los tickets"
+    "all": "Todos los tickets",
+    "whatsapp": "WhatsApp",
+    "email": "Correo",
+    "portal": "Portal del cliente"
   },
   "groups": {
     "account": "Cuenta",

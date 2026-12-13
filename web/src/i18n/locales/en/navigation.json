@@ -104,7 +104,10 @@
     "pending": "Pending",
     "solved": "Solved",
     "spam": "Spam",
-    "all": "All tickets"
+    "all": "All tickets",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "portal": "Customer portal"
   },
   "groups": {
     "account": "Account",

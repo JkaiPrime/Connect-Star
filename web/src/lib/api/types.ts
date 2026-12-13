@@ -1874,6 +1874,8 @@ export type TicketCounts = {
   solved: number;
   spam: number;
   views: Record<string, number>;
+  /** Active tickets per channel (email, whatsapp, portal, ...), over the tickets the caller may read. */
+  channels?: Record<string, number>;
   /** Every team the caller can see. */
   teams?: Record<string, { open: number; unassigned: number }>;
   my_teams?: { open: number; unassigned: number };

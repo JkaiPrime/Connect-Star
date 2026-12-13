@@ -103,7 +103,10 @@
     "pending": "Čekající",
     "solved": "Vyřešené",
     "spam": "Spam",
-    "all": "Všechny tikety"
+    "all": "Všechny tikety",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "portal": "Customer portal"
   },
   "groups": {
     "account": "Účet",
