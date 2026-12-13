@@ -150,18 +150,18 @@
     "heading": "Começar de um modelo",
     "escalation": {
       "title": "Processo de escalonamento",
-      "hint": "Quando e como passar um ticket adiante.",
-      "body": "<p>Escale quando um cliente estiver bloqueado, houver dinheiro em jogo ou você tiver tentado duas vezes sem progresso.</p><h2>Antes de escalar</h2><ul><li><p>Leia o histórico do ticket e busque na wiki.</p></li><li><p>Anote o que você tentou.</p></li></ul><h2>Passos</h2><ol><li><p>Defina o ticket como urgente.</p></li><li><p>Deixe uma nota interna com o que o cliente precisa.</p></li><li><p>Atribua ao líder de plantão.</p></li><li><p>Diga ao cliente quem está com o ticket agora e quando ele terá um retorno.</p></li></ol><h2>Quem está de plantão</h2><p>Adicione aqui a sua escala, ou um link para ela.</p>"
+      "hint": "Quando e como passar um chamado adiante.",
+      "body": "<p>Escale quando um cliente estiver bloqueado, houver dinheiro em jogo ou você tiver tentado duas vezes sem progresso.</p><h2>Antes de escalar</h2><ul><li><p>Leia o histórico do chamado e busque na wiki.</p></li><li><p>Anote o que você tentou.</p></li></ul><h2>Passos</h2><ol><li><p>Defina o chamado como urgente.</p></li><li><p>Deixe uma nota interna com o que o cliente precisa.</p></li><li><p>Atribua ao líder de plantão.</p></li><li><p>Diga ao cliente quem está com o chamado agora e quando ele terá um retorno.</p></li></ol><h2>Quem está de plantão</h2><p>Adicione aqui a sua escala, ou um link para ela.</p>"
     },
     "refunds": {
       "title": "Política de reembolso",
       "hint": "Quem pode reembolsar o quê, e quando.",
-      "body": "<p>Quem pode reembolsar o quê, e quando.</p><h2>A regra</h2><p>Reembolse qualquer cobrança em até 30 dias, sem perguntas.</p><h2>Exceções</h2><ul><li><p>Cobranças em duplicidade: reembolse na hora e peça desculpas.</p></li><li><p>Acima de R$ 100: um líder aprova antes.</p></li><li><p>Contestações: não reembolse duas vezes. Passe o ticket para a cobrança.</p></li></ul><h2>Como reembolsar</h2><ol><li><p>Encontre a cobrança na ferramenta de cobrança.</p></li><li><p>Reembolse e anote o valor no ticket.</p></li></ol>"
+      "body": "<p>Quem pode reembolsar o quê, e quando.</p><h2>A regra</h2><p>Reembolse qualquer cobrança em até 30 dias, sem perguntas.</p><h2>Exceções</h2><ul><li><p>Cobranças em duplicidade: reembolse na hora e peça desculpas.</p></li><li><p>Acima de R$ 100: um líder aprova antes.</p></li><li><p>Contestações: não reembolse duas vezes. Passe o chamado para a cobrança.</p></li></ul><h2>Como reembolsar</h2><ol><li><p>Encontre a cobrança na ferramenta de cobrança.</p></li><li><p>Reembolse e anote o valor no chamado.</p></li></ol>"
     },
     "onboarding": {
       "title": "Checklist de integração",
       "hint": "As duas primeiras semanas de um novo colega.",
-      "body": "<p>O que um novo colega faz nas duas primeiras semanas.</p><h2>Semana um</h2><ul><li><p>Obter acesso ao helpdesk, ao chat e às ferramentas de cobrança.</p></li><li><p>Ler o processo de escalonamento e a política de reembolso.</p></li><li><p>Acompanhar um colega por dois turnos.</p></li></ul><h2>Semana dois</h2><ul><li><p>Responder tickets com um parceiro revisando seus rascunhos.</p></li><li><p>Assumir a sua própria fila por meio dia.</p></li></ul>"
+      "body": "<p>O que um novo colega faz nas duas primeiras semanas.</p><h2>Semana um</h2><ul><li><p>Obter acesso ao helpdesk, ao chat e às ferramentas de cobrança.</p></li><li><p>Ler o processo de escalonamento e a política de reembolso.</p></li><li><p>Acompanhar um colega por dois turnos.</p></li></ul><h2>Semana dois</h2><ul><li><p>Responder chamados com um parceiro revisando seus rascunhos.</p></li><li><p>Assumir a sua própria fila por meio dia.</p></li></ul>"
     },
     "meeting": {
       "title": "Notas de reunião",
@@ -171,7 +171,7 @@
     "postmortem": {
       "title": "Revisão de incidente",
       "hint": "O que aconteceu, por quê, e o que muda agora.",
-      "body": "<div data-type=\"callout\" data-icon=\"🧯\" data-tone=\"red\"><p>Sem culpados: olhamos para o sistema, não para as pessoas.</p></div><div data-type=\"toc\"></div><h2>Resumo</h2><p>O que quebrou, para quem e por quanto tempo.</p><h2>Impacto</h2><table><tbody><tr><th><p>Clientes afetados</p></th><th><p>Tickets</p></th><th><p>Duração</p></th></tr><tr><td><p></p></td><td><p></p></td><td><p></p></td></tr></tbody></table><h2>Linha do tempo</h2><ul><li><p><strong>00:00</strong> Primeiro relato</p></li></ul><h2>Causa raiz</h2><p></p><h2>O que deu certo</h2><ul><li><p></p></li></ul><h2>Acompanhamentos</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p></p></li></ul>"
+      "body": "<div data-type=\"callout\" data-icon=\"🧯\" data-tone=\"red\"><p>Sem culpados: olhamos para o sistema, não para as pessoas.</p></div><div data-type=\"toc\"></div><h2>Resumo</h2><p>O que quebrou, para quem e por quanto tempo.</p><h2>Impacto</h2><table><tbody><tr><th><p>Clientes afetados</p></th><th><p>Chamados</p></th><th><p>Duração</p></th></tr><tr><td><p></p></td><td><p></p></td><td><p></p></td></tr></tbody></table><h2>Linha do tempo</h2><ul><li><p><strong>00:00</strong> Primeiro relato</p></li></ul><h2>Causa raiz</h2><p></p><h2>O que deu certo</h2><ul><li><p></p></li></ul><h2>Acompanhamentos</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p></p></li></ul>"
     },
     "howto": {
       "title": "Guia passo a passo",
@@ -191,7 +191,7 @@
     "call": {
       "title": "Notas de chamada com cliente",
       "hint": "Com quem você falou, o que a pessoa precisa, o que vem depois.",
-      "body": "<div data-type=\"columns\"><div data-type=\"column\"><p><strong>Cliente</strong></p><p></p></div><div data-type=\"column\"><p><strong>Ticket</strong></p><p>#</p></div></div><h2>O que o cliente precisa</h2><p></p><h2>O que dissemos</h2><ul><li><p></p></li></ul><h2>Acompanhamentos</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p></p></li></ul>"
+      "body": "<div data-type=\"columns\"><div data-type=\"column\"><p><strong>Cliente</strong></p><p></p></div><div data-type=\"column\"><p><strong>Chamado</strong></p><p>#</p></div></div><h2>O que o cliente precisa</h2><p></p><h2>O que dissemos</h2><ul><li><p></p></li></ul><h2>Acompanhamentos</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p></p></li></ul>"
     },
     "faq": {
       "title": "Perguntas frequentes",
@@ -201,7 +201,7 @@
     "weekly": {
       "title": "Reunião semanal da equipe",
       "hint": "Conquistas, números e o que está atrapalhando.",
-      "body": "<h2>Conquistas</h2><ul><li><p></p></li></ul><h2>Números</h2><table><tbody><tr><th><p>Métrica</p></th><th><p>Esta semana</p></th><th><p>Semana passada</p></th></tr><tr><td><p>Tempo da primeira resposta</p></td><td><p></p></td><td><p></p></td></tr><tr><td><p>Tickets resolvidos</p></td><td><p></p></td><td><p></p></td></tr></tbody></table><h2>Bloqueios</h2><ul><li><p></p></li></ul><h2>Esta semana</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p></p></li></ul>"
+      "body": "<h2>Conquistas</h2><ul><li><p></p></li></ul><h2>Números</h2><table><tbody><tr><th><p>Métrica</p></th><th><p>Esta semana</p></th><th><p>Semana passada</p></th></tr><tr><td><p>Tempo da primeira resposta</p></td><td><p></p></td><td><p></p></td></tr><tr><td><p>Chamados resolvidos</p></td><td><p></p></td><td><p></p></td></tr></tbody></table><h2>Bloqueios</h2><ul><li><p></p></li></ul><h2>Esta semana</h2><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><p></p></li></ul>"
     }
   },
   "editor": {
@@ -690,7 +690,7 @@
     "search": "Buscar",
     "searchOrCreate": "Busque ou crie uma opção",
     "searchRows": "Buscar",
-    "searchTickets": "Buscar tickets por número ou assunto",
+    "searchTickets": "Buscar chamados por número ou assunto",
     "selectAll": "Selecionar todas as linhas",
     "selectRow": "Selecionar a linha",
     "shownInView": "Mostradas nesta visualização",
@@ -797,7 +797,7 @@
       "edited_time": "Hora da última edição",
       "edited_by": "Editado por último por",
       "unique_id": "ID",
-      "ticket": "Ticket"
+      "ticket": "Chamado"
     },
     "view": {
       "table": "Tabela",
@@ -1069,31 +1069,31 @@
   },
   "desk": {
     "group": "Central de atendimento",
-    "ticketList": "Lista de tickets",
-    "mentionTicket": "Mencionar um ticket",
-    "tickets": "Tickets",
+    "ticketList": "Lista de chamados",
+    "mentionTicket": "Mencionar um chamado",
+    "tickets": "Chamados",
     "contacts": "Contatos",
     "searching": "Buscando…",
-    "noTickets": "Nenhum ticket corresponde.",
-    "hiddenTicket": "Um ticket que você não pode ver",
+    "noTickets": "Nenhum chamado corresponde.",
+    "hiddenTicket": "Um chamado que você não pode ver",
     "assignee": "Responsável",
     "unassigned": "Sem responsável",
     "customer": "Cliente",
     "updated": "Atualizado",
-    "pickView": "Escolha uma visualização para listar seus tickets",
+    "pickView": "Escolha uma visualização para listar seus chamados",
     "noViews": "Nenhuma visualização ainda. Salve uma na caixa de entrada.",
     "viewGone": "A visualização desta lista não existe mais. Escolha outra.",
     "viewGoneReader": "A visualização desta lista não existe mais ou é privada.",
     "openView": "Abrir visualização",
     "blockOptions": "Opções da lista",
     "show": "Mostrar",
-    "limit_one": "{{count}} ticket",
-    "limit_other": "{{count}} tickets",
-    "limit_many": "{{count}} de tickets",
-    "listEmpty": "Nenhum ticket aqui no momento.",
-    "listFailed": "Não foi possível carregar os tickets.",
-    "seeAll": "Ver todos os tickets desta visualização",
-    "panelTickets": "Tickets mencionados"
+    "limit_one": "{{count}} chamado",
+    "limit_other": "{{count}} chamados",
+    "limit_many": "{{count}} de chamados",
+    "listEmpty": "Nenhum chamado aqui no momento.",
+    "listFailed": "Não foi possível carregar os chamados.",
+    "seeAll": "Ver todos os chamados desta visualização",
+    "panelTickets": "Chamados mencionados"
   },
   "ollie": {
     "name": "Ollie",

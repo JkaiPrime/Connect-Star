@@ -6,7 +6,7 @@
   "cancel": "Cancelar",
   "labels": {
     "title": "Etiquetas",
-    "description": "Etiquetas coloridas organizam tickets, contatos e empresas para que sejam fáceis de achar, filtrar e analisar. Excluir uma etiqueta a remove de tudo que a tem.",
+    "description": "Etiquetas coloridas organizam chamados, contatos e empresas para que sejam fáceis de achar, filtrar e analisar. Excluir uma etiqueta a remove de tudo que a tem.",
     "newLabel": "Nova etiqueta",
     "newGroup": "Novo grupo",
     "filter": "Filtrar etiquetas",
@@ -18,7 +18,7 @@
     "editAria": "Editar {{name}}",
     "actionsAria": "Ações de {{name}}",
     "reorderAria": "Reordenar {{name}}. Mantenha Alt pressionado e use as setas para movê-la.",
-    "usageHint": "{{tickets}} tickets, {{contacts}} contatos, {{companies}} empresas",
+    "usageHint": "{{tickets}} chamados, {{contacts}} contatos, {{companies}} empresas",
     "createdToast": "Etiqueta “{{name}}” criada",
     "savedToast": "Etiqueta salva",
     "archivedToast": "“{{name}}” arquivada",
@@ -29,7 +29,7 @@
     "summary": {
       "labels": "Etiquetas",
       "groups": "Grupos",
-      "onTickets": "Em tickets",
+      "onTickets": "Em chamados",
       "archived": "Arquivadas"
     },
     "columns": {
@@ -38,14 +38,14 @@
       "uses": "Usos"
     },
     "scope": {
-      "tickets": "Tickets",
+      "tickets": "Chamados",
       "contacts": "Contatos",
       "companies": "Empresas",
       "not": "Não é para {{what}}"
     },
     "empty": {
       "title": "Nenhuma etiqueta ainda",
-      "description": "As etiquetas que você adiciona aos tickets aparecem aqui. Crie algumas para começar, como cobrança ou bug.",
+      "description": "As etiquetas que você adiciona aos chamados aparecem aqui. Crie algumas para começar, como cobrança ou bug.",
       "tips": {
         "groups": "Grupos podem permitir uma etiqueta por vez",
         "who": "Administradores escolhem quem pode criar etiquetas"
@@ -68,14 +68,14 @@
       "title": "Excluir esta etiqueta?",
       "body": {
         "before": "",
-        "after": "será removida de todo ticket, contato e empresa que a tem. Isso não pode ser desfeito."
+        "after": "será removida de todo chamado, contato e empresa que a tem. Isso não pode ser desfeito."
       },
       "confirm": "Excluir etiqueta"
     },
     "dialog": {
       "newTitle": "Nova etiqueta",
       "editTitle": "Editar etiqueta",
-      "newDescription": "Os agentes podem adicioná-la aos tickets imediatamente.",
+      "newDescription": "Os agentes podem adicioná-la aos chamados imediatamente.",
       "name": "Nome",
       "newName": "Nome da nova etiqueta",
       "namePlaceholder": "cobrança",
@@ -171,7 +171,7 @@
     "remove": "Remover do espaço de trabalho",
     "removeTitle": "Remover membro?",
     "removeConfirm": "Remover",
-    "removeBody": "{{name}} perde o acesso imediatamente. Os tickets dessa pessoa permanecem, sem responsável.",
+    "removeBody": "{{name}} perde o acesso imediatamente. Os chamados dessa pessoa permanecem, sem responsável.",
     "summary": {
       "members": "Membros",
       "admins": "Administradores",
@@ -213,7 +213,7 @@
       "departmentsHintLead": "A pessoa entra nestes departamentos ao aceitar. Você só pode convidar para departamentos que lidera.",
       "hint": {
         "admin": "Gerencia configurações, caixas de e-mail e membros",
-        "agent": "Atende tickets, contatos e artigos",
+        "agent": "Atende chamados, contatos e artigos",
         "viewer": "Lê tudo, não altera nada"
       },
       "sent_many": "{{count}} convites enviados"
@@ -236,11 +236,19 @@
       "own": "Exclui as próprias notas",
       "all": "Exclui notas e respostas de qualquer agente"
     },
-    "roleFor": "Papel de {{name}}"
+    "roleFor": "Papel de {{name}}",
+    "suspend": "Suspender",
+    "reactivate": "Reativar",
+    "suspendedBadge": "Suspenso",
+    "suspendTitle": "Suspender esta pessoa?",
+    "suspendBody": "{{name}} perde o acesso a este espaço de trabalho imediatamente. Os chamados abertos voltam para a fila e o histórico permanece. Outros espaços de trabalho não são afetados. Você pode reativar a pessoa quando quiser.",
+    "suspendConfirm": "Suspender",
+    "suspended": "{{name}} suspenso(a)",
+    "reactivated": "{{name}} reativado(a)"
   },
   "teams": {
     "title": "Departamentos",
-    "description": "Agrupe agentes para que tickets e caixas de e-mail sejam encaminhados às pessoas certas.",
+    "description": "Agrupe agentes para que chamados e caixas de e-mail sejam encaminhados às pessoas certas.",
     "new": "Novo departamento",
     "count_one": "{{count}} departamento",
     "count_other": "{{count}} departamentos",
@@ -249,11 +257,11 @@
     "members_other": "{{count}} membros",
     "members_many": "{{count}} de membros",
     "emptyTitle": "Nenhum departamento ainda",
-    "emptyHint": "Crie Suporte, Cobrança ou Engenharia e atribua tickets a um departamento inteiro.",
+    "emptyHint": "Crie Suporte, Cobrança ou Engenharia e atribua chamados a um departamento inteiro.",
     "edit": "Editar",
     "delete": "Excluir",
     "deleteTitle": "Excluir departamento?",
-    "deleteBody": "Os tickets e as caixas de e-mail encaminhados a {{name}} mantêm o responsável, mas perdem o departamento.",
+    "deleteBody": "Os chamados e as caixas de e-mail encaminhados a {{name}} mantêm o responsável, mas perdem o departamento.",
     "saved": "Departamento salvo",
     "created": "Departamento criado",
     "discardTitle": "Descartar alterações?",
@@ -277,13 +285,13 @@
     "mailboxes_other": "{{count}} caixas de e-mail",
     "mailboxes_many": "{{count}} de caixas de e-mail",
     "emptyTips": {
-      "mailbox": "As caixas de e-mail podem enviar novos tickets a um departamento",
-      "delete": "Excluir um departamento mantém os responsáveis pelos tickets"
+      "mailbox": "As caixas de e-mail podem enviar novos chamados a um departamento",
+      "delete": "Excluir um departamento mantém os responsáveis pelos chamados"
     }
   },
   "profile": {
     "title": "Perfil",
-    "description": "Como você aparece para os colegas em tickets, notas e menções.",
+    "description": "Como você aparece para os colegas em chamados, notas e menções.",
     "saved": "Perfil salvo",
     "verifySent": "E-mail de verificação enviado",
     "verifySentHint": "Confira sua caixa de entrada para ver o link.",
@@ -310,7 +318,7 @@
     },
     "conversationWidth": {
       "label": "Largura da conversa",
-      "hint": "Limitada mantém as mensagens e a caixa de resposta em uma largura fácil de ler em tela larga. Largura total usa toda a largura do ticket.",
+      "hint": "Limitada mantém as mensagens e a caixa de resposta em uma largura fácil de ler em tela larga. Largura total usa toda a largura do chamado.",
       "limited": "Limitada",
       "full": "Largura total"
     },
@@ -321,14 +329,14 @@
       "hidden": "E-mail em largura total"
     },
     "properties": {
-      "label": "Propriedades do ticket",
+      "label": "Propriedades do chamado",
       "hint": "Status, prioridade, responsável, departamento e etiquetas na coluna de detalhes, ou em uma barra acima da conversa, editados no próprio lugar. Na barra, a coluna de detalhes começa com o cliente e o que seus apps sabem sobre ele.",
       "column": "Na coluna de detalhes",
       "bar": "Em uma barra acima da conversa"
     },
     "nextTicket": {
-      "label": "Abrir o próximo ticket após “{{action}}”",
-      "hint": "Também após enviar com um status que tira o ticket da lista. Abre o próximo ticket da lista ou visualização de onde você veio, com seus filtros e ordem; depois do último, você volta para a lista. Desfazer o envio traz você de volta ao ticket."
+      "label": "Abrir o próximo chamado após “{{action}}”",
+      "hint": "Também após enviar com um status que tira o chamado da lista. Abre o próximo chamado da lista ou visualização de onde você veio, com seus filtros e ordem; depois do último, você volta para a lista. Desfazer o envio traz você de volta ao chamado."
     },
     "alwaysShowImages": {
       "label": "Sempre mostrar imagens",
@@ -341,22 +349,22 @@
       "chat": "Chat ao vivo aguardando",
       "chatHint": "Um visitante espera sem ninguém no chat, com um lembrete mais suave a cada minuto até alguém atender.",
       "ticket": "Novas conversas",
-      "ticketHint": "Chega um novo ticket de um cliente, de um colega ou de uma integração, sem responsável ou para você.",
+      "ticketHint": "Chega um novo chamado de um cliente, de um colega ou de uma integração, sem responsável ou para você.",
       "reply": "Respostas de clientes",
-      "replyHint": "Um cliente responde em um dos seus tickets, a menos que você esteja olhando para ele.",
+      "replyHint": "Um cliente responde em um dos seus chamados, a menos que você esteja olhando para ele.",
       "assigned": "Atribuições e menções",
-      "assignedHint": "Algo é atribuído a você, alguém menciona você ou um SLA é violado em um ticket seu."
+      "assignedHint": "Algo é atribuído a você, alguém menciona você ou um SLA é violado em um chamado seu."
     },
     "assignee": {
-      "label": "Responsável na lista de tickets",
-      "hint": "Os colegas em um ticket neste momento sempre aparecem em verde, com o que estão fazendo.",
+      "label": "Responsável na lista de chamados",
+      "hint": "Os colegas em um chamado neste momento sempre aparecem em verde, com o que estão fazendo.",
       "photo": "Foto",
       "name": "Primeiro nome",
       "none": "Nada"
     },
     "lastNote": {
       "label": "Mostrar a última nota interna",
-      "hint": "Cada ticket na lista mostra sua nota interna mais recente, para você lê-la sem abrir o ticket."
+      "hint": "Cada chamado na lista mostra sua nota interna mais recente, para você lê-la sem abrir o chamado."
     },
     "theme": {
       "label": "Tema",
@@ -384,7 +392,7 @@
     "useOn": "Páginas está ativado: os membros o veem na barra lateral e podem adicionar páginas.",
     "useOff": "Páginas está desativado: fica oculto, e suas páginas são mantidas.",
     "lastProduct": "Páginas é o único produto ativado",
-    "lastProductHint": "Ative Tickets ou E-mail em Geral primeiro: um produto sempre permanece ativado.",
+    "lastProductHint": "Ative Chamados ou E-mail em Geral primeiro: um produto sempre permanece ativado.",
     "saved": "Salvo",
     "saveFailed": "Não foi possível salvar a alteração",
     "teamspaces": "Espaços do departamento",
@@ -435,8 +443,8 @@
     "searchLanguages": "Buscar idiomas",
     "products": "Produtos",
     "productsHint": "Escolha o que este espaço de trabalho usa. Pelo menos um permanece ativado.",
-    "productTickets": "Tickets",
-    "productTicketsHint": "Caixas de entrada compartilhadas, chat ao vivo, central de ajuda e relatórios. Desative para ocultá-los e pausar o trabalho com novos tickets.",
+    "productTickets": "Chamados",
+    "productTicketsHint": "Caixas de entrada compartilhadas, chat ao vivo, central de ajuda e relatórios. Desative para ocultá-los e pausar o trabalho com novos chamados.",
     "productMail": "E-mail",
     "productMailHint": "As contas de e-mail dos próprios membros, sincronizadas com suas caixas de entrada.",
     "productPages": "Páginas",
@@ -446,7 +454,7 @@
       "plan": "O e-mail está nos planos Pro e Premium. Faça upgrade para usá-lo."
     },
     "productKept": "Nada é excluído",
-    "productKeptHint": "Tickets, e-mails, páginas e conexões são mantidos enquanto um produto está desativado. E-mails recebidos, chamadas e mensagens de chat esperam e continuam quando Tickets for reativado.",
+    "productKeptHint": "Chamados, e-mails, páginas e conexões são mantidos enquanto um produto está desativado. E-mails recebidos, chamadas e mensagens de chat esperam e continuam quando Chamados for reativado.",
     "helpCenter": "Central de ajuda",
     "helpCenterHint": "Um site público com os artigos publicados da sua base de conhecimento.",
     "publish": "Publicar a central de ajuda",
@@ -457,16 +465,16 @@
     "copyLink": "Copiar link",
     "conversations": "Conversas",
     "csat": "Pesquisa de satisfação",
-    "csatHint": "Peça aos clientes que avaliem a conversa depois que um ticket for resolvido.",
+    "csatHint": "Peça aos clientes que avaliem a conversa depois que um chamado for resolvido.",
     "autoAssign": "Atribuição",
     "brand": "Cor da marca",
     "brandHint": "Usada pelo widget de chat e pelos botões nos e-mails enviados.",
     "brandHex": "Hex da cor da marca",
     "autoAssignLink": "Abrir atribuição",
     "assignModes": {
-      "none": "Desativada. Os novos tickets esperam em Sem responsável até alguém assumi-los.",
+      "none": "Desativada. Os novos chamados esperam em Sem responsável até alguém assumi-los.",
       "round_robin": "Rodízio. Os colegas online se revezam.",
-      "load_balanced": "Balanceada por carga. Os novos tickets vão para quem tem menos abertos."
+      "load_balanced": "Balanceada por carga. Os novos chamados vão para quem tem menos abertos."
     },
     "logo": "Logotipo",
     "logoHint": "Mostrado no seletor de espaços de trabalho, nos e-mails e na central de ajuda.",
@@ -480,24 +488,24 @@
     "gravatarHint": "Envia um hash dos endereços de e-mail dos contatos ao Gravatar para buscar as imagens deles.",
     "domainLogos": "Logotipos de empresas",
     "domainLogosHint": "Busca o logotipo de cada empresa no site dela.",
-    "subjectNumber": "Número do ticket nos assuntos",
-    "subjectNumberOn": "Os e-mails aos clientes terminam o assunto com o número do ticket, como [#1042]. As respostas são associadas ao ticket por essa marcação e também pela conversa.",
-    "subjectNumberOff": "Os assuntos são enviados sem o número do ticket, e as respostas são associadas ao ticket pela conversa. Um e-mail que inicia a conversa, como o primeiro em um ticket que um agente abriu, mantém o número quando a caixa de e-mail envia de um jeito que muda o ID do e-mail (Microsoft, algumas conexões do Google, Amazon SES), para que a resposta do cliente sempre encontre o ticket.",
+    "subjectNumber": "Número do chamado nos assuntos",
+    "subjectNumberOn": "Os e-mails aos clientes terminam o assunto com o número do chamado, como [#1042]. As respostas são associadas ao chamado por essa marcação e também pela conversa.",
+    "subjectNumberOff": "Os assuntos são enviados sem o número do chamado, e as respostas são associadas ao chamado pela conversa. Um e-mail que inicia a conversa, como o primeiro em um chamado que um agente abriu, mantém o número quando a caixa de e-mail envia de um jeito que muda o ID do e-mail (Microsoft, algumas conexões do Google, Amazon SES), para que a resposta do cliente sempre encontre o chamado.",
     "reports": "Relatórios",
     "onlineTime": "Tempo online dos agentes",
     "onlineTimeOn": "Registra o tempo em que cada membro está com o Tefway Atendimento aberto e o status Online, para Relatórios → Agentes. Desative onde o registro exigir o consentimento da sua equipe ou o acordo de um conselho de trabalhadores.",
     "onlineTimeOff": "Nenhum tempo online é registrado nem mostrado em Relatórios. Salvar com isto desativado exclui o tempo online registrado até agora.",
     "teamMembers": "Contar um departamento pelas suas pessoas",
-    "teamMembersOn": "Os números de um departamento em Relatórios também contam os tickets atribuídos aos seus líderes e membros, e Relatórios → Agentes os lista separadamente, cada um com todo o seu trabalho. Para departamentos que agrupam pessoas em vez de receber tickets encaminhados.",
-    "teamMembersOff": "Os números de um departamento em Relatórios contam os tickets encaminhados a ele.",
+    "teamMembersOn": "Os números de um departamento em Relatórios também contam os chamados atribuídos aos seus líderes e membros, e Relatórios → Agentes os lista separadamente, cada um com todo o seu trabalho. Para departamentos que agrupam pessoas em vez de receber chamados encaminhados.",
+    "teamMembersOff": "Os números de um departamento em Relatórios contam os chamados encaminhados a ele.",
     "undoSend": "Desfazer envio de e-mail",
-    "undoSendHint": "As respostas por e-mail em tickets e os e-mails enviados de contas de e-mail esperam este tempo antes de sair, para poderem ser recolhidos (uma resposta de ticket também pode virar nota).",
+    "undoSendHint": "As respostas por e-mail em chamados e os e-mails enviados de contas de e-mail esperam este tempo antes de sair, para poderem ser recolhidos (uma resposta de chamado também pode virar nota).",
     "undoSendChat": "Desfazer envio de chat",
     "undoSendChatHint": "As respostas do chat esperam este tempo antes de o cliente vê-las. Desativado por padrão, para o chat continuar ao vivo.",
     "undoOff": "Desativado",
     "undoSeconds": "{{n}}s",
     "snoozePresets": "Opções de adiamento",
-    "snoozePresetsHint": "Os horários que o menu de adiar de um ticket oferece, nesta ordem, no relógio de cada agente. Os agentes ainda podem escolher qualquer outro dia e hora.",
+    "snoozePresetsHint": "Os horários que o menu de adiar de um chamado oferece, nesta ordem, no relógio de cada agente. Os agentes ainda podem escolher qualquer outro dia e hora.",
     "snoozeKind": "Tipo de horário",
     "snoozeKindHours": "Em … horas",
     "snoozeKindDays": "Em … dias",
@@ -515,15 +523,15 @@
     "messageDeleteOwn": "Próprias notas",
     "messageDeleteAll": "De qualquer agente",
     "collabReplies": "Responder pelo seu próprio e-mail",
-    "collabRepliesHint": "Os membros podem responder um ticket de e-mail a partir de uma das suas contas de e-mail conectadas, em vez do endereço do ticket, uma resposta por vez. As respostas do cliente ainda voltam ao ticket. Cada caixa de e-mail pode definir suas próprias regras.",
+    "collabRepliesHint": "Os membros podem responder um chamado de e-mail a partir de uma das suas contas de e-mail conectadas, em vez do endereço do chamado, uma resposta por vez. As respostas do cliente ainda voltam ao chamado. Cada caixa de e-mail pode definir suas próprias regras.",
     "collabReplyTo": "Para onde vão as respostas",
-    "collabReplyToHint": "O Reply-To de uma resposta assim, a menos que o membro escolha outro. Endereço dele: as respostas vão ao endereço de onde foi enviada e voltam ao ticket a partir dali. Endereço do ticket: as respostas vão ao endereço do departamento como qualquer e-mail.",
+    "collabReplyToHint": "O Reply-To de uma resposta assim, a menos que o membro escolha outro. Endereço dele: as respostas vão ao endereço de onde foi enviada e voltam ao chamado a partir dali. Endereço do chamado: as respostas vão ao endereço do departamento como qualquer e-mail.",
     "collabReplyToAddress": "Endereço dele",
-    "collabReplyToMailbox": "Endereço do ticket"
+    "collabReplyToMailbox": "Endereço do chamado"
   },
   "display": {
     "title": "Status e prioridades",
-    "description": "Renomeie ou mude a cor para a sua equipe e oculte dos menus de escolha dos agentes os status que você não usa. Um ticket que já está em um status oculto o mantém; filtros, automações e a API continuam funcionando como antes.",
+    "description": "Renomeie ou mude a cor para a sua equipe e oculte dos menus de escolha dos agentes os status que você não usa. Um chamado que já está em um status oculto o mantém; filtros, automações e a API continuam funcionando como antes.",
     "statuses": "Status",
     "priorities": "Prioridades",
     "labelFor": "Nome mostrado para {{name}}",
@@ -533,10 +541,10 @@
     "hideFor": "Ocultar {{name}} dos menus",
     "showFor": "Mostrar {{name}} nos menus",
     "finishButton": "Botão {{action}}",
-    "finishButtonHint": "Mostra um botão ao lado de Enviar na caixa de resposta que envia e resolve o ticket em um clique, não só no menu ao lado. Usa o rótulo de conclusão do espaço de trabalho e sempre define o status como resolvido.",
+    "finishButtonHint": "Mostra um botão ao lado de Enviar na caixa de resposta que envia e resolve o chamado em um clique, não só no menu ao lado. Usa o rótulo de conclusão do espaço de trabalho e sempre define o status como resolvido.",
     "severity": "Severidade",
-    "severityOn": "Os tickets têm uma severidade, de Sev 1 a Sev 4, ao lado da prioridade. Desative se a prioridade bastar para a sua equipe.",
-    "severityOff": "A severidade fica de fora de tickets, listas, filtros, visualizações, alterações em massa, automações, triagem e relatórios, e Ollie deixa de defini-la ou sugeri-la. Os tickets mantêm a severidade que têm; a API ainda a lê e grava."
+    "severityOn": "Os chamados têm uma severidade, de Sev 1 a Sev 4, ao lado da prioridade. Desative se a prioridade bastar para a sua equipe.",
+    "severityOff": "A severidade fica de fora de chamados, listas, filtros, visualizações, alterações em massa, automações, triagem e relatórios, e Ollie deixa de defini-la ou sugeri-la. Os chamados mantêm a severidade que têm; a API ainda a lê e grava."
   },
   "danger": {
     "title": "Zona de perigo",
@@ -546,7 +554,7 @@
     "chooseMember": "Escolha um membro",
     "transferButton": "Transferir",
     "delete": "Excluir espaço de trabalho",
-    "deleteHint": "Remove todos os tickets, contatos, artigos e configurações. Isso não pode ser desfeito.",
+    "deleteHint": "Remove todos os chamados, contatos, artigos e configurações. Isso não pode ser desfeito.",
     "deleteBody": "Todos os dados de {{name}} são removidos para todos. Os membros perdem o acesso imediatamente.",
     "deleteTitle": "Excluir espaço de trabalho?",
     "transferTitle": "Tornar {{name}} o proprietário?",
@@ -555,10 +563,10 @@
   "fields": {
     "reorderAria": "Reordenar {{name}}. Mantenha Alt pressionado e use as setas para movê-lo.",
     "title": "Campos personalizados",
-    "description": "Detalhes extras que sua equipe registra em tickets, contatos e empresas, como plano, número do pedido ou data de renovação.",
+    "description": "Detalhes extras que sua equipe registra em chamados, contatos e empresas, como plano, número do pedido ou data de renovação.",
     "new": "Novo campo",
     "listTitle": "Campos de {{entity}}",
-    "ticketHint": "Os campos marcados como obrigatórios precisam ser preenchidos antes que um ticket possa ser resolvido.",
+    "ticketHint": "Os campos marcados como obrigatórios precisam ser preenchidos antes que um chamado possa ser resolvido.",
     "requiredBadge": "Obrigatório para resolver",
     "archivedBadge": "Arquivado",
     "actionsAria": "Ações de {{name}}",
@@ -577,22 +585,22 @@
       "delete": "Excluir"
     },
     "entity": {
-      "ticket": "Ticket",
+      "ticket": "Chamado",
       "contact": "Contato",
       "company": "Empresa"
     },
     "entityPlural": {
-      "ticket": "Tickets",
+      "ticket": "Chamados",
       "contact": "Contatos",
       "company": "Empresas"
     },
     "empty": {
       "title": "Nenhum campo de {{entity}} ainda",
-      "ticket": "Adicione campos como número do pedido ou área do produto para registrar detalhes em todo ticket.",
+      "ticket": "Adicione campos como número do pedido ou área do produto para registrar detalhes em todo chamado.",
       "contact": "Adicione campos como plano ou gerente de conta para manter os detalhes do cliente em um só lugar.",
       "company": "Adicione campos como data de renovação ou licenças para acompanhar contas.",
       "tips": {
-        "required": "Campos de ticket podem ser obrigatórios para resolver",
+        "required": "Campos de chamado podem ser obrigatórios para resolver",
         "sidebar": "Os agentes os preenchem na barra lateral do registro"
       }
     },
@@ -634,7 +642,7 @@
       "description": "Descrição",
       "descriptionHint": "Mostrada aos agentes ao lado do campo.",
       "required": "Obrigatório para resolver",
-      "requiredHint": "Um ticket não pode ser resolvido nem fechado enquanto este campo estiver vazio.",
+      "requiredHint": "Um chamado não pode ser resolvido nem fechado enquanto este campo estiver vazio.",
       "create": "Criar campo",
       "save": "Salvar campo",
       "nameRequired": "Dê um nome ao campo.",
@@ -698,7 +706,7 @@
       "desktop": "Desktop"
     },
     "groups": {
-      "tickets": "Tickets",
+      "tickets": "Chamados",
       "team": "Departamento",
       "mail": "E-mail",
       "wiki": "Wiki",
@@ -720,17 +728,17 @@
     },
     "teams": {
       "title": "Seus departamentos",
-      "description": "Novos tickets em um departamento e respostas que ninguém assumiu. Os tickets atribuídos a você e as menções sempre chegam até você.",
+      "description": "Novos chamados em um departamento e respostas que ninguém assumiu. Os chamados atribuídos a você e as menções sempre chegam até você.",
       "switch": "Notificações de {{team}}"
     },
     "kinds": {
       "assigned": {
         "label": "Atribuídos a você",
-        "hint": "Um ticket é atribuído a você"
+        "hint": "Um chamado é atribuído a você"
       },
       "new_ticket": {
-        "label": "Novos tickets",
-        "hint": "Novos tickets sem responsável. Quem os recebe é definido em Atribuição"
+        "label": "Novos chamados",
+        "hint": "Novos chamados sem responsável. Quem os recebe é definido em Atribuição"
       },
       "mentioned": {
         "label": "Menções",
@@ -738,15 +746,15 @@
       },
       "customer_replied": {
         "label": "Respostas de clientes",
-        "hint": "Em tickets atribuídos a você e em tickets que ainda não têm ninguém"
+        "hint": "Em chamados atribuídos a você e em chamados que ainda não têm ninguém"
       },
       "thread_replied": {
         "label": "Respostas de conversas paralelas",
-        "hint": "Alguém de fora da sua equipe responde a uma conversa paralela em um ticket atribuído a você"
+        "hint": "Alguém de fora da sua equipe responde a uma conversa paralela em um chamado atribuído a você"
       },
       "sla_breached": {
         "label": "Violações de SLA",
-        "hint": "Um ticket atribuído a você perde uma meta"
+        "hint": "Um chamado atribuído a você perde uma meta"
       },
       "scheduled_reply_failed": {
         "label": "Respostas agendadas não enviadas",

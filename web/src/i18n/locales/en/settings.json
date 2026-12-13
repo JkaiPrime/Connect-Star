@@ -232,7 +232,15 @@
       "own": "Deletes their own notes",
       "all": "Deletes any agent’s notes and replies"
     },
-    "roleFor": "Role for {{name}}"
+    "roleFor": "Role for {{name}}",
+    "suspend": "Suspend",
+    "reactivate": "Reactivate",
+    "suspendedBadge": "Suspended",
+    "suspendTitle": "Suspend this person?",
+    "suspendBody": "{{name}} loses access to this workspace at once. Their open tickets go back to the queue and their history stays. Other workspaces are not affected. You can reactivate them at any time.",
+    "suspendConfirm": "Suspend",
+    "suspended": "{{name}} suspended",
+    "reactivated": "{{name}} reactivated"
   },
   "teams": {
     "title": "Teams",

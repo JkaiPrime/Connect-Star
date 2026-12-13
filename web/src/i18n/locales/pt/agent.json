@@ -412,7 +412,7 @@
     },
     "clients": {
       "title": "Conecte clientes de IA ao Tefway Atendimento",
-      "description": "Tefway Atendimento também é um servidor MCP. Claude, Cursor, VS Code ou qualquer cliente MCP pode buscar tickets, responder e atualizá-los, com os escopos de uma chave de API.",
+      "description": "Tefway Atendimento também é um servidor MCP. Claude, Cursor, VS Code ou qualquer cliente MCP pode buscar chamados, responder e atualizá-los, com os escopos de uma chave de API.",
       "keys": "Criar uma chave de API",
       "docs": "Guia de configuração",
       "scopes": "Envie a chave como Authorization: Bearer. O cliente recebe exatamente os escopos da chave."
@@ -421,7 +421,7 @@
   },
   "playground": {
     "title": "Playground",
-    "description": "Converse com o agente como um visitante faria. Nada aqui chega a um cliente nem cria um ticket.",
+    "description": "Converse com o agente como um visitante faria. Nada aqui chega a um cliente nem cria um chamado.",
     "what": "o playground do agente",
     "chat": "Chat do playground",
     "reset": "Recomeçar",

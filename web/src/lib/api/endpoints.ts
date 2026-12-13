@@ -382,6 +382,9 @@ export const api = {
     list: (q?: ListQuery) => http.get<T.Page<T.Member>>("/v1/members", { query: q }),
     update: (userId: string, role: T.Role) => http.patch<T.Member>(`/v1/members/${userId}`, { role }),
     remove: (userId: string) => http.del(`/v1/members/${userId}`),
+    /** Reversible: ends access to this workspace, keeps the history; owners, admins and a department's leads. */
+    suspend: (userId: string) => http.post<T.Member>(`/v1/members/${userId}/suspend`),
+    reactivate: (userId: string) => http.post<T.Member>(`/v1/members/${userId}/reactivate`),
     /** `userId` may be "me". Members set their own availability; admins anyone's, and the cap. */
     setAvailability: (userId: string, b: { availability?: T.Availability; max_open_tickets?: number | null }) =>
       http.patch<T.Member>(`/v1/members/${userId}/availability`, b),
@@ -430,6 +433,11 @@ export const api = {
     accept: (token: string) => http.post<T.Membership>("/v1/invitations/accept", { token }, { workspace: false }),
     lookup: (token: string) =>
       http.post<{ workspace_name: string; email: string; role: T.Role }>("/v1/invitations/lookup", { token }, pub),
+  },
+  accessPolicy: {
+    get: () => http.get<T.AccessPolicy>("/v1/access-policy"),
+    /** Needs every team private and a triage team; admins with a recent second factor. */
+    setStrict: (strict_departments: boolean) => http.patch<T.AccessPolicy>("/v1/access-policy", { strict_departments }),
   },
   teams: {
     ...crud<T.Team, TeamBody>("/v1/teams"),

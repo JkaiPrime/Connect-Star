@@ -258,6 +258,21 @@ function TeamEditor({ team }: { team: Team }) {
           )}
         </Section>
 
+        {admin && team.private && (
+          <Section title={t("globalRead.title")} description={t("globalRead.hint")}>
+            <Row label={t("globalRead.label")} description={team.global_read ? t("globalRead.onHint") : t("globalRead.offHint")}>
+              <Switch aria-label={t("globalRead.label")} checked={!!team.global_read} disabled={write.isPending}
+                onCheckedChange={(next) => confirm.show(next ? t("globalRead.grantBody", { name: team.name }) : t("globalRead.revokeBody", { name: team.name }),
+                  () => write.mutateAsync({ global_read: next }).then(() => toast.success(next ? t("globalRead.granted") : t("globalRead.revoked"))),
+                  { title: next ? t("globalRead.grantTitle", { name: team.name }) : t("globalRead.revokeTitle", { name: team.name }), confirmLabel: next ? t("globalRead.grant") : t("globalRead.revoke"), danger: next })} />
+            </Row>
+            <Row label={t("globalRead.triage")} description={t("globalRead.triageHint")}>
+              <Switch aria-label={t("globalRead.triage")} checked={!!team.triage} disabled={write.isPending}
+                onCheckedChange={(next) => write.mutate({ triage: next })} />
+            </Row>
+          </Section>
+        )}
+
         <HoursSection value={draft.business_hours} errors={hoursErrors} disabled={!canEdit} onChange={(h) => set("business_hours", h)} />
 
         <AssignSection value={draft.assign_mode} disabled={!canEdit} onChange={(m) => set("assign_mode", m)} />

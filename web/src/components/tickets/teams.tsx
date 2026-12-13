@@ -61,6 +61,8 @@ export function useTeamsCtx(): TeamsCtx {
   const widgets = useQuery({ ...q.widgets(), enabled: admin, retry: false }).data ?? none;
   return useMemo(() => {
     const myTeams = new Set(teamsOf(teams, me));
+    // A member of a team with global reading reads every department (read only; the server decides).
+    const readsAll = teams.some((t) => t.global_read && myTeams.has(t.id));
     const byId = <R extends { id: string }>(rows: R[]) => {
       const m = new Map(rows.map((r) => [r.id, r]));
       return (id: string | null | undefined) => (id ? m.get(id) : undefined);

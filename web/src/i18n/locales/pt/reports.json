@@ -11,14 +11,14 @@
   },
   "empty": {
     "title": "Nada para relatar ainda",
-    "description": "Os relatórios são preenchidos conforme os tickets chegam. Os números atrás deste cartão são dados de exemplo.",
+    "description": "Os relatórios são preenchidos conforme os chamados chegam. Os números atrás deste cartão são dados de exemplo.",
     "sample": "Dados de exemplo",
-    "sampleHint": "Uma prévia do que esta página mostra quando os tickets chegarem. Nenhum destes números é real."
+    "sampleHint": "Uma prévia do que esta página mostra quando os chamados chegarem. Nenhum destes números é real."
   },
   "unit": {
-    "tickets_one": "{{count}} ticket",
-    "tickets_many": "{{count}} de tickets",
-    "tickets_other": "{{count}} tickets"
+    "tickets_one": "{{count}} chamado",
+    "tickets_many": "{{count}} de chamados",
+    "tickets_other": "{{count}} chamados"
   },
   "kpi": {
     "created": "Criados",
@@ -42,7 +42,7 @@
   },
   "volume": {
     "title": "Volume ao longo do tempo",
-    "subtitle": "Tickets criados e resolvidos por dia",
+    "subtitle": "Chamados criados e resolvidos por dia",
     "chart": "Gráfico",
     "table": "Tabela",
     "avg": "Média diária",
@@ -55,42 +55,42 @@
     "title": "Pendências",
     "subtitle": "Trabalho em aberto agora, por status",
     "open": "Trabalho em aberto",
-    "tickets": "tickets",
+    "tickets": "chamados",
     "unassigned": "Sem responsável",
     "emptyTitle": "Caixa de entrada zerada",
-    "emptyDescription": "Nenhum ticket aberto no momento."
+    "emptyDescription": "Nenhum chamado aberto no momento."
   },
   "channel": {
     "title": "Por canal",
-    "subtitle": "Tickets criados no período"
+    "subtitle": "Chamados criados no período"
   },
   "open": {
     "subtitle": "Trabalho em aberto agora",
-    "sample": "Os {{count}} tickets abertos mais recentes"
+    "sample": "Os {{count}} chamados abertos mais recentes"
   },
   "priority": {
     "title": "Por prioridade"
   },
   "severity": {
     "title": "Por severidade",
-    "subtitle": "Tickets criados no período",
+    "subtitle": "Chamados criados no período",
     "none": "Sem severidade"
   },
   "tags": {
     "title": "Por etiqueta",
     "emptyTitle": "Nenhuma etiqueta no trabalho em aberto",
-    "emptyDescription": "Etiquete os tickets para ver sobre o que as pessoas perguntam."
+    "emptyDescription": "Etiquete os chamados para ver sobre o que as pessoas perguntam."
   },
   "agents": {
     "title": "Ranking",
-    "subtitle": "Tickets resolvidos no período",
-    "caption": "Tickets resolvidos e tempo de primeira resposta por agente",
+    "subtitle": "Chamados resolvidos no período",
+    "caption": "Chamados resolvidos e tempo de primeira resposta por agente",
     "agent": "Agente",
     "solved": "Resolvidos",
     "share": "Participação",
     "firstResponse": "Primeira resposta",
-    "emptyTitle": "Nenhum ticket resolvido",
-    "emptyDescription": "Os agentes aparecem aqui quando resolverem tickets neste período."
+    "emptyTitle": "Nenhum chamado resolvido",
+    "emptyDescription": "Os agentes aparecem aqui quando resolverem chamados neste período."
   },
   "response": {
     "title": "Tempos de resposta",
@@ -122,54 +122,54 @@
   },
   "byTeam": {
     "title": "Por departamento",
-    "subtitle": "Tickets criados e resolvidos no período, abertos agora",
-    "caption": "Tickets criados, resolvidos e abertos, e tempo de primeira resposta, por departamento",
+    "subtitle": "Chamados criados e resolvidos no período, abertos agora",
+    "caption": "Chamados criados, resolvidos e abertos, e tempo de primeira resposta, por departamento",
     "team": "Departamento",
-    "hidden": "Departamentos privados dos quais você não participa ficam fora daqui. Os totais acima contam os tickets deles.",
+    "hidden": "Departamentos privados dos quais você não participa ficam fora daqui. Os totais acima contam os chamados deles.",
     "emptyTitle": "Nenhum trabalho de departamento neste período",
-    "emptyDescription": "Os departamentos aparecem aqui quando seus tickets chegarem ou forem resolvidos."
+    "emptyDescription": "Os departamentos aparecem aqui quando seus chamados chegarem ou forem resolvidos."
   },
   "byBrand": {
     "title": "Por marca",
-    "subtitle": "Tickets criados e resolvidos no período, abertos agora",
-    "caption": "Tickets criados, resolvidos e abertos, e tempo de primeira resposta, por marca",
+    "subtitle": "Chamados criados e resolvidos no período, abertos agora",
+    "caption": "Chamados criados, resolvidos e abertos, e tempo de primeira resposta, por marca",
     "brand": "Marca",
     "emptyTitle": "Nenhum trabalho de marca neste período",
-    "emptyDescription": "As marcas aparecem aqui quando seus tickets chegarem ou forem resolvidos."
+    "emptyDescription": "As marcas aparecem aqui quando seus chamados chegarem ou forem resolvidos."
   },
   "filtered": {
     "emptyTitle": "Nada aqui neste período",
-    "emptyDescription": "Nenhum ticket corresponde a este departamento e marca no período. Tente um intervalo maior ou limpe os filtros.",
+    "emptyDescription": "Nenhum chamado corresponde a este departamento e marca no período. Tente um intervalo maior ou limpe os filtros.",
     "clear": "Limpar filtros"
   },
   "work": {
     "title": "Agentes",
     "subtitle": "O trabalho de cada colega no período",
     "subtitleSelf": "Seu trabalho no período",
-    "caption": "Tickets atribuídos e resolvidos, respostas, notas, tempos de resposta e de atendimento e tempo online por agente",
+    "caption": "Chamados atribuídos e resolvidos, respostas, notas, tempos de resposta e de atendimento e tempo online por agente",
     "agent": "Agente",
     "assigned": "Atribuídos",
-    "assignedHint": "Tickets atribuídos a ele no período e novos tickets já criados atribuídos a ele",
+    "assignedHint": "Chamados atribuídos a ele no período e novos chamados já criados atribuídos a ele",
     "solved": "Resolvidos",
-    "solvedHint": "Tickets resolvidos no período que estão atribuídos a ele",
+    "solvedHint": "Chamados resolvidos no período que estão atribuídos a ele",
     "replies": "Respostas",
     "repliesHint": "Respostas que ele enviou a clientes no período",
     "notes": "Notas",
     "notesHint": "Notas internas que ele escreveu no período",
     "perSolved": "Respostas por resolução",
-    "perSolvedHint": "Suas respostas nos tickets que resolveu, por ticket",
+    "perSolvedHint": "Suas respostas nos chamados que resolveu, por chamado",
     "firstResponse": "Primeira resposta",
-    "firstResponseHint": "Tempo mediano até a primeira resposta nos tickets dele criados no período",
+    "firstResponseHint": "Tempo mediano até a primeira resposta nos chamados dele criados no período",
     "handle": "Tempo de atendimento",
-    "handleHint": "Tempo mediano da última atribuição a ele até o ticket ser resolvido",
+    "handleHint": "Tempo mediano da última atribuição a ele até o chamado ser resolvido",
     "online": "Online",
     "onlineHint": "Tempo no Tefway Atendimento com o status definido como Online",
     "onlineNote": "Online conta o tempo em que cada colega manteve o Tefway Atendimento aberto com o status Online, seja qual for o filtro de departamento ou marca.",
     "onlineSelf": "Você vê seu próprio trabalho e tempo online. Administradores veem o de todos.",
     "onlineOff": "O tempo online está desativado neste espaço de trabalho, então nada é registrado nem exibido. Administradores podem ativá-lo em Configurações → Espaço de trabalho.",
     "emptyTitle": "Nenhum agente para mostrar",
-    "emptyDescription": "Os agentes aparecem aqui quando trabalharem em tickets neste período.",
-    "emptySelf": "Seu trabalho aparece aqui quando você trabalhar em tickets neste período. Administradores veem o de todos.",
+    "emptyDescription": "Os agentes aparecem aqui quando trabalharem em chamados neste período.",
+    "emptySelf": "Seu trabalho aparece aqui quando você trabalhar em chamados neste período. Administradores veem o de todos.",
     "errorTitle": "Não foi possível carregar os agentes"
   }
 }

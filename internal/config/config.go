@@ -60,6 +60,8 @@ type Config struct {
 	SignupEnabled          bool
 	// ProductName is the product name the app shows in its header, sign-in and browser title (PRODUCT_NAME).
 	ProductName string
+	// DefaultLocale is the language the app opens in for someone who has not chosen one (DEFAULT_LOCALE, e.g. pt); empty follows the browser.
+	DefaultLocale string
 	// WorkspaceCreationClosed: only an operator (the admin panel) creates workspaces; members cannot start their own.
 	WorkspaceCreationClosed bool
 	TrustProxy              bool
@@ -501,6 +503,7 @@ func Load() (*Config, error) {
 		CookieDomain:            env("COOKIE_DOMAIN", ""),
 		SignupEnabled:           envBool("SIGNUP_ENABLED", true),
 		ProductName:             env("PRODUCT_NAME", "ConnectStar"),
+		DefaultLocale:           env("DEFAULT_LOCALE", ""),
 		WorkspaceCreationClosed: !envBool("WORKSPACE_CREATION_ENABLED", true),
 		TrustProxy:              envBool("TRUST_PROXY", false),
 		UpdateCheck:             envBool("UPDATE_CHECK", true),

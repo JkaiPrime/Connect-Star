@@ -1,14 +1,14 @@
 {
   "everywhere": {
     "title": "Em todo lugar",
-    "mine": "Meus tickets",
+    "mine": "Meus chamados",
     "mail": "Todos os e-mails",
-    "mineTitle": "Meus tickets em todo lugar",
+    "mineTitle": "Meus chamados em todo lugar",
     "mailTitle": "Todos os e-mails em todo lugar",
-    "mineHint": "Tickets atribuídos a você em todos os espaços de trabalho, com a atividade mais recente primeiro.",
+    "mineHint": "Chamados atribuídos a você em todos os espaços de trabalho, com a atividade mais recente primeiro.",
     "mailHint": "Suas caixas de entrada em todos os espaços de trabalho com Collab, das mais recentes às mais antigas.",
     "emptyMine": "Nada atribuído a você",
-    "emptyMineHint": "Os tickets atribuídos a você em qualquer espaço de trabalho aparecem aqui.",
+    "emptyMineHint": "Os chamados atribuídos a você em qualquer espaço de trabalho aparecem aqui.",
     "emptyMail": "Nenhum e-mail ainda",
     "emptyMailHint": "As conversas das suas contas de e-mail em todos os espaços de trabalho aparecem aqui.",
     "noMail": "Nenhum dos seus espaços de trabalho tem Collab",

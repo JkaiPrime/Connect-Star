@@ -709,5 +709,37 @@
     "emailAttrHint": "The attribute that holds the customer's email. Leave empty to try the usual names, then the NameID when it is an address.",
     "nameAttr": "Name attribute",
     "samlInvalid": "We couldn't use that provider. Check the entity ID, an HTTPS sign-on URL, and one to three current RSA signing certificates."
+  },
+  "access": {
+    "title": "Department access",
+    "hint": "Each department sees only its own tickets. People on a team that reads every department see all of them, read only.",
+    "strict": "Strict departments",
+    "strictHint": "Every team is private and no ticket is left without a department. Unrouted tickets go to {{triage}}.",
+    "noTriage": "no triage team yet (choose one on a team's page)",
+    "effective": "Effective access by person",
+    "person": "Person",
+    "departments": "Departments",
+    "global": "Reads every department",
+    "none": "None",
+    "readsAll": "Yes, read only",
+    "no": "No",
+    "saved": "Access policy saved"
+  },
+  "globalRead": {
+    "title": "Reading every department",
+    "hint": "For the few people who must follow the whole workspace. Reading never lets them reply, assign, move, change or delete tickets of other departments.",
+    "label": "This team reads every department",
+    "onHint": "Its members read all tickets of the workspace, and nothing more.",
+    "offHint": "Its members read only the tickets of the departments they are on.",
+    "grantTitle": "Let {{name}} read every department?",
+    "grantBody": "Everyone on {{name}} will be able to read every ticket in this workspace, including private departments. They still cannot change those tickets. This is recorded in the audit log.",
+    "revokeTitle": "Stop {{name}} from reading every department?",
+    "revokeBody": "Its members go back to reading only their own departments, at once.",
+    "grant": "Allow",
+    "revoke": "Remove",
+    "granted": "Global reading allowed",
+    "revoked": "Global reading removed",
+    "triage": "Triage team",
+    "triageHint": "Receives tickets nobody routed while departments are strict."
   }
 }

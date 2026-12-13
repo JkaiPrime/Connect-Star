@@ -49,7 +49,7 @@
     "online": "Online",
     "away": "Ausente",
     "offline": "Offline",
-    "capacity": "{{open}} de {{max}} tickets abertos",
-    "capacity_none": "{{open}} tickets abertos"
+    "capacity": "{{open}} de {{max}} chamados abertos",
+    "capacity_none": "{{open}} chamados abertos"
   }
 }

@@ -177,20 +177,20 @@
       "label": "Central de ajuda",
       "home": "Início",
       "help": "Base de conhecimento",
-      "tickets": "Meus tickets",
-      "new": "Novo ticket",
+      "tickets": "Meus chamados",
+      "new": "Novo chamado",
       "sign_in": "Entrar"
     },
     "home": {
       "title": "Como podemos ajudar?",
-      "subtitle": "Pesquise na base de conhecimento, escolha um assunto ou abra um ticket.",
+      "subtitle": "Pesquise na base de conhecimento, escolha um assunto ou abra um chamado.",
       "search": "Pesquisar na base de conhecimento",
       "topics": "Assuntos",
       "featured": "Artigos em destaque",
-      "recent": "Seus tickets recentes",
+      "recent": "Seus chamados recentes",
       "recent_hint": "Acompanhe o que você já solicitou.",
       "cant_find": "Não encontrou a resposta?",
-      "cant_find_hint": "Abra um ticket e a equipe responderá.",
+      "cant_find_hint": "Abra um chamado e a equipe responderá.",
       "articles_one": "{{count}} artigo",
       "articles_many": "{{count}} artigos",
       "articles_other": "{{count}} artigos"
@@ -199,7 +199,7 @@
       "search": "Buscar por assunto ou número",
       "filter": "Filtrar por status",
       "all": "Todos",
-      "no_match": "Nenhum ticket corresponde à busca.",
+      "no_match": "Nenhum chamado corresponde à busca.",
       "updated": "Atualizado {{when}}"
     },
     "reply_files": {

@@ -49,9 +49,9 @@
       "slash": "Digite / e um atalho no editor",
       "team": "As respostas são compartilhadas com toda a sua equipe"
     },
-    "variablesHint": "As variáveis são preenchidas para cada ticket quando a resposta é inserida.",
+    "variablesHint": "As variáveis são preenchidas para cada chamado quando a resposta é inserida.",
     "actionsTitle": "Ações ao enviar",
-    "actionsHint": "Aplicadas ao ticket quando uma mensagem com esta resposta é enviada. Nada acontece se o rascunho for descartado.",
+    "actionsHint": "Aplicadas ao chamado quando uma mensagem com esta resposta é enviada. Nada acontece se o rascunho for descartado.",
     "addTags": "Adicionar etiquetas",
     "removeTags": "Remover etiquetas",
     "tagsPlaceholder": "etiqueta-a, etiqueta-b",
@@ -68,7 +68,7 @@
     "count_other": "{{count}} visualizações",
     "count_many": "{{count}} de visualizações",
     "emptyTitle": "Nenhuma visualização ainda",
-    "emptyHint": "Uma visualização é um filtro salvo, como tickets urgentes do departamento de cobrança.",
+    "emptyHint": "Uma visualização é um filtro salvo, como chamados urgentes do departamento de cobrança.",
     "shared": "Compartilhada",
     "personal": "Só você",
     "showToEveryone": "Mostrar {{name}} para todos",
@@ -77,10 +77,10 @@
     "deleteTitle": "Excluir esta visualização?",
     "deleteConfirm": "Excluir visualização",
     "deleteFrom": {
-      "me": "vai sumir da sua barra lateral. Os tickets não são afetados.",
-      "team": "vai sumir da barra lateral de todos em {{team}}. Os tickets não são afetados.",
-      "anyTeam": "vai sumir da barra lateral de todos no departamento. Os tickets não são afetados.",
-      "everyone": "vai sumir da barra lateral de todos. Os tickets não são afetados."
+      "me": "vai sumir da sua barra lateral. Os chamados não são afetados.",
+      "team": "vai sumir da barra lateral de todos em {{team}}. Os chamados não são afetados.",
+      "anyTeam": "vai sumir da barra lateral de todos no departamento. Os chamados não são afetados.",
+      "everyone": "vai sumir da barra lateral de todos. Os chamados não são afetados."
     },
     "updateFailed": "Não foi possível atualizar a visualização",
     "reorderFailed": "Não foi possível reordenar as visualizações",
@@ -143,7 +143,7 @@
       "anyTeam": "Todos no departamento veem na própria barra lateral.",
       "everyone": "Todos no espaço de trabalho veem na própria barra lateral."
     },
-    "showWhere": "Mostrar tickets em que",
+    "showWhere": "Mostrar chamados em que",
     "discardBody": "Suas alterações nesta visualização serão perdidas.",
     "save": "Salvar visualização",
     "create": "Criar visualização",
@@ -158,7 +158,7 @@
       "anyTeam": "Esta cópia é só sua, pois apenas administradores e líderes do departamento criam as visualizações dele."
     },
     "clear": "Limpar {{field}}",
-    "allTickets": "Todos os tickets",
+    "allTickets": "Todos os chamados",
     "filters": {
       "status": "Status",
       "priority": "Prioridade",
@@ -233,20 +233,20 @@
   "sla": {
     "reorderAria": "Reordenar {{name}}. Mantenha Alt pressionado e use as setas para movê-la.",
     "title": "Políticas de SLA",
-    "description": "Metas de resposta e resolução. As políticas são verificadas de cima para baixo, e a primeira ativa que corresponde à prioridade e ao departamento de um ticket é aplicada.",
+    "description": "Metas de resposta e resolução. As políticas são verificadas de cima para baixo, e a primeira ativa que corresponde à prioridade e ao departamento de um chamado é aplicada.",
     "new": "Nova política",
     "emptyTitle": "Nenhuma política de SLA",
-    "emptyHint": "Sem uma política, os tickets não têm prazos.",
+    "emptyHint": "Sem uma política, os chamados não têm prazos.",
     "allPriorities": "Todas as prioridades",
     "firstResponse": "Primeira resposta",
     "resolution": "Resolução",
     "replyIn": "Responder em {{time}}",
     "resolveIn": "Resolver em {{time}}",
-    "footnote": "Os prazos aparecem nos tickets e na lista. Uma violação notifica o responsável.",
+    "footnote": "Os prazos aparecem nos chamados e na lista. Uma violação notifica o responsável.",
     "deleteTitle": "Excluir esta política?",
     "deleteConfirm": "Excluir política",
-    "deleteBodyBefore": "Os tickets sob",
-    "deleteBodyAfter": "mantêm os prazos atuais. Os novos tickets passam para a próxima política correspondente.",
+    "deleteBodyBefore": "Os chamados sob",
+    "deleteBodyAfter": "mantêm os prazos atuais. Os novos chamados passam para a próxima política correspondente.",
     "updateFailed": "Não foi possível atualizar a política",
     "reorderFailed": "Não foi possível reordenar as políticas",
     "deleteFailed": "Não foi possível excluir a política",
@@ -266,7 +266,7 @@
     "saved": "Política salva",
     "created": "Política criada",
     "nameLabel": "Nome",
-    "namePlaceholder": "Tickets urgentes",
+    "namePlaceholder": "Chamados urgentes",
     "appliesTo": "Aplica-se a",
     "anyPriority": "Qualquer prioridade",
     "priorityOption": "Prioridade {{priority}}",
@@ -294,7 +294,7 @@
   "automations": {
     "reorderAria": "Reordenar {{name}}. Mantenha Alt pressionado e use as setas para movê-la.",
     "title": "Automações",
-    "description": "Regras que rodam sozinhas quando algo acontece com um ticket. Elas rodam em ordem, de cima para baixo.",
+    "description": "Regras que rodam sozinhas quando algo acontece com um chamado. Elas rodam em ordem, de cima para baixo.",
     "new": "Nova automação",
     "emptyTitle": "Nenhuma automação ainda",
     "emptyHint": "Encaminhe e-mails de cobrança ao departamento de cobrança, etiquete palavras urgentes ou feche spam sem levantar um dedo.",
@@ -309,7 +309,7 @@
     "active": "Ativa",
     "paused": "Pausada",
     "deleteTitle": "Excluir esta automação?",
-    "deleteBody": "deixa de rodar. Os tickets que ela já alterou continuam como estão.",
+    "deleteBody": "deixa de rodar. Os chamados que ela já alterou continuam como estão.",
     "updateFailed": "Não foi possível atualizar a automação",
     "reorderFailed": "Não foi possível reordenar as automações",
     "deleteFailed": "Não foi possível excluir a automação",
@@ -321,7 +321,7 @@
     },
     "emptyTips": {
       "order": "As regras rodam em ordem, de cima para baixo",
-      "trigger": "Cada regra começa em um gatilho, como um novo ticket"
+      "trigger": "Cada regra começa em um gatilho, como um novo chamado"
     }
   },
   "edit": {
@@ -346,7 +346,7 @@
     "when": "Quando",
     "trigger": "Gatilho",
     "ifAll": "Se todas estas corresponderem",
-    "everyTicket": "Para todo ticket",
+    "everyTicket": "Para todo chamado",
     "noConditions": "Sem condições: as ações rodam sempre.",
     "then": "Então",
     "addCondition": "Adicionar condição",
@@ -372,10 +372,10 @@
     "chooseTag": "Escolha uma etiqueta",
     "chooseTeammate": "Escolha um colega",
     "chooseTeam": "Escolha um departamento",
-    "assignReplierHint": "Atribui a quem escreveu a resposta. Adicione a condição Responsável é Sem responsável para deixar com quem já os tem os tickets que alguém já assumiu.",
-    "markSpamHint": "Move o ticket para Spam. Nenhuma resposta é enviada.",
-    "deleteTicketHint": "Exclui o ticket: ele sai de todas as visualizações e nada mais roda nele.",
-    "mergeHint": "Mescla um novo ticket no último ticket aberto, pendente ou em espera do mesmo contato. Nada mais roda nele depois disso.",
+    "assignReplierHint": "Atribui a quem escreveu a resposta. Adicione a condição Responsável é Sem responsável para deixar com quem já os tem os chamados que alguém já assumiu.",
+    "markSpamHint": "Move o chamado para Spam. Nenhuma resposta é enviada.",
+    "deleteTicketHint": "Exclui o chamado: ele sai de todas as visualizações e nada mais roda nele.",
+    "mergeHint": "Mescla um novo chamado no último chamado aberto, pendente ou em espera do mesmo contato. Nada mais roda nele depois disso.",
     "mergeWindow_one": "Em até {{count}} dia",
     "mergeWindow_other": "Em até {{count}} dias",
     "mergeWindow_many": "Em até {{count}} de dias",
@@ -390,8 +390,8 @@
       "condition": "Toda condição precisa de um valor, ou remova-a.",
       "actionValue": "Toda ação precisa de um valor.",
       "phrases": "Uma lista de frases aceita de 1 a 100 frases, uma por linha, com até 500 caracteres cada.",
-      "mergeTrigger": "Mesclar no ticket aberto do contato só roda quando um ticket é criado.",
-      "procedureTrigger": "Ollie não pode executar um procedimento quando um ticket é atualizado. Escolha outro gatilho.",
+      "mergeTrigger": "Mesclar no chamado aberto do contato só roda quando um chamado é criado.",
+      "procedureTrigger": "Ollie não pode executar um procedimento quando um chamado é atualizado. Escolha outro gatilho.",
       "callTrigger": "As condições de chamada exigem o gatilho Uma chamada termina."
     },
     "chooseSeverity": "Escolha uma severidade",
@@ -401,17 +401,17 @@
     "chooseLine": "Escolha uma linha"
   },
   "triggers": {
-    "ticket_created": "Um ticket é criado",
+    "ticket_created": "Um chamado é criado",
     "customer_replied": "O cliente responde",
     "agent_replied": "Um agente responde",
-    "ticket_updated": "Um ticket é atualizado",
+    "ticket_updated": "Um chamado é atualizado",
     "call_ended": "Uma chamada termina"
   },
   "triggersShort": {
-    "ticket_created": "Ticket criado",
+    "ticket_created": "Chamado criado",
     "customer_replied": "Cliente respondeu",
     "agent_replied": "Agente respondeu",
-    "ticket_updated": "Ticket atualizado",
+    "ticket_updated": "Chamado atualizado",
     "call_ended": "Chamada encerrada"
   },
   "fields": {
@@ -460,8 +460,8 @@
     "send_reply": "Enviar uma resposta",
     "add_note": "Adicionar uma nota interna",
     "mark_spam": "Marcar como spam",
-    "delete_ticket": "Excluir ticket",
-    "merge_into_open_ticket": "Mesclar no ticket aberto do contato",
+    "delete_ticket": "Excluir chamado",
+    "merge_into_open_ticket": "Mesclar no chamado aberto do contato",
     "set_field": "Definir campo",
     "set_reply_address": "Definir endereço de resposta"
   },
@@ -478,8 +478,8 @@
     "andMore": "{{first}} e mais {{count}}"
   },
   "customFields": {
-    "ticketBasics": "Ticket",
-    "ticketGroup": "Campos do ticket",
+    "ticketBasics": "Chamado",
+    "ticketGroup": "Campos do chamado",
     "contactGroup": "Campos do contato",
     "contactPrefix": "Contato:",
     "missing": "Este campo foi excluído",
@@ -524,26 +524,26 @@
   },
   "assignment": {
     "title": "Atribuição",
-    "description": "Decida para quem vão os novos tickets. Só são escolhidos colegas que estão online e abaixo do limite.",
+    "description": "Decida para quem vão os novos chamados. Só são escolhidos colegas que estão online e abaixo do limite.",
     "saveFailed": "Não foi possível salvar a atribuição",
     "defaultTitle": "Modo padrão",
-    "defaultHint": "Usado em todo ticket, a menos que o departamento ou a caixa de e-mail tenha uma regra própria.",
+    "defaultHint": "Usado em todo chamado, a menos que o departamento ou a caixa de e-mail tenha uma regra própria.",
     "modes": {
       "none": {
         "label": "Desativado",
-        "hint": "Os tickets esperam em Sem responsável até alguém assumi-los."
+        "hint": "Os chamados esperam em Sem responsável até alguém assumi-los."
       },
       "round_robin": {
         "label": "Rodízio",
-        "hint": "Os colegas se revezam, então o próximo ticket vai para a próxima pessoa."
+        "hint": "Os colegas se revezam, então o próximo chamado vai para a próxima pessoa."
       },
       "load_balanced": {
         "label": "Balanceado por carga",
-        "hint": "O próximo ticket vai para quem tem menos tickets abertos."
+        "hint": "O próximo chamado vai para quem tem menos chamados abertos."
       }
     },
     "stats": {
-      "eligible": "Podem receber tickets",
+      "eligible": "Podem receber chamados",
       "eligibleHint": "Online e abaixo do limite",
       "atCap": "No limite"
     },
@@ -572,16 +572,16 @@
       "removeFor": "Remover a regra de {{name}}",
       "removed": "Regra de {{name}} removida",
       "emptyTitle": "Nenhuma regra ainda",
-      "emptyHint": "Todo ticket usa o modo padrão. Adicione uma regra quando um departamento ou uma caixa de e-mail deva dividir o trabalho de outro jeito, como balancear a carga da cobrança.",
+      "emptyHint": "Todo chamado usa o modo padrão. Adicione uma regra quando um departamento ou uma caixa de e-mail deva dividir o trabalho de outro jeito, como balancear a carga da cobrança.",
       "tips": {
-        "order": "Primeiro vale a regra do departamento do ticket, depois a da caixa de e-mail",
+        "order": "Primeiro vale a regra do departamento do chamado, depois a da caixa de e-mail",
         "pool": "Só membros desse departamento são escolhidos"
       }
     },
-    "notifyTitle": "Novos tickets sem responsável",
-    "notifyHint": "Quem é avisado quando entra um ticket e ninguém está atribuído a ele. Enquanto Ollie responde um chat ou um e-mail por conta própria, as pessoas são avisadas quando ele passa a conversa. Cada pessoa escolhe onde recebe o aviso nas próprias configurações de notificação.",
+    "notifyTitle": "Novos chamados sem responsável",
+    "notifyHint": "Quem é avisado quando entra um chamado e ninguém está atribuído a ele. Enquanto Ollie responde um chat ou um e-mail por conta própria, as pessoas são avisadas quando ele passa a conversa. Cada pessoa escolhe onde recebe o aviso nas próprias configurações de notificação.",
     "notify": {
-      "label": "Notificar sobre novos tickets sem responsável",
+      "label": "Notificar sobre novos chamados sem responsável",
       "options": {
         "auto": {
           "label": "Automático",
@@ -589,7 +589,7 @@
         },
         "everyone": {
           "label": "Todos do departamento",
-          "hint": "Todos do departamento do ticket, ou todos no espaço de trabalho quando ele não tem departamento."
+          "hint": "Todos do departamento do chamado, ou todos no espaço de trabalho quando ele não tem departamento."
         },
         "leads": {
           "label": "Só líderes e administradores",
@@ -597,16 +597,16 @@
         },
         "off": {
           "label": "Desativado",
-          "hint": "Ninguém é notificado. Os novos tickets esperam em Sem responsável."
+          "hint": "Ninguém é notificado. Os novos chamados esperam em Sem responsável."
         }
       }
     },
-    "followUpTitle": "Acompanhamentos de tickets fechados",
-    "followUpHint": "Um e-mail que responde a um ticket fechado abre um novo ticket, vinculado ao fechado.",
+    "followUpTitle": "Acompanhamentos de chamados fechados",
+    "followUpHint": "Um e-mail que responde a um chamado fechado abre um novo chamado, vinculado ao fechado.",
     "followUp": {
-      "label": "Dar os acompanhamentos ao responsável do ticket fechado",
-      "on": "O acompanhamento vai para quem tinha o ticket fechado, se essa pessoa ainda puder receber tickets e, quando for para um departamento privado, estiver nele",
-      "off": "Os acompanhamentos chegam sem responsável, como qualquer novo ticket"
+      "label": "Dar os acompanhamentos ao responsável do chamado fechado",
+      "on": "O acompanhamento vai para quem tinha o chamado fechado, se essa pessoa ainda puder receber chamados e, quando for para um departamento privado, estiver nele",
+      "off": "Os acompanhamentos chegam sem responsável, como qualquer novo chamado"
     },
     "chat": {
       "title": "Chats ao vivo",
@@ -615,7 +615,7 @@
       "modes": {
         "none": "Os chats seguem as regras acima, como os e-mails",
         "round_robin": "Cada novo chat vai para o próximo colega que atende chats, em rodízio",
-        "load_balanced": "Cada novo chat vai para o colega que atende chats com menos tickets abertos"
+        "load_balanced": "Cada novo chat vai para o colega que atende chats com menos chamados abertos"
       },
       "skill": "Quem atende chats",
       "anyone": "Todos do departamento",
@@ -625,7 +625,7 @@
       "awayTip": "Os colegas contam como online até mudarem isso por conta própria: ative “Marcar colegas inativos como ausentes” abaixo, para ninguém receber um chat depois de sair e para os chats fora do horário de atendimento esperarem na caixa de entrada."
     },
     "awayTitle": "Ausente",
-    "awayHint": "Colegas que se afastam param de receber novos tickets até voltarem.",
+    "awayHint": "Colegas que se afastam param de receber novos chamados até voltarem.",
     "away": {
       "label": "Marcar colegas inativos como ausentes",
       "on_one": "Após {{count}} minuto sem atividade",
@@ -637,14 +637,14 @@
       "min": "min"
     },
     "teamTitle": "Disponibilidade do departamento",
-    "teamHint": "Quem pode receber atribuições agora e quantos tickets cada pessoa tem abertos. Visualizadores nunca recebem atribuições.",
+    "teamHint": "Quem pode receber atribuições agora e quantos chamados cada pessoa tem abertos. Visualizadores nunca recebem atribuições.",
     "teamEmpty": {
       "title": "Ninguém para atribuir ainda",
-      "description": "Convide agentes ou administradores para os novos tickets terem para quem ir.",
+      "description": "Convide agentes ou administradores para os novos chamados terem para quem ir.",
       "action": "Convidar pessoas",
       "tips": {
-        "viewers": "Visualizadores podem ler tickets, mas nunca recebem atribuições",
-        "online": "Só colegas online recebem novos tickets"
+        "viewers": "Visualizadores podem ler chamados, mas nunca recebem atribuições",
+        "online": "Só colegas online recebem novos chamados"
       }
     },
     "member": {
@@ -655,17 +655,17 @@
       "capShort_one": "Limite {{count}}",
       "capShort_other": "Limite {{count}}",
       "capShort_many": "Limite {{count}}",
-      "capFor": "Limite de tickets de {{name}}",
-      "capTitle": "Limite de tickets abertos",
-      "capHint": "{{name}} para de receber novos tickets ao atingir este número de tickets abertos e pendentes.",
-      "limit": "Limitar tickets abertos",
-      "tickets": "tickets",
+      "capFor": "Limite de chamados de {{name}}",
+      "capTitle": "Limite de chamados abertos",
+      "capHint": "{{name}} para de receber novos chamados ao atingir este número de chamados abertos e pendentes.",
+      "limit": "Limitar chamados abertos",
+      "tickets": "chamados",
       "saveCap": "Salvar",
       "saveFailed": "Não foi possível atualizar este colega"
     },
     "skills": {
       "title": "Habilidades de roteamento",
-      "hint": "Descreva a especialidade necessária para os tickets e atribua cada habilidade a colegas.",
+      "hint": "Descreva a especialidade necessária para os chamados e atribua cada habilidade a colegas.",
       "add": "Adicionar habilidade",
       "namePlaceholder": "Nome da habilidade",
       "createHint": "Digite um nome para criar esta habilidade.",
@@ -688,21 +688,21 @@
   },
   "triage": {
     "title": "Triagem",
-    "description": "{{name}} lê cada novo ticket e o classifica, para sua equipe começar com a prioridade e as etiquetas certas.",
+    "description": "{{name}} lê cada novo chamado e o classifica, para sua equipe começar com a prioridade e as etiquetas certas.",
     "saveFailed": "Não foi possível salvar as configurações de triagem",
     "unavailable": {
       "title": "A IA não está configurada",
-      "body": "{{name}} precisa de um provedor de IA antes de poder fazer a triagem dos tickets.",
+      "body": "{{name}} precisa de um provedor de IA antes de poder fazer a triagem dos chamados.",
       "action": "Abrir configurações de IA"
     },
     "explainer": {
       "title": "Como {{name}} faz a triagem",
       "on": "Ativada",
       "off": "Desativada",
-      "body": "Toda alteração que {{name}} faz aparece na linha do tempo do ticket como feita por {{name}}, então qualquer pessoa vê por que um ticket mudou e pode desfazer."
+      "body": "Toda alteração que {{name}} faz aparece na linha do tempo do chamado como feita por {{name}}, então qualquer pessoa vê por que um chamado mudou e pode desfazer."
     },
     "sample": {
-      "aria": "Exemplo de um ticket com triagem",
+      "aria": "Exemplo de um chamado com triagem",
       "subject": "Cobrado duas vezes pelo meu plano anual",
       "from": "Maria Lopez · agora mesmo",
       "priority": "Prioridade elevada para alta",
@@ -714,19 +714,19 @@
     },
     "section": "Triagem",
     "auto": {
-      "label": "Fazer triagem dos novos tickets",
-      "hint": "{{name}} analisa cada novo ticket assim que ele chega."
+      "label": "Fazer triagem dos novos chamados",
+      "hint": "{{name}} analisa cada novo chamado assim que ele chega."
     },
     "fields": {
       "label": "O que {{name}} pode alterar",
-      "hint": "Escolha o que a triagem pode definir em um ticket.",
+      "hint": "Escolha o que a triagem pode definir em um chamado.",
       "always": "Sempre registrados:",
       "sentiment": "Sentimento",
       "language": "Idioma",
       "category": "Categoria",
       "priority": {
         "label": "Prioridade",
-        "hint": "Eleva a prioridade quando um ticket parece urgente. Nunca a reduz."
+        "hint": "Eleva a prioridade quando um chamado parece urgente. Nunca a reduz."
       },
       "severity": {
         "label": "Severidade",
@@ -734,18 +734,18 @@
       },
       "labels": {
         "label": "Etiquetas",
-        "hint": "Adiciona etiquetas que correspondem ao assunto do ticket."
+        "hint": "Adiciona etiquetas que correspondem ao assunto do chamado."
       },
       "team": {
         "label": "Departamento",
-        "hint": "Encaminha um ticket sem departamento para o departamento que mais se encaixa."
+        "hint": "Encaminha um chamado sem departamento para o departamento que mais se encaixa."
       }
     },
     "after": {
       "section": "Após a triagem",
       "label": "Atribuir após a triagem",
-      "hintMode": "O ticket é então atribuído no seu modo {{mode}}.",
-      "hintNone": "A atribuição está desativada, então o ticket vai para quem tem menos tickets abertos.",
+      "hintMode": "O chamado é então atribuído no seu modo {{mode}}.",
+      "hintNone": "A atribuição está desativada, então o chamado vai para quem tem menos chamados abertos.",
       "link": "Configurações de atribuição"
     },
     "engine": {

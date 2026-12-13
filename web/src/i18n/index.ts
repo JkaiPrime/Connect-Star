@@ -62,13 +62,28 @@ export function pickLocale(opts: { explicit?: string | null; browser?: readonly 
   return matchLocale(opts.explicit) ?? browser.map(matchLocale).find((x): x is Locale => !!x) ?? matchLocale(opts.workspaceDefault) ?? "en";
 }
 
+/** The language someone chose: `?lang=` on the address (kept), else what they chose before. */
+function chosenLocale(): string | null {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    if (asked && matchLocale(asked)) {
+      localStorage.setItem("od-lang", asked);
+      return asked;
+    }
+    return localStorage.getItem("od-lang");
+  } catch {
+    return null;
+  }
+}
+
 /** The languages the agent app is translated into. */
 export const AGENT_LOCALES = ["en", "es", "fr", "de", "cs", "zh-CN", "pt"] as const;
 export type AgentLocale = (typeof AGENT_LOCALES)[number];
 
 /** The agent app's language from the browser's; a language it is not translated into gets English. */
 export function pickAgentLocale(browser?: readonly string[]): AgentLocale {
-  const lng = pickLocale({ browser });
+  // An explicit choice (?lang=xx, kept in od-lang) wins, then the deployment's default (DEFAULT_LOCALE), then the browser.
+  const lng = pickLocale({ explicit: chosenLocale(), browser: [...(config.defaultLocale ? [config.defaultLocale] : []), ...(browser ?? (typeof navigator !== "undefined" ? navigator.languages ?? [navigator.language] : []))] });
   return (AGENT_LOCALES as readonly string[]).includes(lng) ? (lng as AgentLocale) : "en";
 }
 

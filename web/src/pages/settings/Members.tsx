@@ -147,6 +147,16 @@ function MembersList({ onInvite }: { onInvite?: () => void }) {
     }
   };
 
+  const setSuspended = async (m: Member, on: boolean) => {
+    try {
+      const x = await (on ? api.members.suspend(m.user.id) : api.members.reactivate(m.user.id));
+      patchMembers((list) => list.map((y) => (y.user.id === x.user.id ? { ...y, suspended_at: x.suspended_at } : y)));
+      toast.success(t(on ? "members.suspended" : "members.reactivated", { name: m.user.name }));
+    } catch (e) {
+      toast.error(e);
+    }
+  };
+
   const leave = () =>
     confirm.show(
       "You lose access to every ticket and setting in this workspace. An admin can invite you back.",
@@ -236,6 +246,9 @@ function MembersList({ onInvite }: { onInvite?: () => void }) {
                         {m.user.id === meId && (
                           <span className="rounded-sm bg-hover px-1.5 py-px text-[10.5px] font-medium text-fg-3">{t("members.you")}</span>
                         )}
+                        {m.suspended_at && (
+                          <span className="rounded-sm bg-hover px-1.5 py-px text-[10.5px] font-medium text-fg-2">{t("members.suspendedBadge")}</span>
+                        )}
                       </div>
                       <div className="mono truncate text-xs text-fg-3">{m.user.email}</div>
                       {m.role === "agent" && m.message_delete && (
@@ -292,6 +305,23 @@ function MembersList({ onInvite }: { onInvite?: () => void }) {
                             {manageable && (
                               <>
                                 <MenuSeparator />
+                                {m.suspended_at ? (
+                                  <MenuItem icon={<UserPlus />} onSelect={() => void setSuspended(m, false)}>
+                                    {t("members.reactivate")}
+                                  </MenuItem>
+                                ) : (
+                                  <MenuItem
+                                    icon={<UserMinus />}
+                                    onSelect={() =>
+                                      confirm.show(t("members.suspendBody", { name: m.user.name }), () => setSuspended(m, true), {
+                                        title: t("members.suspendTitle"),
+                                        confirmLabel: t("members.suspendConfirm"),
+                                      })
+                                    }
+                                  >
+                                    {t("members.suspend")}
+                                  </MenuItem>
+                                )}
                                 <MenuItem
                                   danger
                                   icon={<UserMinus />}

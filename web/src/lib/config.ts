@@ -26,6 +26,8 @@ export type RuntimeConfig = {
   helpDomain: string;
   /** The product name the app shows (PRODUCT_NAME); the workspace and help center names are separate. */
   productName: string;
+  /** The language for someone who has not chosen one (DEFAULT_LOCALE); "" follows the browser. */
+  defaultLocale: string;
 };
 
 export type MailboxOAuthProvider = "google" | "microsoft";
@@ -101,6 +103,7 @@ export function readConfig(): RuntimeConfig {
     mailboxImap: parseMailboxImap(typeof window !== "undefined" ? window.__OPENDESK__?.mailboxImap : undefined, env.VITE_MAILBOX_IMAP),
     helpDomain: parseHelpDomain(pick("helpDomain", env.VITE_HELP_DOMAIN)),
     productName: pick("productName", env.VITE_PRODUCT_NAME) || "ConnectStar",
+    defaultLocale: pick("defaultLocale", env.VITE_DEFAULT_LOCALE),
   };
 }
 

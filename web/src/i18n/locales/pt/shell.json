@@ -2,7 +2,7 @@
   "nav": {
     "main": "Principal",
     "inbox": "Caixa de entrada",
-    "tickets": "Tickets",
+    "tickets": "Chamados",
     "views": "Visões",
     "workspace": "Espaço de trabalho",
     "contacts": "Contatos",
@@ -79,7 +79,7 @@
     "open": "Busca e comandos",
     "label": "Buscar"
   },
-  "newTicket": "Novo ticket",
+  "newTicket": "Novo chamado",
   "compose": "Escrever",
   "chatPopup": {
     "title": "Novo chat",
@@ -88,9 +88,9 @@
   },
   "notifications": {
     "allow": {
-      "title": "Seja avisado sobre novos tickets e respostas.",
+      "title": "Seja avisado sobre novos chamados e respostas.",
       "titleMail": "Seja avisado sobre novos e-mails e respostas.",
-      "titleBoth": "Seja avisado sobre novos tickets, e-mails e respostas.",
+      "titleBoth": "Seja avisado sobre novos chamados, e-mails e respostas.",
       "hint": "Permita notificações para recebê-las quando o Tefway Atendimento estiver em segundo plano.",
       "allow": "Permitir notificações",
       "later": "Agora não"
@@ -108,10 +108,10 @@
     "noneUnread": "Nada não lido",
     "noneUnreadHint": "Você viu tudo. As mais antigas ficam em Todas.",
     "type": {
-      "assigned": "{{who}} atribuiu um ticket a você",
-      "assignedAnon": "Um ticket foi atribuído a você",
-      "newTicket": "Novo ticket de {{who}}",
-      "newTicketAnon": "Chegou um novo ticket",
+      "assigned": "{{who}} atribuiu um chamado a você",
+      "assignedAnon": "Um chamado foi atribuído a você",
+      "newTicket": "Novo chamado de {{who}}",
+      "newTicketAnon": "Chegou um novo chamado",
       "mentioned": "{{who}} mencionou você",
       "mentionedAnon": "Você foi mencionado em uma nota",
       "replied": "{{who}} respondeu",
@@ -133,15 +133,15 @@
       "keyNoFunds": "A conta do seu provedor de IA está sem saldo",
       "someone": "Alguém",
       "teamJoined": "{{who}} entrou em {{team}}",
-      "teamJoinedPrivate": "{{who}} entrou no departamento privado {{team}} e agora pode ver os tickets dele",
+      "teamJoinedPrivate": "{{who}} entrou no departamento privado {{team}} e agora pode ver os chamados dele",
       "teamJoinedAnon": "{{who}} entrou em um departamento que você lidera",
       "importDone": "Sua importação de {{source}} foi concluída",
       "importDoneCounts": "Sua importação de {{source}} foi concluída: {{counts}}",
       "importCredentials": "Sua importação de {{source}} precisa de novas credenciais",
       "importFailed": "Sua importação de {{source}} foi interrompida",
-      "importTickets_one": "{{count}} ticket",
-      "importTickets_many": "{{count}} tickets",
-      "importTickets_other": "{{count}} tickets",
+      "importTickets_one": "{{count}} chamado",
+      "importTickets_many": "{{count}} chamados",
+      "importTickets_other": "{{count}} chamados",
       "importArticles_one": "{{count}} artigo",
       "importArticles_many": "{{count}} artigos",
       "importArticles_other": "{{count}} artigos",
@@ -169,7 +169,7 @@
   },
   "shortcuts": {
     "toggleSidebar": "Alternar barra lateral",
-    "goMine": "Ir para meus tickets",
+    "goMine": "Ir para meus chamados",
     "goReports": "Ir para relatórios",
     "goWiki": "Ir para a wiki",
     "switchWorkspace": "Abrir espaço de trabalho 1 a 9",

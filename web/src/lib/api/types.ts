@@ -108,7 +108,17 @@ export type WorkspaceImageSlot = "help_center_logo" | "help_center_favicon" | "w
 export type WorkspaceImages = Record<WorkspaceImageSlot, string | null>;
 export type Membership = { workspace: Workspace; role: Role; /** An instance admin suspended the workspace: its routes answer 403 workspace_suspended (contracts/admin.md). */ suspended?: boolean };
 export type Availability = "online" | "away" | "offline";
+export type AccessPolicy = {
+  strict_departments: boolean;
+  triage_team_id: string | null;
+  global_read_team_ids: string[];
+  /** Effective access: departments (the team id is in `user_id`) and whether the person reads every department. */
+  members: { user_id: string; role: Role; teams: { user_id: string; role: TeamRole }[]; global_read: boolean }[];
+};
+
 export type Member = {
+  /** Set while suspended: access ended, history kept. */
+  suspended_at?: string | null;
   user: UserRef & { avatar_source: AvatarSource | null };
   role: Role;
   /** What the member set. */
