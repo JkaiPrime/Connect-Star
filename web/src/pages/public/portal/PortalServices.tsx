@@ -34,7 +34,7 @@ export function ServiceCatalog({ slug }: { slug: string }) {
       <h1 className="text-pretty text-2xl font-semibold">{t("portal.service.title")}</h1>
       <p className="mt-1 text-fg-3">{t("portal.service.subtitle")}</p>
       {list.isPending ? <p className="mt-6">{t("portal.loading")}</p>
-        : list.isError ? <Notice className="mt-6">{t("portal.error")}</Notice>
+        : list.isError ? <Notice className="mt-6">{t("portal.error")} <Link to="/portal/$slug/general" params={{ slug }} className={publicTextLink}>{t("portal.new_request")}</Link></Notice>
         : <ul className="mt-6 grid gap-3 sm:grid-cols-2">{list.data.data.map((s) => (
           <li key={s.slug}>
             <Link {...(s.slug === GENERAL ? { to: "/portal/$slug/general", params: { slug } } : { to: "/portal/$slug/request/$service", params: { slug, service: s.slug } })} className="flex h-full flex-col gap-1 rounded-md border border-line p-4 hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">
