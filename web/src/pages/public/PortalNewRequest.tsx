@@ -132,11 +132,11 @@ export function NewRequest({ slug }: { slug: string }) {
                   {i.preview ? <img src={i.preview} alt="" className="size-10 shrink-0 rounded-sm border border-line object-cover" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-line text-fg-3"><FileText className="size-4" aria-hidden /></span>}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate"><bdi>{i.name}</bdi></span>
-                    <span className={`block text-xs ${i.state === "error" ? "text-danger-fg" : "text-fg-4"}`} role={i.state === "error" ? "alert" : undefined}>
+                    <span className={`block text-xs ${i.state === "error" ? "text-danger-fg" : "text-fg-3"}`} role={i.state === "error" ? "alert" : undefined}>
                       {i.state === "uploading" ? t("portal.new.uploading") : i.problem === "too_big" ? t("portal.new.too_big", { name: i.name }) : i.problem === "upload_failed" ? t("portal.new.upload_failed", { name: i.name }) : size(i.size)}
                     </span>
                   </span>
-                  <button type="button" aria-label={t("portal.new.remove", { name: i.name })} onClick={() => remove(i)} className="flex size-7 items-center justify-center rounded-sm text-fg-4 hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_3px_var(--focus)]">
+                  <button type="button" aria-label={t("portal.new.remove", { name: i.name })} onClick={() => remove(i)} className="flex size-7 items-center justify-center rounded-sm text-fg-3 hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_3px_var(--focus)]">
                     <X className="size-3.5" />
                   </button>
                 </li>

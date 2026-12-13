@@ -22,9 +22,9 @@ export function PortalHome({ slug, helpURL, signedIn }: { slug: string; helpURL:
         <p className="max-w-xl text-fg-3">{t("portal.home.subtitle")}</p>
         {base && (
           <form action={`${base}/search`} method="get" role="search" className="relative w-full max-w-xl">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-4" aria-hidden />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
             <input type="search" name="q" required aria-label={t("portal.home.search")} placeholder={t("portal.home.search")}
-              className="h-11 w-full rounded-md border border-line bg-surface pl-10 pr-3 text-base text-fg placeholder:text-fg-4 focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]" />
+              className="h-11 w-full rounded-md border border-line bg-surface pl-10 pr-3 text-base text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--focus)]" />
           </form>
         )}
       </section>
@@ -38,7 +38,7 @@ export function PortalHome({ slug, helpURL, signedIn }: { slug: string; helpURL:
                 <a href={`${base}/c/${encodeURIComponent(c.slug)}`} className="flex h-full flex-col gap-1 rounded-md border border-line p-4 hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">
                   <span className="flex items-center gap-2 font-medium"><BookOpen className="size-4 text-fg-3" aria-hidden /><bdi>{c.name}</bdi></span>
                   {c.description && <span className="line-clamp-2 text-sm text-fg-3"><bdi>{c.description}</bdi></span>}
-                  <span className="mt-auto pt-2 text-xs text-fg-4">{t("portal.home.articles", { count: c.article_count })}</span>
+                  <span className="mt-auto pt-2 text-xs text-fg-3">{t("portal.home.articles", { count: c.article_count })}</span>
                 </a>
               </li>
             ))}
@@ -78,8 +78,8 @@ export function PortalHome({ slug, helpURL, signedIn }: { slug: string; helpURL:
             {recent.data.data.slice(0, 5).map((k) => (
               <li key={k.id}>
                 <Link to="/portal/$slug/tickets/$ticketId" params={{ slug, ticketId: k.id }} className="flex items-center justify-between gap-4 py-3 hover:bg-hover focus-visible:shadow-[0_0_0_3px_var(--focus)]">
-                  <span className="min-w-0 flex-1 truncate"><span className="mono tabular-nums text-fg-4">#{k.number}</span> <bdi>{k.subject}</bdi></span>
-                  <span className="hidden text-xs text-fg-4 sm:inline">{relLong(k.updated_at)}</span>
+                  <span className="min-w-0 flex-1 truncate"><span className="mono tabular-nums text-fg-3">#{k.number}</span> <bdi>{k.subject}</bdi></span>
+                  <span className="hidden text-xs text-fg-3 sm:inline">{relLong(k.updated_at)}</span>
                   <StatusChip status={k.status} />
                 </Link>
               </li>
