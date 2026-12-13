@@ -35,7 +35,8 @@ type WikiRevision struct {
 
 // recordRevision snapshots a page after a change. With merge, a person's edit joins their
 // own latest revision when it is the page's latest and recent (coalesceGap, coalesceSpan);
-// otherwise, and for API keys, it starts a new one. The oldest beyond maxRevisions go.
+// otherwise, and for API keys, it starts a new one. A restore point never absorbs a later edit, and an edit the editor
+// described is a revision of its own and is never rewritten by a later one. The oldest beyond maxRevisions go.
 func recordRevision(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid.UUID, title, icon, body string, merge bool) error {
 	return recordRevisionNote(ctx, tx, p, page, title, icon, body, merge, "", nil)
 }
@@ -44,9 +45,9 @@ func recordRevision(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid
 func recordRevisionNote(ctx context.Context, tx pgx.Tx, p *auth.Principal, page uuid.UUID, title, icon, body string, merge bool, summary string, restoredFrom *int) error {
 	author := p.ActorUserID()
 	if merge && author != nil {
-		tag, err := tx.Exec(ctx, `UPDATE wiki_page_revisions SET title = $4, icon = $5, body_html = $6, updated_at = now(), summary = CASE WHEN $9 <> '' THEN $9 ELSE summary END
+		tag, err := tx.Exec(ctx, `UPDATE wiki_page_revisions SET title = $4, icon = $5, body_html = $6, updated_at = now()
 			WHERE id = (SELECT id FROM wiki_page_revisions WHERE workspace_id = $1 AND page_id = $2 ORDER BY updated_at DESC, id DESC LIMIT 1)
-			AND author_id = $3 AND updated_at > now() - make_interval(secs => $7) AND created_at > now() - make_interval(secs => $8)`,
+			AND author_id = $3 AND restored_from IS NULL AND summary = '' AND $9 = '' AND updated_at > now() - make_interval(secs => $7) AND created_at > now() - make_interval(secs => $8)`,
 			p.WorkspaceID, page, author, title, icon, body, coalesceGap.Seconds(), coalesceSpan.Seconds(), summary)
 		if err != nil {
 			return err
