@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -330,4 +331,79 @@ func TestServiceReviewHardening(t *testing.T) {
 	}
 	// The workspace, with its definitions, requests, article links and catalog versions, can be deleted.
 	e.Exec(`DELETE FROM workspaces WHERE id = $1`, ws.ID)
+}
+
+// Administrators importing together both succeed in turn: versions are numbered one import at a time, a repeated
+// import adds no version, and what an administrator configured (availability, department) survives a re-import.
+func TestConcurrentImportsAreSerializedAndIdempotent(t *testing.T) {
+	e, ws, _, team := serviceSession(t)
+	adm := ws.Admin.As(ws)
+	bundle := func(label string) map[string]any {
+		return map[string]any{"key": "conc", "label": label, "items": []any{map[string]any{"kind": "product", "code": "SITEF", "label": "SiTef"}}}
+	}
+	run := func(n int, body func(i int) (string, any)) map[int]int {
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		codes := map[int]int{}
+		for i := 0; i < n; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				path, b := body(i)
+				c := e.Do("POST", path, adm, b).Status
+				mu.Lock()
+				codes[c]++
+				mu.Unlock()
+			}()
+		}
+		wg.Wait()
+		return codes
+	}
+	versions := func() int {
+		var n int
+		e.Scalar(`SELECT count(*) FROM service_catalogs WHERE workspace_id = $1 AND key = 'conc'`, &n, ws.ID)
+		return n
+	}
+	if c := run(8, func(i int) (string, any) { return "/v1/service-catalogs/import", bundle("Mesmo conteúdo") }); c[201] != 8 || versions() != 1 {
+		t.Fatalf("identical imports: %v, %d versions", c, versions())
+	}
+	if c := run(8, func(i int) (string, any) {
+		return "/v1/service-catalogs/import", bundle("Conteúdo " + string(rune('A'+i)))
+	}); c[201] != 8 || versions() != 9 {
+		t.Fatalf("distinct imports: %v, %d versions", c, versions())
+	}
+	var distinct int
+	e.Scalar(`SELECT count(DISTINCT version) FROM service_catalogs WHERE workspace_id = $1 AND key = 'conc'`, &distinct, ws.ID)
+	if distinct != 9 {
+		t.Fatalf("versions are not unique: %d", distinct)
+	}
+
+	// The administrator turns a type off and moves it; concurrent re-imports of the shipped bundle change neither.
+	var defs struct{ Data []struct{ ID, Slug string } }
+	e.Do("GET", "/v1/service-definitions", adm, nil).Want(t, 200).JSON(t, &defs)
+	var id string
+	for _, d := range defs.Data {
+		if d.Slug == "numero-logico" {
+			id = d.ID
+		}
+	}
+	e.Do("PATCH", "/v1/service-definitions/"+id, adm, map[string]any{"active": false, "team_id": team.String()}).Want(t, 200)
+	raw, err := os.ReadFile("../../../deploy/tefway/service-definitions.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shipped map[string]any
+	_ = json.Unmarshal(raw, &shipped)
+	if c := run(6, func(i int) (string, any) { return "/v1/service-definitions/import", shipped }); c[200] != 6 {
+		t.Fatalf("definition imports: %v", c)
+	}
+	var active bool
+	var kept uuid.UUID
+	var versionsOfDef int
+	e.Scalar(`SELECT active FROM service_definitions WHERE id = $1`, &active, id)
+	e.Scalar(`SELECT team_id FROM service_definitions WHERE id = $1`, &kept, id)
+	e.Scalar(`SELECT count(*) FROM service_definition_versions WHERE definition_id = $1`, &versionsOfDef, id)
+	if active || kept != team || versionsOfDef != 1 {
+		t.Fatalf("re-import changed the definition: active=%v team=%v versions=%d", active, kept, versionsOfDef)
+	}
 }

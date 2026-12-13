@@ -2,7 +2,10 @@ package svcreq
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -12,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/useopendesk/opendesk/internal/audit"
 	"github.com/useopendesk/opendesk/internal/auth"
@@ -117,14 +121,27 @@ func (b SvcCatalogBundle) check() error {
 }
 
 func importCatalog(ctx context.Context, tx pgx.Tx, p *auth.Principal, b SvcCatalogBundle) (int, error) {
-	var v int
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(max(version), 0) + 1 FROM service_catalogs WHERE workspace_id = $1 AND key = $2`, p.WorkspaceID, b.Key).Scan(&v); err != nil {
+	if err := lockImports(ctx, tx, p.WorkspaceID); err != nil {
 		return 0, err
 	}
 	prov, _ := json.Marshal(b.Provenance)
+	raw, _ := json.Marshal(b)
+	sum := sha256.Sum256(raw)
+	hash := hex.EncodeToString(sum[:])
+	// The same content again is the same version: a retried or repeated import is idempotent.
+	var v int
+	var latest *string
+	err := tx.QueryRow(ctx, `SELECT version, content_hash FROM service_catalogs WHERE workspace_id = $1 AND key = $2 ORDER BY version DESC LIMIT 1`, p.WorkspaceID, b.Key).Scan(&v, &latest)
+	if err != nil && !db.IsNotFound(err) {
+		return 0, err
+	}
+	if latest != nil && *latest == hash {
+		return v, nil
+	}
+	v++
 	var id uuid.UUID
-	if err := tx.QueryRow(ctx, `INSERT INTO service_catalogs (workspace_id, key, version, label, provenance, created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-		p.WorkspaceID, b.Key, v, b.Label, prov, p.ActorUserID()).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO service_catalogs (workspace_id, key, version, label, provenance, created_by, content_hash) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+		p.WorkspaceID, b.Key, v, b.Label, prov, p.ActorUserID(), hash).Scan(&id); err != nil {
 		return 0, err
 	}
 	rows := make([][]any, len(b.Items))
@@ -152,6 +169,22 @@ func importCatalog(ctx context.Context, tx pgx.Tx, p *auth.Principal, b SvcCatal
 		return 0, err
 	}
 	return v, audit.Log(ctx, tx, p, p.WorkspaceID, "service_catalog.imported", "service_catalog", &id, map[string]any{"key": b.Key, "version": v, "items": len(b.Items), "links": len(lr)})
+}
+
+// lockImports serializes the imports of one workspace: versions are numbered and rows upserted one import
+// at a time, so two administrators importing together both succeed in turn.
+func lockImports(ctx context.Context, tx pgx.Tx, wid uuid.UUID) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('svcreq-import:' || $1::text, 0))`, wid)
+	return err
+}
+
+// conflict turns the database's refusal of a competing write into a 409 the caller can retry.
+func conflict(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && (pg.Code == "23505" || pg.Code == "40001" || pg.Code == "40P01") {
+		return httpx.Conflict("Another import changed this at the same time. Try again.")
+	}
+	return err
 }
 
 // referenceErrors checks that every catalog kind a schema names exists in the catalog.
@@ -215,12 +248,13 @@ func upsertDefinition(ctx context.Context, tx pgx.Tx, p *auth.Principal, b SvcDe
 		}
 		team = t
 	}
-	// A re-import changes only what the bundle states: an administrator's availability and department stay.
+	// What the bundle states about availability and department is the starting configuration of a new type. A type
+	// that exists keeps what an administrator set (active, customer-visible, department); an import refreshes its
+	// text, order and form, and fills a department only where none is set.
 	var id uuid.UUID
 	err := tx.QueryRow(ctx, `INSERT INTO service_definitions (workspace_id, slug, name, description, team_id, active, customer_visible, position)
 		VALUES ($1,$2,$3,$4,$5,COALESCE($6::boolean, true),COALESCE($7::boolean, true),$8)
-		ON CONFLICT (workspace_id, slug) DO UPDATE SET name = $3, description = $4, team_id = COALESCE($5, service_definitions.team_id),
-			active = COALESCE($6::boolean, service_definitions.active), customer_visible = COALESCE($7::boolean, service_definitions.customer_visible), position = $8, updated_at = now()
+		ON CONFLICT (workspace_id, slug) DO UPDATE SET name = $3, description = $4, team_id = COALESCE(service_definitions.team_id, $5), position = $8, updated_at = now()
 		RETURNING id`, p.WorkspaceID, b.Slug, b.Name, b.Description, team, b.Active, b.CustomerVisible, b.Position).Scan(&id)
 	if err != nil {
 		return SvcServiceDefinition{}, err
@@ -266,7 +300,7 @@ func Register(d *deps.Deps, api huma.API) {
 			}
 			var v int
 			if err := d.DB.Tx(ctx, func(tx pgx.Tx) (err error) { v, err = importCatalog(ctx, tx, p, in.Body); return }); err != nil {
-				return nil, httpx.Wrap(err)
+				return nil, httpx.Wrap(conflict(err))
 			}
 			rows, err := listCatalogs(ctx, d, p.WorkspaceID, in.Body.Key, v)
 			if err != nil || len(rows) == 0 {
@@ -304,6 +338,9 @@ func Register(d *deps.Deps, api huma.API) {
 			}
 			var out []SvcServiceDefinition
 			if err := d.DB.Tx(ctx, func(tx pgx.Tx) error {
+				if err := lockImports(ctx, tx, p.WorkspaceID); err != nil {
+					return err
+				}
 				for _, b := range in.Body.Definitions {
 					def, err := upsertDefinition(ctx, tx, p, b)
 					if err != nil {
@@ -314,7 +351,7 @@ func Register(d *deps.Deps, api huma.API) {
 				}
 				return nil
 			}); err != nil {
-				return nil, httpx.Wrap(err)
+				return nil, httpx.Wrap(conflict(err))
 			}
 			return &struct {
 				Body httpx.Page[SvcServiceDefinition]
