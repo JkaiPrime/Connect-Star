@@ -130,6 +130,8 @@ const portalResetRoute = createRoute({
   component: portalPage,
 });
 const portalNewRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/new", component: portalPage });
+const portalServicesRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/services", component: portalPage });
+const portalServiceRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/request/$service", component: portalPage });
 const portalTicketsRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/tickets", component: portalPage });
 const portalTicketRoute = createRoute({ getParentRoute: () => rootRoute, path: "/portal/$slug/tickets/$ticketId", component: portalPage });
 
@@ -1176,7 +1178,7 @@ const routeTree = rootRoute.addChildren([
   csatRoute,
   csatLegacyRoute,
   chatVerifyRoute,
-  portalRoute, portalForgotRoute, portalResetRoute, portalNewRoute, portalTicketsRoute, portalTicketRoute,
+  portalRoute, portalForgotRoute, portalResetRoute, portalNewRoute, portalServicesRoute, portalServiceRoute, portalTicketsRoute, portalTicketRoute,
   ticketPrintRoute,
   authLayout.addChildren([
     loginRoute,

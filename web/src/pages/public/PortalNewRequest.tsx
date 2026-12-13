@@ -5,7 +5,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { FileText, Paperclip, X } from "lucide-react";
-import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
@@ -33,20 +33,13 @@ function failure(error: unknown) {
 let seq = 0;
 const size = (bytes: number) => (bytes < 1 << 20 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1 << 20)).toFixed(1)} MB`);
 
-export function NewRequest({ slug }: { slug: string }) {
-  const { t } = useTranslation("public");
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+/** The files of a request: each goes up as soon as it is added (picker, drop or paste); `ids` are the ones that finished. */
+export function useUploads(slug: string) {
   const [items, setItems] = useState<Item[]>([]);
   const [full, setFull] = useState(false);
-  const [over, setOver] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
   const live = useRef(items);
   live.current = items;
   useEffect(() => () => live.current.forEach((i) => i.preview && URL.revokeObjectURL(i.preview)), []);
-
   const patch = (key: string, p: Partial<Item>) => setItems((cur) => cur.map((i) => (i.key === key ? { ...i, ...p } : i)));
   const addFiles = (files: File[]) => {
     setFull(false);
@@ -69,11 +62,6 @@ export function NewRequest({ slug }: { slug: string }) {
     setFull(false);
     setItems((cur) => cur.filter((i) => i.key !== item.key));
   };
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setOver(false);
-    addFiles([...e.dataTransfer.files]);
-  };
   // A screenshot pasted into the message is a file on the clipboard; pasted text stays text.
   const onPaste = (e: ClipboardEvent) => {
     const files = [...e.clipboardData.files];
@@ -82,9 +70,61 @@ export function NewRequest({ slug }: { slug: string }) {
       addFiles(files);
     }
   };
+  return { items, full, addFiles, remove, onPaste, uploading: items.some((i) => i.state === "uploading"), ids: items.filter((i) => i.state === "done" && i.id).map((i) => i.id!) };
+}
 
-  const uploading = items.some((i) => i.state === "uploading");
-  const ids = items.filter((i) => i.state === "done" && i.id).map((i) => i.id!);
+/** The drop zone, the picker and the list of files of `useUploads`. */
+export function UploadBox({ up }: { up: ReturnType<typeof useUploads> }) {
+  const { t } = useTranslation("public");
+  const [over, setOver] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const { items, full, addFiles, remove } = up;
+  return (
+    <div
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); addFiles([...e.dataTransfer.files]); }}
+      data-over={over || undefined}
+      className="rounded-md border border-dashed border-line-strong p-3 transition-colors data-[over]:border-fg-3 data-[over]:bg-hover"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-fg-3">{t("portal.new.drop")}</p>
+        <Button type="button" variant="secondary" size="sm" icon={<Paperclip className="size-3.5" />} disabled={items.length >= MAX_FILES} onClick={() => picker.current?.click()}>
+          {t("portal.new.attach")}
+        </Button>
+        <input ref={picker} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
+      </div>
+      {full && <p className="mt-2 text-xs text-danger-fg" role="alert">{t("portal.new.max_files")}</p>}
+      {items.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2">
+          {items.map((i) => (
+            <li key={i.key} className="flex items-center gap-3 text-sm">
+              {i.preview ? <img src={i.preview} alt="" className="size-10 shrink-0 rounded-sm border border-line object-cover" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-line text-fg-3"><FileText className="size-4" aria-hidden /></span>}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate"><bdi>{i.name}</bdi></span>
+                <span className={`block text-xs ${i.state === "error" ? "text-danger-fg" : "text-fg-3"}`} role={i.state === "error" ? "alert" : undefined}>
+                  {i.state === "uploading" ? t("portal.new.uploading") : i.problem === "too_big" ? t("portal.new.too_big", { name: i.name }) : i.problem === "upload_failed" ? t("portal.new.upload_failed", { name: i.name }) : size(i.size)}
+                </span>
+              </span>
+              <button type="button" aria-label={t("portal.new.remove", { name: i.name })} onClick={() => remove(i)} className="flex size-7 items-center justify-center rounded-sm text-fg-3 hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_3px_var(--focus)]">
+                <X className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function NewRequest({ slug }: { slug: string }) {
+  const { t } = useTranslation("public");
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const up = useUploads(slug);
+  const { uploading, ids } = up;
   const create = useMutation({
     mutationFn: () => customerPortal.create(slug, subject.trim(), body.trim(), ids),
     onSuccess: (ticket) => {
@@ -100,7 +140,7 @@ export function NewRequest({ slug }: { slug: string }) {
     <div className="mx-auto w-full max-w-xl">
       <Link to="/portal/$slug" params={{ slug }} className={`mb-5 inline-block text-sm ${publicTextLink}`}>{t("portal.back_requests")}</Link>
       <h1 className="text-pretty text-2xl font-semibold">{t("portal.new.title")}</h1>
-      <form className="mt-6 flex flex-col gap-4" onSubmit={submit} onPaste={onPaste}>
+      <form className="mt-6 flex flex-col gap-4" onSubmit={submit} onPaste={up.onPaste}>
         {create.isError && <Notice>{t(failure(create.error))}</Notice>}
         <label className="text-sm font-medium">
           {t("portal.new.subject")}
@@ -110,40 +150,7 @@ export function NewRequest({ slug }: { slug: string }) {
           {t("portal.new.message")}
           <Textarea className="mt-1.5 min-h-40" name="body" maxLength={10000} required value={body} onChange={(e) => setBody(e.target.value)} />
         </label>
-        <div
-          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-          onDragLeave={() => setOver(false)}
-          onDrop={onDrop}
-          data-over={over || undefined}
-          className="rounded-md border border-dashed border-line-strong p-3 transition-colors data-[over]:border-fg-3 data-[over]:bg-hover"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-fg-3">{t("portal.new.drop")}</p>
-            <Button type="button" variant="secondary" size="sm" icon={<Paperclip className="size-3.5" />} disabled={items.length >= MAX_FILES} onClick={() => picker.current?.click()}>
-              {t("portal.new.attach")}
-            </Button>
-            <input ref={picker} type="file" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
-          </div>
-          {full && <p className="mt-2 text-xs text-danger-fg" role="alert">{t("portal.new.max_files")}</p>}
-          {items.length > 0 && (
-            <ul className="mt-3 flex flex-col gap-2">
-              {items.map((i) => (
-                <li key={i.key} className="flex items-center gap-3 text-sm">
-                  {i.preview ? <img src={i.preview} alt="" className="size-10 shrink-0 rounded-sm border border-line object-cover" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-line text-fg-3"><FileText className="size-4" aria-hidden /></span>}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate"><bdi>{i.name}</bdi></span>
-                    <span className={`block text-xs ${i.state === "error" ? "text-danger-fg" : "text-fg-3"}`} role={i.state === "error" ? "alert" : undefined}>
-                      {i.state === "uploading" ? t("portal.new.uploading") : i.problem === "too_big" ? t("portal.new.too_big", { name: i.name }) : i.problem === "upload_failed" ? t("portal.new.upload_failed", { name: i.name }) : size(i.size)}
-                    </span>
-                  </span>
-                  <button type="button" aria-label={t("portal.new.remove", { name: i.name })} onClick={() => remove(i)} className="flex size-7 items-center justify-center rounded-sm text-fg-3 hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_3px_var(--focus)]">
-                    <X className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <UploadBox up={up} />
         <Button variant="primary" size="lg" type="submit" loading={create.isPending} disabled={!subject.trim() || !body.trim() || uploading || create.isPending}>
           {t("portal.new.send")}
         </Button>

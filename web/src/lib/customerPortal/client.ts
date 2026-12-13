@@ -1,7 +1,7 @@
 import { ApiError, send } from "@/lib/api/client";
 import { config } from "@/lib/config";
 import { queryClient } from "@/lib/queryClient";
-import type { CustomerToken, CustomerLogin, HelpHome, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page } from "./types";
+import type { CustomerToken, CustomerLogin, HelpHome, PortalConfig, CustomerTicket, CustomerMessage, CustomerUpload, Page, ServiceSummary, ServiceForm, CatalogOption, ServiceRequestBody } from "./types";
 
 let accessToken: string | null = null;
 let activeSlug: string | null = null;
@@ -116,6 +116,12 @@ export const customerPortal = {
     authed<CustomerTicket>(slug, "/v1/customer/portal/tickets", { workspace_slug: slug, subject, body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),
   /** Uploads one file for a request; the answer's id goes in the request's attachment ids. */
   upload: (slug: string, file: File) => uploadFile(slug, file),
+  services: (slug: string) => authed<{ data: ServiceSummary[] }>(slug, "/v1/customer/portal/services"),
+  service: (slug: string, service: string) => authed<ServiceForm>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}`),
+  /** The catalog items a field offers, narrowed by the product and the sibling item chosen so far. */
+  serviceOptions: (slug: string, service: string, field: string, product = "", withCode = "") =>
+    authed<{ data: CatalogOption[] }>(slug, `/v1/customer/portal/services/${encodeURIComponent(service)}/options?${new URLSearchParams({ field, product, with: withCode })}`),
+  createService: (slug: string, body: ServiceRequestBody) => authed<CustomerTicket>(slug, "/v1/customer/portal/service-requests", { workspace_slug: slug, ...body }),
   reply: (slug: string, id: string, body: string, attachmentIds: string[] = []) =>
     authed<CustomerMessage>(slug, `/v1/customer/portal/tickets/${encodeURIComponent(id)}/messages`, { body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) }),
 };
