@@ -164,6 +164,59 @@
         "label": "Número lógico",
         "type": "identifier",
         "identifier_of": "authorizer"
+       },
+       {
+        "key": "terminal_logico",
+        "label": "Terminal lógico",
+        "type": "identifier",
+        "identifier_of": "authorizer"
+       }
+      ]
+     },
+     {
+      "key": "multibandeiras",
+      "label": "Multibandeiras",
+      "type": "group",
+      "view": "routing",
+      "min_rows": 0,
+      "max_rows": 200,
+      "unique_by": "brand",
+      "help": "Opcional. Bandeiras que você não configurar ficam sem roteamento definido neste pedido.",
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "novo"
+        ]
+       },
+       {
+        "field": "/product",
+        "in": [
+         "SITEF"
+        ]
+       }
+      ],
+      "fields": [
+       {
+        "key": "brand",
+        "label": "Bandeira",
+        "type": "catalog",
+        "required": true,
+        "catalog": {
+         "kind": "brand"
+        }
+       },
+       {
+        "key": "authorizer",
+        "label": "Autorizadora",
+        "type": "catalog",
+        "required": true,
+        "catalog": {
+         "kind": "authorizer",
+         "product_field": "product",
+         "link_kind": "brand_authorizer",
+         "with_field": "brand"
+        }
        }
       ]
      },
@@ -209,17 +262,9 @@
    "team": "Suporte N2",
    "position": 20,
    "schema": {
+    "product": "SITEF",
     "notice": "Bandeiras que você não listar mantêm a configuração atual. Para remover o roteamento de uma bandeira, escolha Nenhum.",
     "fields": [
-     {
-      "key": "product",
-      "label": "Produto",
-      "type": "catalog",
-      "required": true,
-      "catalog": {
-       "kind": "product"
-      }
-     },
      {
       "key": "cnpj",
       "label": "CNPJ do estabelecimento",
@@ -233,16 +278,8 @@
       "type": "group",
       "required": true,
       "min_rows": 1,
-      "max_rows": 50,
+      "max_rows": 200,
       "unique_by": "brand",
-      "visible_if": [
-       {
-        "field": "/product",
-        "in": [
-         "SITEF"
-        ]
-       }
-      ],
       "fields": [
        {
         "key": "brand",
@@ -269,24 +306,6 @@
       ]
      },
      {
-      "key": "routes_text",
-      "label": "Bandeiras e autorizadoras desejadas",
-      "type": "long_text",
-      "required": true,
-      "help": "Para este produto ainda não há catálogo verificado de compatibilidade. Descreva o que precisa e a equipe valida.",
-      "max_length": 2000,
-      "visible_if": [
-       {
-        "field": "/product",
-        "in": [
-         "DTEF",
-         "PAYGO",
-         "POS_PIN"
-        ]
-       }
-      ]
-     },
-     {
       "key": "observacoes",
       "label": "Observações",
       "type": "long_text",
@@ -304,16 +323,8 @@
    "team": "Suporte N2",
    "position": 30,
    "schema": {
+    "product": "SITEF",
     "fields": [
-     {
-      "key": "product",
-      "label": "Produto",
-      "type": "catalog",
-      "required": true,
-      "catalog": {
-       "kind": "product"
-      }
-     },
      {
       "key": "cnpj",
       "label": "CNPJ do estabelecimento",
@@ -330,64 +341,25 @@
        "kind": "authorizer",
        "product_field": "product",
        "link_kind": "brand_authorizer"
-      },
-      "visible_if": [
-       {
-        "field": "/product",
-        "in": [
-         "SITEF"
-        ]
-       }
-      ]
+      }
      },
      {
-      "key": "authorizer_text",
-      "label": "Autorizadora",
-      "type": "text",
-      "required": true,
-      "help": "Para este produto ainda não há catálogo verificado de compatibilidade. Descreva o que precisa e a equipe valida.",
-      "visible_if": [
-       {
-        "field": "/product",
-        "in": [
-         "DTEF",
-         "PAYGO",
-         "POS_PIN"
-        ]
-       }
-      ]
+      "key": "estabelecimento",
+      "label": "Código do estabelecimento",
+      "type": "identifier",
+      "identifier_of": "authorizer"
      },
      {
       "key": "numero_logico",
-      "label": "Novo número lógico",
+      "label": "Número lógico",
       "type": "identifier",
-      "required": true,
-      "identifier_of": "authorizer",
-      "visible_if": [
-       {
-        "field": "/product",
-        "in": [
-         "SITEF"
-        ]
-       }
-      ]
+      "identifier_of": "authorizer"
      },
      {
-      "key": "numero_logico_texto",
-      "label": "Novo número lógico",
-      "type": "text",
-      "required": true,
-      "visible_if": [
-       {
-        "field": "/product",
-        "in": [
-         "DTEF",
-         "PAYGO",
-         "POS_PIN"
-        ]
-       }
-      ],
-      "pattern": "^[A-Za-z0-9._-]{3,40}$"
+      "key": "terminal_logico",
+      "label": "Terminal lógico",
+      "type": "identifier",
+      "identifier_of": "authorizer"
      },
      {
       "key": "observacoes",

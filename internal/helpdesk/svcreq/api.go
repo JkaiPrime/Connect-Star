@@ -105,8 +105,12 @@ func (b SvcCatalogBundle) check() error {
 	for _, it := range b.Items {
 		if ids, ok := it.Attrs["identifiers"].(map[string]any); ok {
 			for k, v := range ids {
-				pat, _ := v.(string)
-				if _, err := compile(pat); err != nil {
+				pat, isStr := v.(string)
+				if !isStr {
+					return fmt.Errorf("item %s: identifier %q is a pattern, or empty for any text", it.Code, k)
+				}
+				// An empty pattern says the identifier is required and free text; anything else must be anchored.
+				if _, err := compile(pat); pat != "" && err != nil {
 					return fmt.Errorf("item %s: identifier %q needs an anchored pattern of at most 200 characters that compiles", it.Code, k)
 				}
 			}
@@ -189,6 +193,11 @@ func conflict(err error) error {
 
 // referenceErrors checks that every catalog kind a schema names exists in the catalog.
 func referenceErrors(s SvcFormSchema, cat *Catalog) error {
+	if s.Product != "" {
+		if _, ok := cat.SvcCatalogItem("product", s.Product); !ok {
+			return fmt.Errorf("the product %q is not in the catalog", s.Product)
+		}
+	}
 	var walk func(fs []SvcFormField) error
 	walk = func(fs []SvcFormField) error {
 		for _, f := range fs {

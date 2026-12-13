@@ -26,6 +26,9 @@ const (
 type SvcFormSchema struct {
 	Notice string         `json:"notice,omitempty" maxLength:"1000"`
 	Fields []SvcFormField `json:"fields" minItems:"1" maxItems:"40"`
+	// Product pins the TEF product of a form that serves one: the server supplies it from this trusted
+	// definition, the customer chooses nothing, and a submitted product that differs is refused.
+	Product string `json:"product,omitempty" pattern:"^[A-Z0-9_]{1,20}$"`
 }
 
 // Field is one question. Keys are stable identifiers: submitted values and history use them.
@@ -40,18 +43,20 @@ type SvcFormField struct {
 	// Catalog ties a catalog field to a reference catalog kind. ProductField (a sibling or top-level
 	// select field) narrows authorizers to that product; WithField (a sibling in the same row)
 	// narrows them to the brand picked there; AllowRemove admits the catalog's "remove" value.
-	Catalog      *SvcCatalogRef `json:"catalog,omitempty"`
-	VisibleIf    []SvcFieldCond `json:"visible_if,omitempty" maxItems:"4" doc:"All conditions must hold"`
-	RequiredIf   *SvcFieldCond  `json:"required_if,omitempty"`
-	Min          *int           `json:"min,omitempty"`
-	Max          *int           `json:"max,omitempty"`
-	MaxLength    int            `json:"max_length,omitempty" maximum:"5000"`
-	Pattern      string         `json:"pattern,omitempty" maxLength:"200" doc:"Anchored regular expression"`
-	Fields       []SvcFormField `json:"fields,omitempty" maxItems:"12"`
-	MinRows      int            `json:"min_rows,omitempty"`
-	MaxRows      int            `json:"max_rows,omitempty" maximum:"50"`
-	UniqueBy     string         `json:"unique_by,omitempty" doc:"A child key whose value may appear once across rows"`
-	IdentifierOf string         `json:"identifier_of,omitempty" doc:"identifier fields: the sibling catalog field whose item carries the rule"`
+	Catalog    *SvcCatalogRef `json:"catalog,omitempty"`
+	VisibleIf  []SvcFieldCond `json:"visible_if,omitempty" maxItems:"4" doc:"All conditions must hold"`
+	RequiredIf *SvcFieldCond  `json:"required_if,omitempty"`
+	Min        *int           `json:"min,omitempty"`
+	Max        *int           `json:"max,omitempty"`
+	MaxLength  int            `json:"max_length,omitempty" maximum:"5000"`
+	Pattern    string         `json:"pattern,omitempty" maxLength:"200" doc:"Anchored regular expression"`
+	Fields     []SvcFormField `json:"fields,omitempty" maxItems:"12"`
+	MinRows    int            `json:"min_rows,omitempty"`
+	MaxRows    int            `json:"max_rows,omitempty" maximum:"200"`
+	UniqueBy   string         `json:"unique_by,omitempty" doc:"A child key whose value may appear once across rows"`
+	// View asks the portal to draw a group as a routing matrix (brands down, one authorizer each) instead of rows.
+	View         string `json:"view,omitempty" enum:"routing"`
+	IdentifierOf string `json:"identifier_of,omitempty" doc:"identifier fields: the sibling catalog field whose item carries the rule"`
 }
 
 type SvcFieldOption struct {

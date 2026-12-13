@@ -27,9 +27,10 @@ type serviceForm struct {
 	Form    svcreq.SvcFormSchema `json:"schema"`
 }
 type serviceOption struct {
-	Code        string            `json:"code"`
-	Label       string            `json:"label"`
-	Identifiers map[string]string `json:"identifiers,omitempty" doc:"Format rules the catalog defines for this choice, by identifier key"`
+	Code             string            `json:"code"`
+	Label            string            `json:"label"`
+	Identifiers      map[string]string `json:"identifiers,omitempty" doc:"The identifiers this choice needs, by key, each with the format rule the catalog defines (empty: any text)"`
+	IdentifierLabels map[string]string `json:"identifier_labels,omitempty" doc:"Business labels of those identifiers where they differ from the form's"`
 }
 
 // offered loads a definition a customer may start, or a 404: inactive, hidden and missing ones answer alike.
@@ -42,6 +43,11 @@ func (s *service) offered(ctx context.Context, p *auth.Principal, slug string) (
 }
 
 // findField locates a catalog field by its path: key, or group.key.
+// SvcCompatibility lists, per brand, the authorizer codes it may be routed to.
+type SvcCompatibility struct {
+	Brands map[string][]string `json:"brands"`
+}
+
 func findField(fs []svcreq.SvcFormField, path string) *svcreq.SvcFormField {
 	head, rest, nested := strings.Cut(path, ".")
 	for i := range fs {
@@ -109,6 +115,9 @@ func (s *service) registerServices(api huma.API) {
 			if f == nil || f.Catalog == nil {
 				return nil, httpx.NotFound("Field")
 			}
+			if def.Form.Product != "" {
+				in.Product = def.Form.Product // the definition's product, whatever the browser asks
+			}
 			cat, err := svcreq.CatalogFor(ctx, s.d.DB.Pool, p.WorkspaceID, def)
 			if err != nil {
 				return nil, httpx.Wrap(err)
@@ -127,9 +136,68 @@ func (s *service) registerServices(api huma.API) {
 						}
 					}
 				}
+				if ls, ok := it.Attrs["identifier_labels"].(map[string]any); ok {
+					o.IdentifierLabels = map[string]string{}
+					for k, v := range ls {
+						if l, ok := v.(string); ok {
+							o.IdentifierLabels[k] = l
+						}
+					}
+				}
 				out = append(out, o)
 			}
 			return &struct{ Body httpx.Page[serviceOption] }{httpx.Page[serviceOption]{Data: out}}, nil
+		})
+
+	huma.Register(api, s.operation("customer-portal-service-compatibility", http.MethodGet, prefix+"/{slug}/compatibility", "Which authorizers each brand allows, for a routing field", false),
+		func(ctx context.Context, in *struct {
+			Slug         string `path:"slug" maxLength:"60"`
+			SvcFormField string `query:"field" minLength:"1" maxLength:"80" doc:"Path of the authorizer field of a routing group"`
+			Product      string `query:"product" maxLength:"40"`
+		}) (*struct{ Body SvcCompatibility }, error) {
+			p, err := auth.RequireCustomer(ctx)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			def, err := s.offered(ctx, p, in.Slug)
+			if err != nil {
+				return nil, err
+			}
+			f := findField(def.Form.Fields, in.SvcFormField)
+			if f == nil || f.Catalog == nil || f.Catalog.WithField == "" {
+				return nil, httpx.NotFound("Field")
+			}
+			if def.Form.Product != "" {
+				in.Product = def.Form.Product
+			}
+			// The brand kind is the one of the sibling the authorizer depends on.
+			parent := findField(def.Form.Fields, strings.TrimSuffix(in.SvcFormField, "."+f.Key))
+			var brand *svcreq.SvcFormField
+			if parent != nil {
+				for i := range parent.Fields {
+					if parent.Fields[i].Key == f.Catalog.WithField {
+						brand = &parent.Fields[i]
+					}
+				}
+			}
+			if brand == nil || brand.Catalog == nil {
+				return nil, httpx.NotFound("Field")
+			}
+			cat, err := svcreq.CatalogFor(ctx, s.d.DB.Pool, p.WorkspaceID, def)
+			if err != nil {
+				return nil, httpx.Wrap(err)
+			}
+			out := SvcCompatibility{Brands: map[string][]string{}}
+			for _, b := range cat.Items(brand.Catalog.Kind) {
+				codes := []string{}
+				for _, a := range cat.Items(f.Catalog.Kind) {
+					if cat.Allowed(*f.Catalog, a, in.Product, b.Code) {
+						codes = append(codes, a.Code)
+					}
+				}
+				out.Brands[b.Code] = codes
+			}
+			return &struct{ Body SvcCompatibility }{out}, nil
 		})
 
 	create := s.operation("customer-portal-create-service-request", http.MethodPost, "/v1/customer/portal/service-requests", "Send a structured request", false)

@@ -2,6 +2,7 @@ package svcreq
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"net/mail"
 	"regexp"
@@ -46,6 +47,20 @@ type ValidationResult struct {
 // required field must be present; catalog choices must be allowed for the chosen product.
 func Validate(s SvcFormSchema, cat *Catalog, in map[string]any) (ValidationResult, []FieldIssue) {
 	v := &validator{cat: cat, res: ValidationResult{Clean: map[string]any{}, Sensitive: map[string]string{}}}
+	if s.Product != "" {
+		// The product comes from the definition, never from the browser; anything else is refused.
+		if got, ok := in["product"]; ok && str(got) != s.Product {
+			return ValidationResult{}, []FieldIssue{{"product", "unsupported"}}
+		}
+		in = maps.Clone(in)
+		in["product"] = s.Product
+		label := s.Product
+		if it, ok := cat.SvcCatalogItem("product", s.Product); ok {
+			label = it.Label
+		}
+		v.res.Clean["product"] = s.Product
+		v.res.SvcRequestDisplay.Rows = append(v.res.SvcRequestDisplay.Rows, SvcDisplayRow{Key: "product", Label: "Produto", Value: label})
+	}
 	v.fields(s.Fields, in, in, "", v.res.Clean)
 	if len(v.errs) > 0 {
 		return ValidationResult{}, v.errs
@@ -227,9 +242,6 @@ func (v *validator) scalar(f SvcFormField, val string, raw any, top, row map[str
 	return bad("invalid")
 }
 
-// genericIdentifier is the shape of a required identifier the catalog has no rule for.
-const genericIdentifier = `^[A-Za-z0-9._-]{3,40}$`
-
 var monthRE = regexp.MustCompile(`^20[0-9]{2}-(0[1-9]|1[0-2])$`)
 
 var (
@@ -285,7 +297,9 @@ func (v *validator) catalogValue(f SvcFormField, val string, top, row map[string
 	return it.Code, it.Label, true
 }
 
-// identifier reads an identifier field only when the chosen catalog item defines a rule for its key.
+// identifier reads an identifier field only when the chosen catalog item lists its key under "identifiers":
+// the item's metadata, not the form, says which identifiers an authorizer needs. An empty pattern means
+// any non-blank string; values stay strings, so leading zeros survive.
 func (v *validator) identifier(f SvcFormField, siblings []SvcFormField, row map[string]any, path string, out map[string]any) {
 	var ref *SvcFormField
 	for i := range siblings {
@@ -301,25 +315,34 @@ func (v *validator) identifier(f SvcFormField, siblings []SvcFormField, row map[
 		return
 	}
 	rules, _ := it.Attrs["identifiers"].(map[string]any)
-	pat, _ := rules[f.Key].(string)
-	if pat == "" {
-		if !f.Required {
-			return
-		}
-		pat = genericIdentifier
+	pat, applies := rules[f.Key].(string)
+	if !applies {
+		return
 	}
 	val := strings.TrimSpace(str(row[f.Key]))
 	if val == "" {
 		v.fail(path, "required")
 		return
 	}
-	if re, err := compile(pat); err != nil || len(val) > 80 || !re.MatchString(val) {
+	if len(val) > 80 {
 		v.fail(path, "invalid")
 		return
 	}
+	if pat != "" {
+		if re, err := compile(pat); err != nil || !re.MatchString(val) {
+			v.fail(path, "invalid")
+			return
+		}
+	}
 	out[f.Key] = val
 	if !strings.Contains(path, ".") {
-		v.res.SvcRequestDisplay.Rows = append(v.res.SvcRequestDisplay.Rows, SvcDisplayRow{Key: f.Key, Label: f.Label, Value: val})
+		label := f.Label
+		if labels, _ := it.Attrs["identifier_labels"].(map[string]any); labels != nil {
+			if l, ok := labels[f.Key].(string); ok && l != "" {
+				label = l
+			}
+		}
+		v.res.SvcRequestDisplay.Rows = append(v.res.SvcRequestDisplay.Rows, SvcDisplayRow{Key: f.Key, Label: label, Value: val})
 	}
 }
 
@@ -331,7 +354,7 @@ func (v *validator) group(f SvcFormField, top map[string]any, raw any, required 
 		}
 		return
 	}
-	if (f.MaxRows > 0 && len(rows) > f.MaxRows) || len(rows) > 50 || (f.MinRows > 0 && len(rows) < f.MinRows) {
+	if (f.MaxRows > 0 && len(rows) > f.MaxRows) || len(rows) > 200 || (f.MinRows > 0 && len(rows) < f.MinRows) {
 		v.fail(path, "out_of_range")
 		return
 	}

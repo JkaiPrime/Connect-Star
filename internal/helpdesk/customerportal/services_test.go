@@ -52,7 +52,7 @@ func submit(e *hdtest.Env, ws hdtest.WS, a hdtest.Auth, service string, version 
 func credValues() map[string]any {
 	return map[string]any{"request_type": "novo", "product": "SITEF", "cnpj": "11.222.333/0001-81", "razao_social": "Loja Ltda", "pdvs": 3,
 		"responsavel_nome": "Maria Souza", "responsavel_cpf": cpf, "responsavel_email": "maria@example.com", "responsavel_telefone": "(11) 91234-5678",
-		"acquirers": []any{map[string]any{"authorizer": "STONE", "estabelecimento": "123456789", "numero_logico": strings.Repeat("a", 32)}, map[string]any{"authorizer": "ADIQ"}}}
+		"acquirers": []any{map[string]any{"authorizer": "STONE", "estabelecimento": "123456789", "numero_logico": strings.Repeat("a", 32)}, map[string]any{"authorizer": "ADIQ", "numero_logico": "000123"}}}
 }
 
 func TestServiceRequestFlow(t *testing.T) {
@@ -409,4 +409,74 @@ func TestConcurrentImportsAreSerializedAndIdempotent(t *testing.T) {
 	if active || kept != team || versionsOfDef != 1 {
 		t.Fatalf("re-import changed the definition: active=%v team=%v versions=%d", active, kept, versionsOfDef)
 	}
+}
+
+// The configuration services are SiTef only, decided by the definition: no product travels from the browser, a
+// different one is refused, and the options and compatibility the portal reads follow the definition's product.
+func TestSiTefOnlyServicesCannotBeBypassed(t *testing.T) {
+	e, ws, a, _ := serviceSession(t)
+	for _, slug := range []string{"numero-logico", "roteamento-bandeiras"} {
+		var form struct {
+			Version int
+			Schema  struct {
+				Product string
+				Fields  []struct{ Key string }
+			}
+		}
+		e.Do("GET", "/v1/customer/portal/services/"+slug, a, nil).Want(t, 200).JSON(t, &form)
+		if form.Schema.Product != "SITEF" {
+			t.Fatalf("%s product: %q", slug, form.Schema.Product)
+		}
+		for _, f := range form.Schema.Fields {
+			if f.Key == "product" {
+				t.Fatalf("%s offers a product field", slug)
+			}
+		}
+	}
+	var nl struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/numero-logico", a, nil).Want(t, 200).JSON(t, &nl)
+	ok := map[string]any{"cnpj": "11222333000181", "authorizer": "ADIQ", "numero_logico": "000123"}
+	for _, p := range []string{"DTEF", "PAYGO", "POS_PIN", "SITEFX"} {
+		bad := map[string]any{"cnpj": "11222333000181", "authorizer": "ADIQ", "numero_logico": "000123", "product": p}
+		submit(e, ws, a, "numero-logico", nl.Version, "np-"+p+"-0001", bad).Want(t, 422)
+	}
+	var created struct{ ID uuid.UUID }
+	submit(e, ws, a, "numero-logico", nl.Version, "np-ok-0001", ok).Want(t, 201).JSON(t, &created)
+	var product string
+	e.Scalar(`SELECT submitted->>'product' FROM service_requests WHERE ticket_id = $1`, &product, created.ID)
+	if product != "SITEF" {
+		t.Fatalf("stored product %q", product)
+	}
+	// Options and compatibility answer for SiTef even when the browser asks for another product.
+	var opts struct{ Data []struct{ Code string } }
+	e.Do("GET", "/v1/customer/portal/services/numero-logico/options?field=authorizer&product=DTEF", a, nil).Want(t, 200).JSON(t, &opts)
+	if len(opts.Data) < 50 {
+		t.Fatalf("authorizers offered for the service's product: %d", len(opts.Data))
+	}
+	var rb struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/roteamento-bandeiras", a, nil).Want(t, 200).JSON(t, &rb)
+	var compat struct{ Brands map[string][]string }
+	e.Do("GET", "/v1/customer/portal/services/roteamento-bandeiras/compatibility?field=routes.authorizer&product=DTEF", a, nil).Want(t, 200).JSON(t, &compat)
+	if len(compat.Brands) != 132 {
+		t.Fatalf("brands in the matrix: %d", len(compat.Brands))
+	}
+	routed := 0
+	for _, authorizers := range compat.Brands {
+		if len(authorizers) > 0 {
+			routed++
+		}
+	}
+	if routed != 132 {
+		t.Fatalf("every brand has a compatible authorizer: %d", routed)
+	}
+	// The routing service refuses a product too.
+	submit(e, ws, a, "roteamento-bandeiras", rb.Version, "rt-bad-0001", map[string]any{"cnpj": "11222333000181", "product": "DTEF",
+		"routes": []any{map[string]any{"brand": "VISA_CREDITO", "authorizer": "ADIQ"}}}).Want(t, 422)
+	// The credentialing form offers multibrand routing for SiTef and takes its compatibility from the catalog.
+	var cred struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/credenciamento", a, nil).Want(t, 200).JSON(t, &cred)
+	e.Do("GET", "/v1/customer/portal/services/credenciamento/compatibility?field=multibandeiras.authorizer&product=SITEF", a, nil).Want(t, 200)
+	v := credValues()
+	v["multibandeiras"] = []any{map[string]any{"brand": "VISA_CREDITO", "authorizer": "STONE"}}
+	submit(e, ws, a, "credenciamento", cred.Version, "mb-ok-0001", v).Want(t, 201)
 }

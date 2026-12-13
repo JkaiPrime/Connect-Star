@@ -9,7 +9,11 @@
 "backend/src/main/resources/db/migration/V18__restore_brand_acquirer_routing_catalog.sql": "09812b442c7a6b41695dcf44f6639e91598037c3dcc5e7901a3f4803f8ce6858",
 "docs/gate/catalog-restore/standard_authorizers.json": "967183223d30752605f9eff2fd2328a19a01b2b1590d5f790847b1449977726e",
 "docs/gate/catalog-restore/cardse_products.json": "43001bce4d7ce47d0a6fa74006aafd70c9f3c81a1f46e0ae2524c821645c1d73",
-"AutoConfigSiTEF/logic_number_validator/validate_logic_number.py": "ac1ef3989b81106edfb2ca34d87364fd472d2de09847f854304dee4f35425092"
+"AutoConfigSiTEF/logic_number_validator/validate_logic_number.py": "ac1ef3989b81106edfb2ca34d87364fd472d2de09847f854304dee4f35425092",
+"backend/src/main/resources/db/migration/V13__cardse_product_model.sql": "21f8936a8dec4a15c083a9648fdff7792b19d840fe8d575ea26639ffad98e792",
+"backend/src/main/resources/db/migration/V21__company_acquirer_logical.sql": "c276e086d60cb6e80dcea684cca2703d271a334e6a48c53cf057ff8464683e5c",
+"backend/src/main/java/com/tefway/portal/modules/LogicalValueValidator.java": "ee8bfe6faa672a4e603e050399275d154af8c4db24651a3ff6a6804d4ccd1463",
+"backend/src/main/java/com/tefway/portal/configuration/CompanyAcquirerConfiguration.java": "cafc1fc0482b87b8e8d3ad78b1bfb314e1a770dd09b665a82e1b27f8aa9829af"
 },
 "notes": [
 "Relações V4 (MANUAL, ilustrativas) não importadas.",
@@ -848,7 +852,10 @@
 "sitef_code": "309",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -859,7 +866,10 @@
 "sitef_code": "333",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -870,7 +880,10 @@
 "sitef_code": "328",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -896,7 +909,10 @@
 "sitef_code": "325",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -937,7 +953,10 @@
 "sitef_code": "206",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -961,7 +980,10 @@
 "sitef_code": "302",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1002,7 +1024,10 @@
 "sitef_code": "334",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1043,7 +1068,10 @@
 "sitef_code": "52",
 "global_products": [
 "SITEF"
-]
+],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1069,7 +1097,10 @@
 "sitef_code": "271",
 "sub_code": "6019",
 "global_products": [],
-"module_code": "M096"
+"module_code": "M096",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1080,7 +1111,10 @@
 "sitef_code": "271",
 "sub_code": "0014",
 "global_products": [],
-"module_code": "M084"
+"module_code": "M084",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1091,7 +1125,10 @@
 "sitef_code": "271",
 "sub_code": "0025",
 "global_products": [],
-"module_code": "M171"
+"module_code": "M171",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1102,7 +1139,10 @@
 "sitef_code": "271",
 "sub_code": "0032",
 "global_products": [],
-"module_code": "M153"
+"module_code": "M153",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1113,7 +1153,10 @@
 "sitef_code": "271",
 "sub_code": "0033",
 "global_products": [],
-"module_code": "M191"
+"module_code": "M191",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1124,7 +1167,10 @@
 "sitef_code": "271",
 "sub_code": "0027",
 "global_products": [],
-"module_code": "M114"
+"module_code": "M114",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1135,7 +1181,10 @@
 "sitef_code": "271",
 "sub_code": "0035",
 "global_products": [],
-"module_code": "M159"
+"module_code": "M159",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1146,7 +1195,10 @@
 "sitef_code": "271",
 "sub_code": "0036",
 "global_products": [],
-"module_code": "M090"
+"module_code": "M090",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1157,7 +1209,10 @@
 "sitef_code": "271",
 "sub_code": "0040",
 "global_products": [],
-"module_code": "M148"
+"module_code": "M148",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1168,7 +1223,10 @@
 "sitef_code": "271",
 "sub_code": "0041",
 "global_products": [],
-"module_code": "M133"
+"module_code": "M133",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1179,7 +1237,10 @@
 "sitef_code": "271",
 "sub_code": "0042",
 "global_products": [],
-"module_code": "M083"
+"module_code": "M083",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1190,7 +1251,10 @@
 "sitef_code": "271",
 "sub_code": "0046",
 "global_products": [],
-"module_code": "M111"
+"module_code": "M111",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1201,7 +1265,10 @@
 "sitef_code": "271",
 "sub_code": "0047",
 "global_products": [],
-"module_code": "M048"
+"module_code": "M048",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1212,7 +1279,10 @@
 "sitef_code": "271",
 "sub_code": "0050",
 "global_products": [],
-"module_code": "M049"
+"module_code": "M049",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1223,7 +1293,10 @@
 "sitef_code": "271",
 "sub_code": "0051",
 "global_products": [],
-"module_code": "M185"
+"module_code": "M185",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1234,7 +1307,10 @@
 "sitef_code": "271",
 "sub_code": "0053",
 "global_products": [],
-"module_code": "M061"
+"module_code": "M061",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1245,7 +1321,10 @@
 "sitef_code": "271",
 "sub_code": "0054",
 "global_products": [],
-"module_code": "M043"
+"module_code": "M043",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1256,7 +1335,10 @@
 "sitef_code": "271",
 "sub_code": "0056",
 "global_products": [],
-"module_code": "M125"
+"module_code": "M125",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1267,7 +1349,10 @@
 "sitef_code": "271",
 "sub_code": "0057",
 "global_products": [],
-"module_code": "M014"
+"module_code": "M014",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1278,7 +1363,15 @@
 "sitef_code": "271",
 "sub_code": "0147",
 "global_products": [],
-"module_code": "M118"
+"module_code": "M118",
+"identifiers": {
+"estabelecimento": "",
+"terminal_logico": ""
+},
+"identifier_labels": {
+"estabelecimento": "Estabelecimento",
+"terminal_logico": "Terminal Lógico"
+}
 }
 },
 {
@@ -1289,7 +1382,10 @@
 "sitef_code": "271",
 "sub_code": "0061",
 "global_products": [],
-"module_code": "M099"
+"module_code": "M099",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1300,7 +1396,10 @@
 "sitef_code": "271",
 "sub_code": "0062",
 "global_products": [],
-"module_code": "M182"
+"module_code": "M182",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1311,7 +1410,10 @@
 "sitef_code": "271",
 "sub_code": "0063",
 "global_products": [],
-"module_code": "M007"
+"module_code": "M007",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1322,7 +1424,10 @@
 "sitef_code": "271",
 "sub_code": "0073",
 "global_products": [],
-"module_code": "M030"
+"module_code": "M030",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1333,7 +1438,10 @@
 "sitef_code": "271",
 "sub_code": "0074",
 "global_products": [],
-"module_code": "M190"
+"module_code": "M190",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1344,7 +1452,10 @@
 "sitef_code": "271",
 "sub_code": "0075",
 "global_products": [],
-"module_code": "M055"
+"module_code": "M055",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1355,7 +1466,10 @@
 "sitef_code": "271",
 "sub_code": "0078",
 "global_products": [],
-"module_code": "M089"
+"module_code": "M089",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1366,7 +1480,10 @@
 "sitef_code": "271",
 "sub_code": "0079",
 "global_products": [],
-"module_code": "M140"
+"module_code": "M140",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1377,7 +1494,10 @@
 "sitef_code": "271",
 "sub_code": "0080",
 "global_products": [],
-"module_code": "M117"
+"module_code": "M117",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1388,7 +1508,10 @@
 "sitef_code": "271",
 "sub_code": "0088",
 "global_products": [],
-"module_code": "M116"
+"module_code": "M116",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1399,7 +1522,10 @@
 "sitef_code": "271",
 "sub_code": "0110",
 "global_products": [],
-"module_code": "M110"
+"module_code": "M110",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1410,7 +1536,10 @@
 "sitef_code": "271",
 "sub_code": "0121",
 "global_products": [],
-"module_code": "M109"
+"module_code": "M109",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1421,7 +1550,10 @@
 "sitef_code": "271",
 "sub_code": "0122",
 "global_products": [],
-"module_code": "M086"
+"module_code": "M086",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1432,7 +1564,10 @@
 "sitef_code": "271",
 "sub_code": "0132",
 "global_products": [],
-"module_code": "M052"
+"module_code": "M052",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1443,7 +1578,10 @@
 "sitef_code": "271",
 "sub_code": "0134",
 "global_products": [],
-"module_code": "M132"
+"module_code": "M132",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1454,7 +1592,10 @@
 "sitef_code": "271",
 "sub_code": "0135",
 "global_products": [],
-"module_code": "M136"
+"module_code": "M136",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1465,7 +1606,10 @@
 "sitef_code": "271",
 "sub_code": "0138",
 "global_products": [],
-"module_code": "M033"
+"module_code": "M033",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1476,7 +1620,10 @@
 "sitef_code": "271",
 "sub_code": "0140",
 "global_products": [],
-"module_code": "M138"
+"module_code": "M138",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1487,7 +1634,10 @@
 "sitef_code": "271",
 "sub_code": "0146",
 "global_products": [],
-"module_code": "M120"
+"module_code": "M120",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1498,7 +1648,10 @@
 "sitef_code": "271",
 "sub_code": "0149",
 "global_products": [],
-"module_code": "M113"
+"module_code": "M113",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1509,7 +1662,10 @@
 "sitef_code": "271",
 "sub_code": "0150",
 "global_products": [],
-"module_code": "M077"
+"module_code": "M077",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1520,7 +1676,10 @@
 "sitef_code": "271",
 "sub_code": "0151",
 "global_products": [],
-"module_code": "M137"
+"module_code": "M137",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1531,7 +1690,10 @@
 "sitef_code": "271",
 "sub_code": "0152",
 "global_products": [],
-"module_code": "M144"
+"module_code": "M144",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1542,7 +1704,10 @@
 "sitef_code": "271",
 "sub_code": "0159",
 "global_products": [],
-"module_code": "M152"
+"module_code": "M152",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1553,7 +1718,10 @@
 "sitef_code": "271",
 "sub_code": "0160",
 "global_products": [],
-"module_code": "M155"
+"module_code": "M155",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1564,7 +1732,10 @@
 "sitef_code": "271",
 "sub_code": "0161",
 "global_products": [],
-"module_code": "M002"
+"module_code": "M002",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1575,7 +1746,10 @@
 "sitef_code": "271",
 "sub_code": "0162",
 "global_products": [],
-"module_code": "M038"
+"module_code": "M038",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1586,7 +1760,10 @@
 "sitef_code": "271",
 "sub_code": "0163",
 "global_products": [],
-"module_code": "M011"
+"module_code": "M011",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1597,7 +1774,10 @@
 "sitef_code": "271",
 "sub_code": "0164",
 "global_products": [],
-"module_code": "M064"
+"module_code": "M064",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1608,7 +1788,10 @@
 "sitef_code": "271",
 "sub_code": "0165",
 "global_products": [],
-"module_code": "M051"
+"module_code": "M051",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1619,7 +1802,10 @@
 "sitef_code": "271",
 "sub_code": "0167",
 "global_products": [],
-"module_code": "M167"
+"module_code": "M167",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1630,7 +1816,10 @@
 "sitef_code": "271",
 "sub_code": "0183",
 "global_products": [],
-"module_code": "M135"
+"module_code": "M135",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1641,7 +1830,10 @@
 "sitef_code": "271",
 "sub_code": "0184",
 "global_products": [],
-"module_code": "M088"
+"module_code": "M088",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1652,7 +1844,10 @@
 "sitef_code": "271",
 "sub_code": "0185",
 "global_products": [],
-"module_code": "M024"
+"module_code": "M024",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1663,7 +1858,10 @@
 "sitef_code": "271",
 "sub_code": "0187",
 "global_products": [],
-"module_code": "M092"
+"module_code": "M092",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1674,7 +1872,10 @@
 "sitef_code": "271",
 "sub_code": "0190",
 "global_products": [],
-"module_code": "M020"
+"module_code": "M020",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1685,7 +1886,10 @@
 "sitef_code": "271",
 "sub_code": "0191",
 "global_products": [],
-"module_code": "M102"
+"module_code": "M102",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1696,7 +1900,10 @@
 "sitef_code": "271",
 "sub_code": "0192",
 "global_products": [],
-"module_code": "M015"
+"module_code": "M015",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1707,7 +1914,10 @@
 "sitef_code": "271",
 "sub_code": "0193",
 "global_products": [],
-"module_code": "M177"
+"module_code": "M177",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1718,7 +1928,10 @@
 "sitef_code": "271",
 "sub_code": "0194",
 "global_products": [],
-"module_code": "M122"
+"module_code": "M122",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1729,7 +1942,10 @@
 "sitef_code": "271",
 "sub_code": "0196",
 "global_products": [],
-"module_code": "M012"
+"module_code": "M012",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1740,7 +1956,10 @@
 "sitef_code": "271",
 "sub_code": "0197",
 "global_products": [],
-"module_code": "M063"
+"module_code": "M063",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1751,7 +1970,10 @@
 "sitef_code": "271",
 "sub_code": "0199",
 "global_products": [],
-"module_code": "M154"
+"module_code": "M154",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1762,7 +1984,10 @@
 "sitef_code": "271",
 "sub_code": "0195",
 "global_products": [],
-"module_code": "M123"
+"module_code": "M123",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1773,7 +1998,10 @@
 "sitef_code": "271",
 "sub_code": "0116",
 "global_products": [],
-"module_code": "M180"
+"module_code": "M180",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1783,7 +2011,10 @@
 "attrs": {
 "sitef_code": "82",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1794,7 +2025,10 @@
 "sitef_code": "271",
 "sub_code": "0013",
 "global_products": [],
-"module_code": "M067"
+"module_code": "M067",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1804,7 +2038,10 @@
 "attrs": {
 "sitef_code": "54",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1815,7 +2052,10 @@
 "sitef_code": "271",
 "sub_code": "0081",
 "global_products": [],
-"module_code": "M169"
+"module_code": "M169",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1826,7 +2066,10 @@
 "sitef_code": "271",
 "sub_code": "0106",
 "global_products": [],
-"module_code": "M160"
+"module_code": "M160",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1836,7 +2079,10 @@
 "attrs": {
 "sitef_code": "72",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1846,7 +2092,10 @@
 "attrs": {
 "sitef_code": "186",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1857,7 +2106,10 @@
 "sitef_code": "271",
 "sub_code": "0115",
 "global_products": [],
-"module_code": "M023"
+"module_code": "M023",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1868,7 +2120,10 @@
 "sitef_code": "271",
 "sub_code": "0095",
 "global_products": [],
-"module_code": "M142"
+"module_code": "M142",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1879,7 +2134,10 @@
 "sitef_code": "271",
 "sub_code": "0158",
 "global_products": [],
-"module_code": "M053"
+"module_code": "M053",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1890,7 +2148,10 @@
 "sitef_code": "271",
 "sub_code": "0012",
 "global_products": [],
-"module_code": "M175"
+"module_code": "M175",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1901,7 +2162,10 @@
 "sitef_code": "271",
 "sub_code": "0043",
 "global_products": [],
-"module_code": "M176"
+"module_code": "M176",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1911,7 +2175,10 @@
 "attrs": {
 "sitef_code": "95",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1921,7 +2188,10 @@
 "attrs": {
 "sitef_code": "59",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1932,7 +2202,10 @@
 "sitef_code": "271",
 "sub_code": "0099",
 "global_products": [],
-"module_code": "M029"
+"module_code": "M029",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1943,7 +2216,10 @@
 "sitef_code": "271",
 "sub_code": "3012",
 "global_products": [],
-"module_code": "M069"
+"module_code": "M069",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1954,7 +2230,10 @@
 "sitef_code": "271",
 "sub_code": "0120",
 "global_products": [],
-"module_code": "M093"
+"module_code": "M093",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1965,7 +2244,10 @@
 "sitef_code": "271",
 "sub_code": "0137",
 "global_products": [],
-"module_code": "M094"
+"module_code": "M094",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1976,7 +2258,10 @@
 "sitef_code": "271",
 "sub_code": "0156",
 "global_products": [],
-"module_code": "M134"
+"module_code": "M134",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1987,7 +2272,10 @@
 "sitef_code": "271",
 "sub_code": "0144",
 "global_products": [],
-"module_code": "M085"
+"module_code": "M085",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -1998,7 +2286,10 @@
 "sitef_code": "271",
 "sub_code": "5001",
 "global_products": [],
-"module_code": "M008"
+"module_code": "M008",
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
@@ -2008,7 +2299,10 @@
 "attrs": {
 "sitef_code": "68",
 "sub_code": "NULL",
-"global_products": []
+"global_products": [],
+"identifiers": {
+"numero_logico": ""
+}
 }
 },
 {
