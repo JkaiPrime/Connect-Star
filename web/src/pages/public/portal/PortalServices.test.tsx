@@ -61,6 +61,12 @@ async function choose(host: HTMLElement, label: string, option: string, index = 
 const submit = (host: HTMLElement) => act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
 const created = { id: "t-7", number: 7, subject: "s", status: "open", created_at: "", updated_at: "" };
 
+/** choose() once the options have loaded: under load the first open can come before the list arrives. */
+const ready = async (host: HTMLElement, label: string, option: string) => {
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+  await choose(host, label, option);
+};
+
 describe("service catalog", () => {
   it("lists the offered types as cards, and falls back to the plain request form when there are none", async () => {
     const list = vi.spyOn(customerPortal, "services").mockResolvedValue({ data: [{ slug: "svc", name: "Terminal change", description: "Add or remove terminals" }] });
@@ -130,18 +136,18 @@ describe("service request form", () => {
     // The service's product comes from its definition: no product field, and the options are asked for it.
     expect(host.textContent).not.toContain("Product");
     await vi.waitFor(() => expect(options).toHaveBeenCalledWith("acme", "nl", "authorizer", "SITEF", ""));
-    await choose(host, "Authorizer", "One field");
+    await ready(host, "Authorizer", "One field");
     expect(host.querySelectorAll('input[name="numero_logico"]')).toHaveLength(1);
     expect(host.querySelector('input[name="estabelecimento"]')).toBeNull();
     await type(host, "numero_logico", "000123");
-    await choose(host, "Authorizer", "Two fields");
+    await ready(host, "Authorizer", "Two fields");
     expect(host.querySelector('input[name="numero_logico"]')).toBeNull();
     expect(host.textContent).toContain("Establishment");
     expect(host.textContent).toContain("Terminal");
     expect(host.textContent).not.toContain("Logical number");
-    await choose(host, "Authorizer", "One field");
+    await ready(host, "Authorizer", "One field");
     expect(host.querySelector<HTMLInputElement>('input[name="numero_logico"]')!.value).toBe(""); // what was typed before is gone
-    await choose(host, "Authorizer", "Two fields");
+    await ready(host, "Authorizer", "Two fields");
     await type(host, "estabelecimento", "00123456");
     await type(host, "terminal_logico", "00098765");
     await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
