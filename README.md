@@ -1,6 +1,6 @@
 <div align="center">
 
-# Tefway Atendimento
+# Connect Star
 
 **Atendimento omnichannel · Gestão de chamados · Conhecimento · Operações**
 
