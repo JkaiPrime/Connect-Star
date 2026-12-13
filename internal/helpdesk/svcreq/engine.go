@@ -1,0 +1,394 @@
+package svcreq
+
+import (
+	"fmt"
+	"math"
+	"net/mail"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"unicode/utf8"
+)
+
+// FieldErr names a field by path (acquirers.0.authorizer) and a stable code. The value that failed
+// is never echoed.
+type FieldErr struct{ Path, Code string }
+
+// Row, Table and Display are the labelled snapshot of a submission that employees read.
+type Row struct {
+	Key    string `json:"key"`
+	Label  string `json:"label"`
+	Value  string `json:"value"`
+	Masked bool   `json:"masked,omitempty"`
+}
+type Table struct {
+	Key     string     `json:"key"`
+	Label   string     `json:"label"`
+	Columns []string   `json:"columns"`
+	Rows    [][]string `json:"rows"`
+}
+type Display struct {
+	Rows   []Row   `json:"rows"`
+	Tables []Table `json:"tables"`
+}
+
+// Result is a validated submission. Clean holds what is stored in the clear; Sensitive holds
+// the values stored sealed, by path.
+type Result struct {
+	Clean     map[string]any
+	Sensitive map[string]string
+	Display   Display
+}
+
+// Validate checks values against the schema and the catalog. Hidden fields are dropped; a visible
+// required field must be present; catalog choices must be allowed for the chosen product.
+func Validate(s Schema, cat *Catalog, in map[string]any) (Result, []FieldErr) {
+	v := &validator{cat: cat, res: Result{Clean: map[string]any{}, Sensitive: map[string]string{}}}
+	v.fields(s.Fields, in, in, "", v.res.Clean)
+	if len(v.errs) > 0 {
+		return Result{}, v.errs
+	}
+	return v.res, nil
+}
+
+type validator struct {
+	cat  *Catalog
+	res  Result
+	errs []FieldErr
+}
+
+func (v *validator) fail(path, code string) { v.errs = append(v.errs, FieldErr{path, code}) }
+
+func str(x any) string {
+	switch t := x.(type) {
+	case string:
+		return strings.TrimSpace(t)
+	case float64:
+		if t == math.Trunc(t) && math.Abs(t) < 1e15 {
+			return strconv.FormatInt(int64(t), 10)
+		}
+	case bool:
+		return strconv.FormatBool(t)
+	}
+	return ""
+}
+
+// cond reads the referenced scalar: "/key" is top-level, any other name a sibling.
+func cond(c *Cond, top, row map[string]any) bool {
+	src := row
+	name := c.Field
+	if strings.HasPrefix(name, "/") {
+		src, name = top, name[1:]
+	}
+	return slices.Contains(c.In, str(src[name]))
+}
+
+func all(cs []Cond, top, row map[string]any) bool {
+	for i := range cs {
+		if !cond(&cs[i], top, row) {
+			return false
+		}
+	}
+	return true
+}
+
+func (v *validator) fields(fs []Field, top, row map[string]any, prefix string, out map[string]any) {
+	for _, f := range fs {
+		path := prefix + f.Key
+		if !all(f.VisibleIf, top, row) {
+			continue
+		}
+		if f.Type == TIdentifier {
+			v.identifier(f, fs, row, path, out)
+			continue
+		}
+		required := f.Required || (f.RequiredIf != nil && cond(f.RequiredIf, top, row))
+		raw, present := row[f.Key]
+		if f.Type == TGroup {
+			v.group(f, top, raw, required, path, out)
+			continue
+		}
+		val := str(raw)
+		if !present || val == "" {
+			if required {
+				v.fail(path, "required")
+			}
+			continue
+		}
+		clean, label, ok := v.scalar(f, val, raw, top, row, path)
+		if !ok {
+			continue
+		}
+		if f.Sensitive {
+			v.res.Sensitive[path] = clean
+			continue
+		}
+		out[f.Key] = clean
+		if prefix == "" {
+			v.res.Display.Rows = append(v.res.Display.Rows, Row{Key: f.Key, Label: f.Label, Value: label})
+		}
+	}
+	if prefix == "" {
+		v.maskedRows(fs, row)
+	}
+}
+
+// maskedRows adds the masked display row for each sensitive top-level field that was filled.
+func (v *validator) maskedRows(fs []Field, row map[string]any) {
+	for _, f := range fs {
+		if _, ok := v.res.Sensitive[f.Key]; ok && f.Sensitive && all(f.VisibleIf, row, row) {
+			m := "••••"
+			if f.Type == TCPF {
+				m = MaskCPF(v.res.Sensitive[f.Key])
+			}
+			v.res.Display.Rows = append(v.res.Display.Rows, Row{Key: f.Key, Label: f.Label, Value: m, Masked: true})
+		}
+	}
+}
+
+func (v *validator) scalar(f Field, val string, raw any, top, row map[string]any, path string) (clean, label string, ok bool) {
+	maxLen := f.MaxLength
+	switch f.Type {
+	case TText:
+		if maxLen == 0 {
+			maxLen = 200
+		}
+	case TLongText:
+		if maxLen == 0 {
+			maxLen = 2000
+		}
+	}
+	bad := func(code string) (string, string, bool) { v.fail(path, code); return "", "", false }
+	if utf8.RuneCountInString(val) > max(maxLen, 200) && f.Type != TLongText {
+		return bad("too_long")
+	}
+	if f.Type == TLongText && utf8.RuneCountInString(val) > max(maxLen, 1) {
+		return bad("too_long")
+	}
+	if f.Pattern != "" && !compile(f.Pattern).MatchString(val) {
+		return bad("invalid")
+	}
+	switch f.Type {
+	case TText, TLongText:
+		return val, val, true
+	case TInteger:
+		n, err := strconv.Atoi(val)
+		if err != nil || (f.Min != nil && n < *f.Min) || (f.Max != nil && n > *f.Max) || n > 1_000_000_000 {
+			return bad("out_of_range")
+		}
+		if f.Min == nil && n < 0 {
+			return bad("out_of_range")
+		}
+		return strconv.Itoa(n), strconv.Itoa(n), true
+	case TCNPJ:
+		n := NormalizeCNPJ(val)
+		if !ValidCNPJ(n) {
+			return bad("invalid_cnpj")
+		}
+		return n, FormatCNPJ(n), true
+	case TCPF:
+		n := NormalizeDigits(val)
+		if !ValidCPF(n) {
+			return bad("invalid_cpf")
+		}
+		return n, MaskCPF(n), true
+	case TEmail:
+		a, err := mail.ParseAddress(val)
+		if err != nil || a.Address != val || len(val) > 254 || !strings.Contains(val[strings.LastIndex(val, "@"):], ".") {
+			return bad("invalid_email")
+		}
+		return strings.ToLower(val), strings.ToLower(val), true
+	case TPhone:
+		d := NormalizeDigits(val)
+		if !ValidPhone(d) {
+			return bad("invalid_phone")
+		}
+		return d, d, true
+	case TMonth:
+		if !monthRE.MatchString(val) {
+			return bad("invalid_month")
+		}
+		return val, val, true
+	case TSelect:
+		if f.Catalog != nil {
+			return v.catalogValue(f, val, top, row, path)
+		}
+		for _, o := range f.Options {
+			if o.Value == val {
+				return val, o.Label, true
+			}
+		}
+		return bad("unknown_option")
+	case TCatalog:
+		return v.catalogValue(f, val, top, row, path)
+	}
+	return bad("invalid")
+}
+
+// genericIdentifier is the shape of a required identifier the catalog has no rule for.
+const genericIdentifier = `^[A-Za-z0-9._-]{3,40}$`
+
+var monthRE = regexp.MustCompile(`^20[0-9]{2}-(0[1-9]|1[0-2])$`)
+
+var (
+	reMu    sync.Mutex
+	reCache = map[string]*regexp.Regexp{}
+)
+
+func compile(p string) *regexp.Regexp {
+	reMu.Lock()
+	defer reMu.Unlock()
+	if r, ok := reCache[p]; ok {
+		return r
+	}
+	r := regexp.MustCompile(p)
+	reCache[p] = r
+	return r
+}
+
+func (v *validator) catalogValue(f Field, val string, top, row map[string]any, path string) (string, string, bool) {
+	it, ok := v.cat.Item(f.Catalog.Kind, val)
+	if !ok {
+		v.fail(path, "unknown_option")
+		return "", "", false
+	}
+	product := ""
+	if pf := f.Catalog.ProductField; pf != "" {
+		product = str(top[pf])
+		if row != nil && row[pf] != nil {
+			product = str(row[pf])
+		}
+	}
+	with := ""
+	if f.Catalog.WithField != "" {
+		with = str(row[f.Catalog.WithField])
+	}
+	if !v.cat.Allowed(*f.Catalog, it, product, with) {
+		v.fail(path, "not_allowed")
+		return "", "", false
+	}
+	return it.Code, it.Label, true
+}
+
+// identifier reads an identifier field only when the chosen catalog item defines a rule for its key.
+func (v *validator) identifier(f Field, siblings []Field, row map[string]any, path string, out map[string]any) {
+	var ref *Field
+	for i := range siblings {
+		if siblings[i].Key == f.IdentifierOf {
+			ref = &siblings[i]
+		}
+	}
+	if ref == nil || ref.Catalog == nil {
+		return
+	}
+	it, ok := v.cat.Item(ref.Catalog.Kind, str(row[ref.Key]))
+	if !ok {
+		return
+	}
+	rules, _ := it.Attrs["identifiers"].(map[string]any)
+	pat, _ := rules[f.Key].(string)
+	if pat == "" {
+		if !f.Required {
+			return
+		}
+		pat = genericIdentifier
+	}
+	val := strings.TrimSpace(str(row[f.Key]))
+	if val == "" {
+		v.fail(path, "required")
+		return
+	}
+	if !compile(pat).MatchString(val) {
+		v.fail(path, "invalid")
+		return
+	}
+	out[f.Key] = val
+}
+
+func (v *validator) group(f Field, top map[string]any, raw any, required bool, path string, out map[string]any) {
+	rows, _ := raw.([]any)
+	if len(rows) == 0 {
+		if required || f.MinRows > 0 {
+			v.fail(path, "required")
+		}
+		return
+	}
+	if (f.MaxRows > 0 && len(rows) > f.MaxRows) || len(rows) > 50 || (f.MinRows > 0 && len(rows) < f.MinRows) {
+		v.fail(path, "out_of_range")
+		return
+	}
+	var clean []map[string]any
+	seen := map[string]bool{}
+	tab := Table{Key: f.Key, Label: f.Label}
+	for _, c := range f.Fields {
+		tab.Columns = append(tab.Columns, c.Label)
+	}
+	for i, r := range rows {
+		m, ok := r.(map[string]any)
+		if !ok {
+			v.fail(fmt.Sprintf("%s.%d", path, i), "invalid")
+			continue
+		}
+		cm := map[string]any{}
+		v.fields(f.Fields, top, m, fmt.Sprintf("%s.%d.", path, i), cm)
+		if f.UniqueBy != "" {
+			k := str(cm[f.UniqueBy])
+			if k != "" && seen[k] {
+				v.fail(fmt.Sprintf("%s.%d.%s", path, i, f.UniqueBy), "duplicate")
+			}
+			seen[k] = true
+		}
+		clean = append(clean, cm)
+		cells := make([]string, len(f.Fields))
+		for j, c := range f.Fields {
+			cells[j] = v.cell(c, cm, fmt.Sprintf("%s.%d.%s", path, i, c.Key))
+		}
+		tab.Rows = append(tab.Rows, cells)
+	}
+	out[f.Key] = clean
+	v.res.Display.Tables = append(v.res.Display.Tables, tab)
+}
+
+// cell is the label of one value in a group row: catalog and select choices show their label.
+func (v *validator) cell(c Field, row map[string]any, path string) string {
+	if _, sealed := v.res.Sensitive[path]; sealed {
+		return "••••"
+	}
+	val := str(row[c.Key])
+	switch {
+	case val == "":
+		return "—"
+	case c.Type == TCatalog || (c.Type == TSelect && c.Catalog != nil):
+		if it, ok := v.cat.Item(c.Catalog.Kind, val); ok {
+			return it.Label
+		}
+	case c.Type == TSelect:
+		for _, o := range c.Options {
+			if o.Value == val {
+				return o.Label
+			}
+		}
+	case c.Type == TCNPJ:
+		return FormatCNPJ(val)
+	}
+	return val
+}
+
+// Summary is the plain-text body of a request's first message: labelled values only, sensitive
+// ones masked, nothing the customer did not choose to show.
+func Summary(name string, d Display) string {
+	var b strings.Builder
+	b.WriteString(name + "\n")
+	for _, r := range d.Rows {
+		fmt.Fprintf(&b, "\n%s: %s", r.Label, r.Value)
+	}
+	for _, t := range d.Tables {
+		fmt.Fprintf(&b, "\n\n%s (%d)", t.Label, len(t.Rows))
+		for _, r := range t.Rows {
+			b.WriteString("\n- " + strings.Join(r, " · "))
+		}
+	}
+	return b.String()
+}

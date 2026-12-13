@@ -1,0 +1,220 @@
+package customerportal
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/useopendesk/opendesk/internal/helpdesk/hdtest"
+)
+
+const cpf = "529.982.247-25"
+
+// serviceSession is a customer of a workspace whose Tefway-style catalog and request types are imported.
+func serviceSession(t *testing.T) (*hdtest.Env, hdtest.WS, hdtest.Auth, uuid.UUID) {
+	t.Helper()
+	e, ws, _, auth := ticketSession(t)
+	team := uuid.New()
+	for _, n := range []string{"Comercial", "Suporte N2", "Financeiro", "Suporte N1", "Atendimento", "Homologação"} {
+		id := uuid.New()
+		if n == "Comercial" {
+			id = team
+		}
+		e.Exec(`INSERT INTO teams (id, workspace_id, name, private) VALUES ($1, $2, $3, true)`, id, ws.ID, n)
+	}
+	adm := ws.Admin.As(ws)
+	for path, route := range map[string]string{"../../../deploy/tefway/tef-reference-catalog.json": "/v1/service-catalogs/import", "../../../deploy/tefway/service-definitions.json": "/v1/service-definitions/import"} {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var body map[string]any
+		_ = json.Unmarshal(raw, &body)
+		e.Do("POST", route, adm, body).Want(t, map[string]int{"/v1/service-catalogs/import": 201, "/v1/service-definitions/import": 200}[route])
+	}
+	return e, ws, auth, team
+}
+
+func submit(e *hdtest.Env, ws hdtest.WS, a hdtest.Auth, service string, version int, key string, values map[string]any) *hdtest.Resp {
+	return e.Do("POST", "/v1/customer/portal/service-requests", a, map[string]any{"workspace_slug": ws.Slug, "service": service, "version": version, "idempotency_key": key, "values": values})
+}
+
+func credValues() map[string]any {
+	return map[string]any{"request_type": "novo", "product": "SITEF", "cnpj": "11.222.333/0001-81", "razao_social": "Loja Ltda", "pdvs": 3,
+		"responsavel_nome": "Maria Souza", "responsavel_cpf": cpf, "responsavel_email": "maria@example.com", "responsavel_telefone": "(11) 91234-5678",
+		"acquirers": []any{map[string]any{"authorizer": "STONE", "estabelecimento": "123456789", "numero_logico": strings.Repeat("a", 32)}, map[string]any{"authorizer": "ADIQ"}}}
+}
+
+func TestServiceRequestFlow(t *testing.T) {
+	e, ws, a, team := serviceSession(t)
+	var cards struct {
+		Data []struct{ Slug string }
+	}
+	e.Do("GET", "/v1/customer/portal/services", a, nil).Want(t, 200).JSON(t, &cards)
+	got := map[string]bool{}
+	for _, c := range cards.Data {
+		got[c.Slug] = true
+	}
+	if !got["credenciamento"] || !got["segunda-via-boleto"] || got["pix"] || got["homologacao"] || len(cards.Data) != 6 {
+		t.Fatalf("offered: %v", got)
+	}
+	var form struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/credenciamento", a, nil).Want(t, 200).JSON(t, &form)
+	e.Do("GET", "/v1/customer/portal/services/pix", a, nil).Want(t, 404)
+
+	// Compatible choices come from the catalog; another product has none.
+	var opts struct{ Data []struct{ Code string } }
+	e.Do("GET", "/v1/customer/portal/services/credenciamento/options?field=acquirers.authorizer&product=SITEF", a, nil).Want(t, 200).JSON(t, &opts)
+	if len(opts.Data) < 16 {
+		t.Fatalf("sitef authorizers: %d", len(opts.Data))
+	}
+	e.Do("GET", "/v1/customer/portal/services/credenciamento/options?field=acquirers.authorizer&product=DTEF", a, nil).Want(t, 200).JSON(t, &opts)
+	if len(opts.Data) != 0 {
+		t.Fatalf("dtef offered %d authorizers", len(opts.Data))
+	}
+
+	// A valid request: one ticket in the definition's department, CPF nowhere in the clear.
+	var tk struct {
+		ID      uuid.UUID
+		Subject string
+	}
+	submit(e, ws, a, "credenciamento", form.Version, "key-12345678", credValues()).Want(t, 201).JSON(t, &tk)
+	if !strings.Contains(tk.Subject, "11.222.333/0001-81") || strings.Contains(tk.Subject, "529") {
+		t.Fatalf("subject: %s", tk.Subject)
+	}
+	var tid uuid.UUID
+	e.Scalar(`SELECT team_id FROM tickets WHERE id = $1`, &tid, tk.ID)
+	if tid != team {
+		t.Fatalf("team %s, want Comercial", tid)
+	}
+	var leaks int
+	e.Scalar(`SELECT (SELECT count(*) FROM messages WHERE body_text ILIKE '%529%982%' OR body_html ILIKE '%52998224725%')
+		+ (SELECT count(*) FROM tickets WHERE subject ILIKE '%52998224725%' OR fields::text LIKE '%52998224725%')
+		+ (SELECT count(*) FROM service_requests WHERE submitted::text LIKE '%52998224725%' OR display::text LIKE '%52998224725%' OR display::text LIKE '%529.982%' OR position('52998224725'::bytea IN sensitive_enc) > 0)`, &leaks)
+	if leaks != 0 {
+		t.Fatalf("cpf stored in the clear in %d places", leaks)
+	}
+
+	// Retry and refresh: same key, same ticket, one row.
+	var again struct{ ID uuid.UUID }
+	submit(e, ws, a, "credenciamento", form.Version, "key-12345678", credValues()).Want(t, 201).JSON(t, &again)
+	if again.ID != tk.ID {
+		t.Fatal("a retry created another ticket")
+	}
+	// An equivalent request with a new key is a legitimate second request.
+	var second struct{ ID uuid.UUID }
+	submit(e, ws, a, "credenciamento", form.Version, "key-87654321", credValues()).Want(t, 201).JSON(t, &second)
+	if second.ID == tk.ID {
+		t.Fatal("a new key was treated as a retry")
+	}
+	var n int
+	e.Scalar(`SELECT count(*) FROM service_requests WHERE workspace_id = $1`, &n, ws.ID)
+	if n != 2 {
+		t.Fatalf("%d stored requests", n)
+	}
+
+	// Rejections: the field and code, never the value.
+	bad := credValues()
+	bad["cnpj"], bad["pdvs"] = "11222333000182", 0
+	var prob struct {
+		Errors []struct{ Message, Location string }
+	}
+	r := submit(e, ws, a, "credenciamento", form.Version, "key-bad-0001", bad).Want(t, 422)
+	r.JSON(t, &prob)
+	if len(prob.Errors) != 2 || strings.Contains(string(r.Body), "11222333000182") {
+		t.Fatalf("errors: %s", r.Body)
+	}
+	submit(e, ws, a, "credenciamento", form.Version+1, "key-ver-0001", credValues()).Want(t, 409)
+	submit(e, ws, a, "pix", 1, "key-pix-0001", map[string]any{}).Want(t, 404)
+
+	// Employees: the department reads masked values and may reveal; a global reader reads but cannot reveal.
+	comercial := e.AddUser(ws, "agent", "Camila Comercial")
+	global := e.AddUser(ws, "agent", "Diego Global")
+	other := e.AddUser(ws, "agent", "Olga Outra")
+	gt := uuid.New()
+	e.Exec(`INSERT INTO teams (id, workspace_id, name, private, global_read) VALUES ($1, $2, 'Desenvolvimento', true, true)`, gt, ws.ID)
+	e.Exec(`INSERT INTO team_members (team_id, user_id) VALUES ($1, $2), ($3, $4)`, team, comercial.ID, gt, global.ID)
+	path := "/v1/tickets/" + tk.ID.String() + "/service-request"
+	var sr struct {
+		DefinitionName string `json:"definition_name"`
+		Display        struct{ Rows []struct{ Key, Value string } }
+	}
+	rr := e.Do("GET", path, comercial.As(ws), nil).Want(t, 200)
+	rr.JSON(t, &sr)
+	if sr.DefinitionName != "Credenciamento" || strings.Contains(string(rr.Body), "52998224725") || !strings.Contains(string(rr.Body), "•••.•••.•••-25") {
+		t.Fatalf("agent view: %s", rr.Body)
+	}
+	e.Do("GET", path, global.As(ws), nil).Want(t, 200)
+	e.Do("GET", path, other.As(ws), nil).Want(t, 404)
+	var rev struct{ Values map[string]string }
+	e.Do("POST", path+"/reveal", comercial.As(ws), nil).Want(t, 200).JSON(t, &rev)
+	if rev.Values["responsavel_cpf"] != "52998224725" {
+		t.Fatalf("reveal: %v", rev.Values)
+	}
+	e.Do("POST", path+"/reveal", global.As(ws), nil).Want(t, 404)
+	e.Do("POST", path+"/reveal", other.As(ws), nil).Want(t, 404)
+	var audited int
+	e.Scalar(`SELECT count(*) FROM audit_logs WHERE workspace_id = $1 AND action = 'service_request.sensitive_revealed'`, &audited, ws.ID)
+	if audited != 1 {
+		t.Fatalf("audit entries: %d", audited)
+	}
+}
+
+func TestServiceCatalogVersionsAndIsolation(t *testing.T) {
+	e, ws, a, _ := serviceSession(t)
+	var form struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/segunda-via-boleto", a, nil).Want(t, 200).JSON(t, &form)
+	ok := map[string]any{"cnpj": "11222333000181", "referencia": "2026-11"}
+	var first struct{ ID uuid.UUID }
+	submit(e, ws, a, "segunda-via-boleto", form.Version, "boleto-0001", ok).Want(t, 201).JSON(t, &first)
+
+	// The administrator changes the form: a new version; the old ticket keeps what it was.
+	var defs struct{ Data []struct{ ID, Slug string } }
+	e.Do("GET", "/v1/service-definitions", ws.Admin.As(ws), nil).Want(t, 200).JSON(t, &defs)
+	var id string
+	for _, d := range defs.Data {
+		if d.Slug == "segunda-via-boleto" {
+			id = d.ID
+		}
+	}
+	e.Do("PATCH", "/v1/service-definitions/"+id, ws.Admin.As(ws), map[string]any{"summary": "novo campo", "schema": map[string]any{"fields": []any{
+		map[string]any{"key": "cnpj", "label": "CNPJ", "type": "cnpj", "required": true},
+		map[string]any{"key": "referencia", "label": "Mês", "type": "month", "required": true},
+		map[string]any{"key": "valor", "label": "Valor", "type": "text"}}}}).Want(t, 200)
+	submit(e, ws, a, "segunda-via-boleto", form.Version, "boleto-0002", ok).Want(t, 409)
+	var v2 struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/segunda-via-boleto", a, nil).Want(t, 200).JSON(t, &v2)
+	if v2.Version != form.Version+1 {
+		t.Fatalf("version %d", v2.Version)
+	}
+	var stored int
+	e.Scalar(`SELECT version FROM service_requests WHERE ticket_id = $1`, &stored, first.ID)
+	if stored != form.Version {
+		t.Fatalf("history rewritten: %d", stored)
+	}
+	var kept int
+	e.Scalar(`SELECT count(*) FROM service_definition_versions WHERE definition_id = $1`, &kept, id)
+	if kept != 2 {
+		t.Fatalf("versions: %d", kept)
+	}
+	// Deactivated: gone for customers, history untouched.
+	e.Do("PATCH", "/v1/service-definitions/"+id, ws.Admin.As(ws), map[string]any{"active": false}).Want(t, 200)
+	e.Do("GET", "/v1/customer/portal/services/segunda-via-boleto", a, nil).Want(t, 404)
+	submit(e, ws, a, "segunda-via-boleto", v2.Version, "boleto-0003", ok).Want(t, 404)
+	// Agents and viewers cannot administer.
+	e.Do("GET", "/v1/service-definitions", ws.Agent.As(ws), nil).Want(t, 403)
+	e.Do("PATCH", "/v1/service-definitions/"+id, ws.Agent.As(ws), map[string]any{"active": true}).Want(t, 403)
+
+	// A second workspace has its own definitions: ids never cross, a slug of another workspace is no help.
+	e2, ws2, b, _ := serviceSession(t)
+	var id2 string
+	e2.Scalar(`SELECT id::text FROM service_definitions WHERE workspace_id = $1 AND slug = 'segunda-via-boleto'`, &id2, ws2.ID)
+	if id2 == id {
+		t.Fatal("definition shared across workspaces")
+	}
+	e2.Do("GET", "/v1/service-definitions/"+id, ws2.Admin.As(ws2), nil).Want(t, 404)
+	submit(e2, ws, b, "segunda-via-boleto", 1, "boleto-0009", ok).Want(t, 404)
+}

@@ -1,0 +1,553 @@
+{
+ "definitions": [
+  {
+   "slug": "credenciamento",
+   "name": "Credenciamento",
+   "description": "Novo credenciamento ou ampliação de PDVs.",
+   "team": "Comercial",
+   "position": 10,
+   "schema": {
+    "fields": [
+     {
+      "key": "request_type",
+      "label": "Tipo de solicitação",
+      "type": "select",
+      "required": true,
+      "options": [
+       {
+        "value": "novo",
+        "label": "Novo credenciamento"
+       },
+       {
+        "value": "ampliacao",
+        "label": "Ampliação de PDVs"
+       }
+      ]
+     },
+     {
+      "key": "product",
+      "label": "Produto",
+      "type": "catalog",
+      "required": true,
+      "catalog": {
+       "kind": "product"
+      }
+     },
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj",
+      "required": true,
+      "help": "Informe o CNPJ da empresa. A solicitação é verificada internamente."
+     },
+     {
+      "key": "razao_social",
+      "label": "Razão social",
+      "type": "text",
+      "required": true,
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "novo"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "pdvs",
+      "label": "Quantidade de PDVs",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 100000,
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "novo"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "pdvs_adicionais",
+      "label": "Quantidade de PDVs adicionais",
+      "type": "integer",
+      "required": true,
+      "min": 1,
+      "max": 100000,
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "ampliacao"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "responsavel_nome",
+      "label": "Nome completo do responsável",
+      "type": "text",
+      "required": true
+     },
+     {
+      "key": "responsavel_cpf",
+      "label": "CPF do responsável",
+      "type": "cpf",
+      "required": true,
+      "sensitive": true,
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "novo"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "responsavel_email",
+      "label": "E-mail do responsável",
+      "type": "email",
+      "required": true
+     },
+     {
+      "key": "responsavel_telefone",
+      "label": "Telefone do responsável",
+      "type": "phone",
+      "required": true
+     },
+     {
+      "key": "acquirers",
+      "label": "Adquirentes e autorizadoras",
+      "type": "group",
+      "required": true,
+      "min_rows": 1,
+      "max_rows": 20,
+      "unique_by": "authorizer",
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "novo"
+        ]
+       },
+       {
+        "field": "/product",
+        "in": [
+         "SITEF"
+        ]
+       }
+      ],
+      "fields": [
+       {
+        "key": "authorizer",
+        "label": "Autorizadora",
+        "type": "catalog",
+        "required": true,
+        "catalog": {
+         "kind": "authorizer",
+         "product_field": "product",
+         "link_kind": "brand_authorizer"
+        }
+       },
+       {
+        "key": "estabelecimento",
+        "label": "Código do estabelecimento",
+        "type": "identifier",
+        "identifier_of": "authorizer"
+       },
+       {
+        "key": "numero_logico",
+        "label": "Número lógico",
+        "type": "identifier",
+        "identifier_of": "authorizer"
+       }
+      ]
+     },
+     {
+      "key": "acquirers_text",
+      "label": "Adquirentes e autorizadoras desejadas",
+      "type": "long_text",
+      "required": true,
+      "help": "Para este produto ainda não há catálogo verificado de compatibilidade. Descreva o que precisa e a equipe valida.",
+      "max_length": 2000,
+      "visible_if": [
+       {
+        "field": "/request_type",
+        "in": [
+         "novo"
+        ]
+       },
+       {
+        "field": "/product",
+        "in": [
+         "DTEF",
+         "PAYGO",
+         "POS_PIN"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "observacoes",
+      "label": "Observações",
+      "type": "long_text",
+      "max_length": 2000
+     }
+    ]
+   },
+   "active": true,
+   "catalog": "tef-reference"
+  },
+  {
+   "slug": "roteamento-bandeiras",
+   "name": "Alteração de roteamento de bandeiras",
+   "description": "Troque a autorizadora de uma ou mais bandeiras.",
+   "team": "Suporte N2",
+   "position": 20,
+   "schema": {
+    "notice": "Bandeiras que você não listar mantêm a configuração atual. Para remover o roteamento de uma bandeira, escolha Nenhum.",
+    "fields": [
+     {
+      "key": "product",
+      "label": "Produto",
+      "type": "catalog",
+      "required": true,
+      "catalog": {
+       "kind": "product"
+      }
+     },
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj",
+      "required": true,
+      "help": "Informe o CNPJ da empresa. A solicitação é verificada internamente."
+     },
+     {
+      "key": "routes",
+      "label": "Bandeiras e autorizadoras de destino",
+      "type": "group",
+      "required": true,
+      "min_rows": 1,
+      "max_rows": 50,
+      "unique_by": "brand",
+      "visible_if": [
+       {
+        "field": "/product",
+        "in": [
+         "SITEF"
+        ]
+       }
+      ],
+      "fields": [
+       {
+        "key": "brand",
+        "label": "Bandeira",
+        "type": "catalog",
+        "required": true,
+        "catalog": {
+         "kind": "brand"
+        }
+       },
+       {
+        "key": "authorizer",
+        "label": "Autorizadora de destino",
+        "type": "catalog",
+        "required": true,
+        "catalog": {
+         "kind": "authorizer",
+         "product_field": "product",
+         "link_kind": "brand_authorizer",
+         "with_field": "brand",
+         "allow_remove": true
+        }
+       }
+      ]
+     },
+     {
+      "key": "routes_text",
+      "label": "Bandeiras e autorizadoras desejadas",
+      "type": "long_text",
+      "required": true,
+      "help": "Para este produto ainda não há catálogo verificado de compatibilidade. Descreva o que precisa e a equipe valida.",
+      "max_length": 2000,
+      "visible_if": [
+       {
+        "field": "/product",
+        "in": [
+         "DTEF",
+         "PAYGO",
+         "POS_PIN"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "observacoes",
+      "label": "Observações",
+      "type": "long_text",
+      "max_length": 2000
+     }
+    ]
+   },
+   "active": true,
+   "catalog": "tef-reference"
+  },
+  {
+   "slug": "numero-logico",
+   "name": "Alteração de número lógico",
+   "description": "Informe o novo número lógico de uma autorizadora.",
+   "team": "Suporte N2",
+   "position": 30,
+   "schema": {
+    "fields": [
+     {
+      "key": "product",
+      "label": "Produto",
+      "type": "catalog",
+      "required": true,
+      "catalog": {
+       "kind": "product"
+      }
+     },
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj",
+      "required": true,
+      "help": "Informe o CNPJ da empresa. A solicitação é verificada internamente."
+     },
+     {
+      "key": "authorizer",
+      "label": "Autorizadora",
+      "type": "catalog",
+      "required": true,
+      "catalog": {
+       "kind": "authorizer",
+       "product_field": "product",
+       "link_kind": "brand_authorizer"
+      },
+      "visible_if": [
+       {
+        "field": "/product",
+        "in": [
+         "SITEF"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "authorizer_text",
+      "label": "Autorizadora",
+      "type": "text",
+      "required": true,
+      "help": "Para este produto ainda não há catálogo verificado de compatibilidade. Descreva o que precisa e a equipe valida.",
+      "visible_if": [
+       {
+        "field": "/product",
+        "in": [
+         "DTEF",
+         "PAYGO",
+         "POS_PIN"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "numero_logico",
+      "label": "Novo número lógico",
+      "type": "identifier",
+      "required": true,
+      "identifier_of": "authorizer",
+      "visible_if": [
+       {
+        "field": "/product",
+        "in": [
+         "SITEF"
+        ]
+       }
+      ]
+     },
+     {
+      "key": "numero_logico_texto",
+      "label": "Novo número lógico",
+      "type": "text",
+      "required": true,
+      "visible_if": [
+       {
+        "field": "/product",
+        "in": [
+         "DTEF",
+         "PAYGO",
+         "POS_PIN"
+        ]
+       }
+      ],
+      "pattern": "^[A-Za-z0-9._-]{3,40}$"
+     },
+     {
+      "key": "observacoes",
+      "label": "Observações",
+      "type": "long_text",
+      "max_length": 2000
+     }
+    ]
+   },
+   "active": true,
+   "catalog": "tef-reference"
+  },
+  {
+   "slug": "segunda-via-boleto",
+   "name": "Segunda via de boleto",
+   "description": "Peça a segunda via de um boleto.",
+   "team": "Financeiro",
+   "position": 40,
+   "schema": {
+    "notice": "A segunda via é enviada após a conferência interna do CNPJ.",
+    "fields": [
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj",
+      "required": true,
+      "help": "Informe o CNPJ da empresa. A solicitação é verificada internamente."
+     },
+     {
+      "key": "referencia",
+      "label": "Mês de referência",
+      "type": "month",
+      "required": true,
+      "help": "Formato AAAA-MM"
+     },
+     {
+      "key": "observacoes",
+      "label": "Observações",
+      "type": "long_text",
+      "max_length": 2000
+     }
+    ]
+   },
+   "active": true,
+   "catalog": ""
+  },
+  {
+   "slug": "atendimento-tecnico",
+   "name": "Atendimento técnico",
+   "description": "Problemas com TEF, PDV ou integração.",
+   "team": "Suporte N1",
+   "position": 50,
+   "schema": {
+    "fields": [
+     {
+      "key": "product",
+      "label": "Produto",
+      "type": "catalog",
+      "catalog": {
+       "kind": "product"
+      }
+     },
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj"
+     },
+     {
+      "key": "assunto",
+      "label": "Assunto",
+      "type": "text",
+      "required": true
+     },
+     {
+      "key": "descricao",
+      "label": "Descreva o problema",
+      "type": "long_text",
+      "required": true,
+      "max_length": 5000
+     }
+    ]
+   },
+   "active": true,
+   "catalog": "tef-reference"
+  },
+  {
+   "slug": "outras-solicitacoes",
+   "name": "Outras solicitações",
+   "description": "Qualquer outro assunto.",
+   "team": "Atendimento",
+   "position": 90,
+   "schema": {
+    "fields": [
+     {
+      "key": "assunto",
+      "label": "Assunto",
+      "type": "text",
+      "required": true
+     },
+     {
+      "key": "descricao",
+      "label": "Descreva sua solicitação",
+      "type": "long_text",
+      "required": true,
+      "max_length": 5000
+     }
+    ]
+   },
+   "active": true,
+   "catalog": ""
+  },
+  {
+   "slug": "pix",
+   "name": "Solicitação de PIX",
+   "description": "Exemplo preparado; sem regras de negócio verificadas.",
+   "team": "Suporte N2",
+   "position": 60,
+   "active": false,
+   "schema": {
+    "fields": [
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj",
+      "required": true
+     },
+     {
+      "key": "descricao",
+      "label": "Descreva a solicitação",
+      "type": "long_text",
+      "required": true
+     }
+    ]
+   },
+   "catalog": ""
+  },
+  {
+   "slug": "homologacao",
+   "name": "Homologação",
+   "description": "Exemplo preparado; sem regras de negócio verificadas.",
+   "team": "Homologação",
+   "position": 70,
+   "active": false,
+   "schema": {
+    "fields": [
+     {
+      "key": "cnpj",
+      "label": "CNPJ do estabelecimento",
+      "type": "cnpj",
+      "required": true
+     },
+     {
+      "key": "descricao",
+      "label": "Descreva a homologação",
+      "type": "long_text",
+      "required": true
+     }
+    ]
+   },
+   "catalog": ""
+  }
+ ]
+}

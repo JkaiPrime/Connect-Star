@@ -27,6 +27,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/helpdesk/kb"
 	"github.com/useopendesk/opendesk/internal/helpdesk/resources"
 	"github.com/useopendesk/opendesk/internal/helpdesk/routing"
+	"github.com/useopendesk/opendesk/internal/helpdesk/svcreq"
 	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
 	"github.com/useopendesk/opendesk/internal/helpdesk/widget"
 	"github.com/useopendesk/opendesk/internal/helpdesk/wiki"
@@ -38,6 +39,7 @@ import (
 func Register(d *deps.Deps, api huma.API, r chi.Router) {
 	tickets.Register(d, api, r)
 	customerportal.Register(d, api, r)
+	svcreq.Register(d, api)
 	contacts.Register(d, api, r)
 	resources.Register(d, api, r)
 	kb.Register(d, api, r)

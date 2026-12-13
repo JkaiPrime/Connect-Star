@@ -14,6 +14,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
+	"github.com/useopendesk/opendesk/internal/helpdesk/kb"
 	"github.com/useopendesk/opendesk/internal/helpdesk/routing"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
@@ -184,64 +185,9 @@ func (s *service) registerTickets(api huma.API) {
 		if hc.WorkspaceID != p.WorkspaceID {
 			return nil, httpx.NotFound("Help center")
 		}
-		if err := s.limit(ctx, "new-ticket:"+p.WorkspaceID.String()+":"+p.ContactID.String(), newRequestsPerHour, time.Hour); err != nil {
-			return nil, err
-		}
-		// Counted after the customer's own limit, so one customer cannot use up the workspace's.
-		if !s.d.Limiter.Shared(ctx, "customer-portal:new-ticket-workspace:"+p.WorkspaceID.String(), workspaceRequestsPerHour, time.Hour) {
-			return nil, httpx.E(http.StatusTooManyRequests, "portal_busy", "This help center is receiving many requests. Wait a while and try again.")
-		}
-		var out customerTicket
-		err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
-			// Hold the contact stable until the ticket and its message commit, so a block or an
-			// address change cannot slip between the session check and the write.
-			var blocked bool
-			if err := tx.QueryRow(ctx, `SELECT blocked FROM contacts WHERE workspace_id=$1 AND id=$2 FOR UPDATE`, p.WorkspaceID, p.ContactID).Scan(&blocked); err != nil {
-				return err
-			}
-			if blocked {
-				return auth.ErrUnauthenticated
-			}
-			files, err := s.requestFiles(ctx, tx, p, in.Body.AttachmentIDs)
-			if err != nil {
-				return err
-			}
-			var email *string
-			if err := tx.QueryRow(ctx, `SELECT email FROM contacts WHERE workspace_id=$1 AND id=$2`, p.WorkspaceID, p.ContactID).Scan(&email); err != nil {
-				return err
-			}
-			fromEmail := ""
-			if email != nil {
-				fromEmail = *email
-			}
-			brandID := hc.BrandID
-			res, err := routing.Resolve(ctx, tx, routing.Input{WorkspaceID: p.WorkspaceID, Channel: domain.ChannelPortal, BrandID: brandID,
-				FromEmail: fromEmail, Subject: subject, Body: text, ContactID: &p.ContactID})
-			if err != nil {
-				return err
-			}
-			t, err := domain.CreateTicket(ctx, tx, domain.NewTicket{WorkspaceID: p.WorkspaceID, Subject: subject, Channel: domain.ChannelPortal,
-				ContactID: &p.ContactID, TeamID: res.TeamID, Routed: res.Routed, BrandID: &brandID, RequiredSkillIDs: res.RequiredSkillIDs})
-			if err != nil {
-				return err
-			}
-			if rule := res.RuleID(); rule != nil {
-				if err := routing.Count(ctx, tx, *rule); err != nil {
-					return err
-				}
-			}
-			if _, err := domain.AddMessage(ctx, tx, s.d.Jobs, domain.NewMessage{
-				WorkspaceID: p.WorkspaceID, TicketID: t.ID, Kind: "reply", Direction: "inbound",
-				AuthorType: "contact", AuthorContactID: &p.ContactID, BodyHTML: hd.TextToHTML(text), BodyText: text,
-				Trigger: jobs.TriggerTicketCreated, AttachmentIDs: files,
-			}); err != nil {
-				return err
-			}
-			out = customerTicket{ID: t.ID, Number: t.Number, Subject: t.Subject, Status: t.Status, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt}
-			return nil
-		})
+		out, err := s.openTicket(ctx, p, hc, portalRequest{Subject: subject, Text: text, AttachmentIDs: in.Body.AttachmentIDs})
 		if err != nil {
-			return nil, httpx.Wrap(err)
+			return nil, err
 		}
 		return &struct{ Body customerTicket }{out}, nil
 	})
@@ -323,4 +269,97 @@ func loadCustomerTicket(ctx context.Context, q db.Querier, p *auth.Principal, va
 		return t, httpx.NotFound("Ticket")
 	}
 	return t, err
+}
+
+// portalRequest is one request a signed-in customer starts: a free-text one or a service request.
+type portalRequest struct {
+	Subject, Text string
+	AttachmentIDs []string
+	// TeamID is a service definition's department; it still goes through routing.Resolve.
+	TeamID *uuid.UUID
+	// Replay runs first, in the transaction: a ticket it returns is the answer to a retried request.
+	Replay func(ctx context.Context, q db.Querier) (*customerTicket, error)
+	// Extra runs in the same transaction after the ticket and its first message exist.
+	Extra func(ctx context.Context, tx pgx.Tx, t domain.Ticket) error
+}
+
+// openTicket is the one way a customer starts a request: limits, the contact lock, files, routing,
+// the ticket and its first message commit together.
+func (s *service) openTicket(ctx context.Context, p *auth.Principal, hc kb.HelpCenter, r portalRequest) (customerTicket, error) {
+	subject, text := r.Subject, r.Text
+	if err := s.limit(ctx, "new-ticket:"+p.WorkspaceID.String()+":"+p.ContactID.String(), newRequestsPerHour, time.Hour); err != nil {
+		return customerTicket{}, err
+	}
+	// Counted after the customer's own limit, so one customer cannot use up the workspace's.
+	if !s.d.Limiter.Shared(ctx, "customer-portal:new-ticket-workspace:"+p.WorkspaceID.String(), workspaceRequestsPerHour, time.Hour) {
+		return customerTicket{}, httpx.E(http.StatusTooManyRequests, "portal_busy", "This help center is receiving many requests. Wait a while and try again.")
+	}
+	var out customerTicket
+	err := s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// Hold the contact stable until the ticket and its message commit, so a block or an
+		// address change cannot slip between the session check and the write.
+		var blocked bool
+		if err := tx.QueryRow(ctx, `SELECT blocked FROM contacts WHERE workspace_id=$1 AND id=$2 FOR UPDATE`, p.WorkspaceID, p.ContactID).Scan(&blocked); err != nil {
+			return err
+		}
+		if blocked {
+			return auth.ErrUnauthenticated
+		}
+		if r.Replay != nil {
+			prev, err := r.Replay(ctx, tx)
+			if err != nil {
+				return err
+			}
+			if prev != nil {
+				out = *prev
+				return nil
+			}
+		}
+		files, err := s.requestFiles(ctx, tx, p, r.AttachmentIDs)
+		if err != nil {
+			return err
+		}
+		var email *string
+		if err := tx.QueryRow(ctx, `SELECT email FROM contacts WHERE workspace_id=$1 AND id=$2`, p.WorkspaceID, p.ContactID).Scan(&email); err != nil {
+			return err
+		}
+		fromEmail := ""
+		if email != nil {
+			fromEmail = *email
+		}
+		brandID := hc.BrandID
+		res, err := routing.Resolve(ctx, tx, routing.Input{WorkspaceID: p.WorkspaceID, Channel: domain.ChannelPortal, BrandID: brandID,
+			FromEmail: fromEmail, Subject: subject, Body: text, ContactID: &p.ContactID, TeamID: r.TeamID})
+		if err != nil {
+			return err
+		}
+		t, err := domain.CreateTicket(ctx, tx, domain.NewTicket{WorkspaceID: p.WorkspaceID, Subject: subject, Channel: domain.ChannelPortal,
+			ContactID: &p.ContactID, TeamID: res.TeamID, Routed: res.Routed, BrandID: &brandID, RequiredSkillIDs: res.RequiredSkillIDs})
+		if err != nil {
+			return err
+		}
+		if rule := res.RuleID(); rule != nil {
+			if err := routing.Count(ctx, tx, *rule); err != nil {
+				return err
+			}
+		}
+		if _, err := domain.AddMessage(ctx, tx, s.d.Jobs, domain.NewMessage{
+			WorkspaceID: p.WorkspaceID, TicketID: t.ID, Kind: "reply", Direction: "inbound",
+			AuthorType: "contact", AuthorContactID: &p.ContactID, BodyHTML: hd.TextToHTML(text), BodyText: text,
+			Trigger: jobs.TriggerTicketCreated, AttachmentIDs: files,
+		}); err != nil {
+			return err
+		}
+		if r.Extra != nil {
+			if err := r.Extra(ctx, tx, t); err != nil {
+				return err
+			}
+		}
+		out = customerTicket{ID: t.ID, Number: t.Number, Subject: t.Subject, Status: t.Status, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt}
+		return nil
+	})
+	if err != nil {
+		return customerTicket{}, httpx.Wrap(err)
+	}
+	return out, nil
 }
