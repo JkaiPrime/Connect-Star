@@ -97,8 +97,18 @@ func (b SvcCatalogBundle) check() error {
 		}
 		seen[it.Kind+"/"+it.Code] = true
 	}
+	for _, it := range b.Items {
+		if ids, ok := it.Attrs["identifiers"].(map[string]any); ok {
+			for k, v := range ids {
+				pat, _ := v.(string)
+				if _, err := compile(pat); err != nil {
+					return fmt.Errorf("item %s: identifier %q needs an anchored pattern of at most 200 characters that compiles", it.Code, k)
+				}
+			}
+		}
+	}
 	for _, l := range b.Links {
-		if !kindRE.MatchString(l.Kind) || l.From == "" || l.To == "" {
+		if !kindRE.MatchString(l.Kind) || l.From == "" || l.To == "" || len(l.From) > 80 || len(l.To) > 80 || len(l.Product) > 40 || len(l.Source) > 40 {
 			return fmt.Errorf("link %s: invalid", l.Kind)
 		}
 	}
@@ -204,18 +214,13 @@ func upsertDefinition(ctx context.Context, tx pgx.Tx, p *auth.Principal, b SvcDe
 		}
 		team = t
 	}
-	active, visible := true, true
-	if b.Active != nil {
-		active = *b.Active
-	}
-	if b.CustomerVisible != nil {
-		visible = *b.CustomerVisible
-	}
+	// A re-import changes only what the bundle states: an administrator's availability and department stay.
 	var id uuid.UUID
 	err := tx.QueryRow(ctx, `INSERT INTO service_definitions (workspace_id, slug, name, description, team_id, active, customer_visible, position)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-		ON CONFLICT (workspace_id, slug) DO UPDATE SET name = $3, description = $4, team_id = $5, active = $6, customer_visible = $7, position = $8, updated_at = now()
-		RETURNING id`, p.WorkspaceID, b.Slug, b.Name, b.Description, team, active, visible, b.Position).Scan(&id)
+		VALUES ($1,$2,$3,$4,$5,COALESCE($6::boolean, true),COALESCE($7::boolean, true),$8)
+		ON CONFLICT (workspace_id, slug) DO UPDATE SET name = $3, description = $4, team_id = COALESCE($5, service_definitions.team_id),
+			active = COALESCE($6::boolean, service_definitions.active), customer_visible = COALESCE($7::boolean, service_definitions.customer_visible), position = $8, updated_at = now()
+		RETURNING id`, p.WorkspaceID, b.Slug, b.Name, b.Description, team, b.Active, b.CustomerVisible, b.Position).Scan(&id)
 	if err != nil {
 		return SvcServiceDefinition{}, err
 	}
@@ -377,7 +382,9 @@ func Register(d *deps.Deps, api huma.API) {
 				}
 				b := in.Body
 				if b.Name != nil {
-					cur.Name = strings.Join(strings.Fields(*b.Name), " ")
+					if cur.Name = strings.Join(strings.Fields(*b.Name), " "); cur.Name == "" {
+						return httpx.Validation("A name is required.")
+					}
 				}
 				if b.Description != nil {
 					cur.Description = *b.Description
@@ -484,6 +491,10 @@ func Register(d *deps.Deps, api huma.API) {
 			p, err := auth.RequireWorkspace(ctx, auth.RoleAgent, auth.ScopeTicketsWrite)
 			if err != nil {
 				return nil, httpx.Wrap(err)
+			}
+			// Personal data goes to a person, not to an API key, an AI client or the assistant.
+			if p.Kind != auth.KindUser || p.Assistant || p.ViaAssistant || p.GrantID != uuid.Nil {
+				return nil, httpx.Forbidden()
 			}
 			id, err := hd.ParseID(in.ID, "Ticket")
 			if err != nil {

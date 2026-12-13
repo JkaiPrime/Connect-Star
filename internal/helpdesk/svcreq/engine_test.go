@@ -242,3 +242,34 @@ func TestSchemaCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestCPFIsAlwaysSealed(t *testing.T) {
+	s := SvcFormSchema{Fields: []SvcFormField{
+		{Key: "cpf", Label: "CPF", Type: TCPF},
+		{Key: "pessoas", Label: "Pessoas", Type: TGroup, Fields: []SvcFormField{{Key: "doc", Label: "CPF", Type: TCPF}}},
+	}}
+	res, errs := Validate(s, NewCatalog(nil, nil), map[string]any{"cpf": "52998224725", "pessoas": []any{map[string]any{"doc": "52998224725"}}})
+	if len(errs) > 0 {
+		t.Fatal(codes(errs))
+	}
+	if b, _ := json.Marshal([]any{res.Clean, res.SvcRequestDisplay}); strings.Contains(string(b), "52998224725") || strings.Contains(Summary("x", res.SvcRequestDisplay), "52998224725") {
+		t.Fatalf("cpf in clear: %s", b)
+	}
+	if len(res.Sensitive) != 2 {
+		t.Fatalf("sealed: %v", res.Sensitive)
+	}
+}
+
+func TestBadCatalogPatternFailsClosed(t *testing.T) {
+	if _, err := compile("(a"); err == nil {
+		t.Fatal("unanchored/invalid accepted")
+	}
+	if _, err := compile("abc"); err == nil {
+		t.Fatal("unanchored accepted")
+	}
+	cat := NewCatalog([]SvcCatalogItem{{Kind: "a", Code: "X", Label: "X", Attrs: map[string]any{"identifiers": map[string]any{"id": "([", "global_products": nil}}}}, nil)
+	s := SvcFormSchema{Fields: []SvcFormField{{Key: "a", Label: "A", Type: TCatalog, Catalog: &SvcCatalogRef{Kind: "a"}}, {Key: "id", Label: "I", Type: TIdentifier, IdentifierOf: "a"}}}
+	if _, errs := Validate(s, cat, map[string]any{"a": "X", "id": "1"}); len(errs) == 0 {
+		t.Fatal("a broken catalog pattern accepted a value")
+	}
+}

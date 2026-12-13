@@ -134,6 +134,7 @@ func public(hc HelpCenter, a KbArticle) KbArticle {
 		}
 	}
 	a.ServiceDefinitionID = nil
+	a.Version, a.Revision = 0, 0 // counters that include drafts
 	return a
 }
 

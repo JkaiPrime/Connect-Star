@@ -218,3 +218,52 @@ func TestServiceCatalogVersionsAndIsolation(t *testing.T) {
 	e2.Do("GET", "/v1/service-definitions/"+id, ws2.Admin.As(ws2), nil).Want(t, 404)
 	submit(e2, ws, b, "segunda-via-boleto", 1, "boleto-0009", ok).Want(t, 404)
 }
+
+func TestServiceReviewHardening(t *testing.T) {
+	e, ws, a, _ := serviceSession(t)
+	adm := ws.Admin.As(ws)
+	var defs struct{ Data []struct{ ID, Slug string } }
+	e.Do("GET", "/v1/service-definitions", adm, nil).Want(t, 200).JSON(t, &defs)
+	id := map[string]string{}
+	for _, d := range defs.Data {
+		id[d.Slug] = d.ID
+	}
+	// Re-importing a bundle that does not state availability or department keeps the administrator's choices.
+	e.Do("PATCH", "/v1/service-definitions/"+id["segunda-via-boleto"], adm, map[string]any{"active": false}).Want(t, 200)
+	raw, _ := os.ReadFile("../../../deploy/tefway/service-definitions.json")
+	var body map[string]any
+	_ = json.Unmarshal(raw, &body)
+	for _, d := range body["definitions"].([]any) {
+		m := d.(map[string]any)
+		delete(m, "active")
+		delete(m, "team")
+	}
+	e.Do("POST", "/v1/service-definitions/import", adm, body).Want(t, 200)
+	var act bool
+	var team *string
+	e.Scalar(`SELECT active FROM service_definitions WHERE id = $1`, &act, id["segunda-via-boleto"])
+	e.Scalar(`SELECT team_id::text FROM service_definitions WHERE id = $1`, &team, id["credenciamento"])
+	if act || team == nil {
+		t.Fatalf("re-import reset the administrator's state: active=%v team=%v", act, team)
+	}
+	// A catalog whose identifier pattern is not anchored is refused at import.
+	e.Do("POST", "/v1/service-catalogs/import", adm, map[string]any{"key": "bad", "label": "Bad", "items": []any{
+		map[string]any{"kind": "authorizer", "code": "X", "label": "X", "attrs": map[string]any{"identifiers": map[string]any{"id": "abc"}}}}}).Want(t, 422)
+	// An API key with tickets:write never reveals personal data.
+	var form struct{ Version int }
+	e.Do("GET", "/v1/customer/portal/services/credenciamento", a, nil).Want(t, 200).JSON(t, &form)
+	var tk struct{ ID uuid.UUID }
+	submit(e, ws, a, "credenciamento", form.Version, "review-key-0001", credValues()).Want(t, 201).JSON(t, &tk)
+	key := hdtest.Auth{Bearer: e.APIKey(ws, "tickets:read", "tickets:write"), Workspace: ws.ID}
+	e.Do("POST", "/v1/tickets/"+tk.ID.String()+"/service-request/reveal", key, nil).Want(t, 403)
+	// A retry still answers after the form was republished.
+	e.Do("PATCH", "/v1/service-definitions/"+id["credenciamento"], adm, map[string]any{"summary": "x", "schema": map[string]any{"fields": []any{
+		map[string]any{"key": "cnpj", "label": "CNPJ", "type": "cnpj", "required": true}}}}).Want(t, 200)
+	var again struct{ ID uuid.UUID }
+	submit(e, ws, a, "credenciamento", form.Version, "review-key-0001", credValues()).Want(t, 201).JSON(t, &again)
+	if again.ID != tk.ID {
+		t.Fatal("a retry after a republished form was not answered with the same ticket")
+	}
+	// The workspace, with its definitions, requests, article links and catalog versions, can be deleted.
+	e.Exec(`DELETE FROM workspaces WHERE id = $1`, ws.ID)
+}

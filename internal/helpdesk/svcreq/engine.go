@@ -121,7 +121,7 @@ func (v *validator) fields(fs []SvcFormField, top, row map[string]any, prefix st
 		if !ok {
 			continue
 		}
-		if f.Sensitive {
+		if sensitive(f) {
 			v.res.Sensitive[path] = clean
 			continue
 		}
@@ -138,7 +138,7 @@ func (v *validator) fields(fs []SvcFormField, top, row map[string]any, prefix st
 // maskedRows adds the masked display row for each sensitive top-level field that was filled.
 func (v *validator) maskedRows(fs []SvcFormField, row map[string]any) {
 	for _, f := range fs {
-		if _, ok := v.res.Sensitive[f.Key]; ok && f.Sensitive && all(f.VisibleIf, row, row) {
+		if _, ok := v.res.Sensitive[f.Key]; ok && sensitive(f) && all(f.VisibleIf, row, row) {
 			m := "••••"
 			if f.Type == TCPF {
 				m = MaskCPF(v.res.Sensitive[f.Key])
@@ -167,7 +167,7 @@ func (v *validator) scalar(f SvcFormField, val string, raw any, top, row map[str
 	if f.Type == TLongText && utf8.RuneCountInString(val) > max(maxLen, 1) {
 		return bad("too_long")
 	}
-	if f.Pattern != "" && !compile(f.Pattern).MatchString(val) {
+	if re, err := compile(f.Pattern); f.Pattern != "" && (err != nil || !re.MatchString(val)) {
 		return bad("invalid")
 	}
 	switch f.Type {
@@ -237,15 +237,28 @@ var (
 	reCache = map[string]*regexp.Regexp{}
 )
 
-func compile(p string) *regexp.Regexp {
+// sensitive: a CPF is always stored sealed and shown masked, whatever the form says.
+func sensitive(f SvcFormField) bool { return f.Sensitive || f.Type == TCPF }
+
+// compile caches anchored patterns; one that does not compile, is not anchored or is long is refused, not a panic.
+func compile(p string) (*regexp.Regexp, error) {
 	reMu.Lock()
 	defer reMu.Unlock()
 	if r, ok := reCache[p]; ok {
-		return r
+		return r, nil
 	}
-	r := regexp.MustCompile(p)
+	if len(p) == 0 || len(p) > 200 || p[0] != '^' || p[len(p)-1] != '$' {
+		return nil, fmt.Errorf("pattern must be anchored, at most 200 characters")
+	}
+	r, err := regexp.Compile(p)
+	if err != nil {
+		return nil, err
+	}
+	if len(reCache) >= 512 {
+		reCache = map[string]*regexp.Regexp{}
+	}
 	reCache[p] = r
-	return r
+	return r, nil
 }
 
 func (v *validator) catalogValue(f SvcFormField, val string, top, row map[string]any, path string) (string, string, bool) {
@@ -265,7 +278,7 @@ func (v *validator) catalogValue(f SvcFormField, val string, top, row map[string
 	if f.Catalog.WithField != "" {
 		with = str(row[f.Catalog.WithField])
 	}
-	if !v.cat.Allowed(*f.Catalog, it, product, with) {
+	if (f.Catalog.WithField != "" && with == "") || !v.cat.Allowed(*f.Catalog, it, product, with) {
 		v.fail(path, "not_allowed")
 		return "", "", false
 	}
@@ -300,11 +313,14 @@ func (v *validator) identifier(f SvcFormField, siblings []SvcFormField, row map[
 		v.fail(path, "required")
 		return
 	}
-	if !compile(pat).MatchString(val) {
+	if re, err := compile(pat); err != nil || len(val) > 80 || !re.MatchString(val) {
 		v.fail(path, "invalid")
 		return
 	}
 	out[f.Key] = val
+	if !strings.Contains(path, ".") {
+		v.res.SvcRequestDisplay.Rows = append(v.res.SvcRequestDisplay.Rows, SvcDisplayRow{Key: f.Key, Label: f.Label, Value: val})
+	}
 }
 
 func (v *validator) group(f SvcFormField, top map[string]any, raw any, required bool, path string, out map[string]any) {
@@ -353,7 +369,10 @@ func (v *validator) group(f SvcFormField, top map[string]any, raw any, required 
 
 // cell is the label of one value in a group row: catalog and select choices show their label.
 func (v *validator) cell(c SvcFormField, row map[string]any, path string) string {
-	if _, sealed := v.res.Sensitive[path]; sealed {
+	if raw, sealed := v.res.Sensitive[path]; sealed {
+		if c.Type == TCPF {
+			return MaskCPF(raw)
+		}
 		return "••••"
 	}
 	val := str(row[c.Key])

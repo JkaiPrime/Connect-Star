@@ -160,6 +160,24 @@ func (s *service) registerServices(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		key := b.IdempotencyKey
+		replay := func(ctx context.Context, tx db.Querier) (*customerTicket, error) {
+			var t customerTicket
+			err := tx.QueryRow(ctx, `SELECT t.id, t.number, t.subject, t.status, t.created_at, t.updated_at FROM service_requests r
+				JOIN tickets t ON t.workspace_id = r.workspace_id AND t.id = r.ticket_id
+				WHERE r.workspace_id = $1 AND r.contact_id = $2 AND r.idempotency_key = $3 AND t.deleted_at IS NULL`, p.WorkspaceID, p.ContactID, key).
+				Scan(&t.ID, &t.Number, &t.Subject, &t.Status, &t.CreatedAt, &t.UpdatedAt)
+			if db.IsNotFound(err) {
+				return nil, nil
+			}
+			return &t, err
+		}
+		// A retry or a refresh is answered before the limits: it is the same request.
+		if prev, err := replay(ctx, s.d.DB.Pool); err != nil {
+			return nil, httpx.Wrap(err)
+		} else if prev != nil {
+			return &struct{ Body customerTicket }{*prev}, nil
+		}
 		if def.Version != b.Version {
 			return nil, httpx.Conflict("This form was updated. Reload it and send again.")
 		}
@@ -187,24 +205,6 @@ func (s *service) registerServices(api huma.API) {
 			if sealed, err = s.d.Box.SealJSON(res.Sensitive); err != nil {
 				return nil, httpx.Wrap(err)
 			}
-		}
-		key := b.IdempotencyKey
-		replay := func(ctx context.Context, tx db.Querier) (*customerTicket, error) {
-			var t customerTicket
-			err := tx.QueryRow(ctx, `SELECT t.id, t.number, t.subject, t.status, t.created_at, t.updated_at FROM service_requests r
-				JOIN tickets t ON t.workspace_id = r.workspace_id AND t.id = r.ticket_id
-				WHERE r.workspace_id = $1 AND r.contact_id = $2 AND r.idempotency_key = $3`, p.WorkspaceID, p.ContactID, key).
-				Scan(&t.ID, &t.Number, &t.Subject, &t.Status, &t.CreatedAt, &t.UpdatedAt)
-			if db.IsNotFound(err) {
-				return nil, nil
-			}
-			return &t, err
-		}
-		// A retry or a refresh is answered before the limits: it is the same request.
-		if prev, err := replay(ctx, s.d.DB.Pool); err != nil {
-			return nil, httpx.Wrap(err)
-		} else if prev != nil {
-			return &struct{ Body customerTicket }{*prev}, nil
 		}
 		out, err := s.openTicket(ctx, p, hc, portalRequest{Subject: subject, Text: svcreq.Summary(def.Name, res.SvcRequestDisplay), AttachmentIDs: b.AttachmentIDs,
 			TeamID: def.TeamID, Replay: replay,
