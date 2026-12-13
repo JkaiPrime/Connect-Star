@@ -47,6 +47,8 @@ export type TeamsCtx = {
   canSendFrom: (m: Mailbox) => boolean;
   /** Private teams hide their tickets from everyone else. */
   canSeeTeam: (t: Team) => boolean;
+  /** The caller is on a team that reads every department (read only; the server decides). */
+  readsAll: boolean;
 };
 
 const none: never[] = [];
@@ -84,6 +86,7 @@ export function useTeamsCtx(): TeamsCtx {
       widget: byId(widgets),
       canSendFrom: (m) => !m.private || (!!m.team_id && myTeams.has(m.team_id)),
       canSeeTeam: (t) => !t.private || myTeams.has(t.id) || readsAll,
+      readsAll,
     };
   }, [me, teams, brands, mailboxes, widgets]);
 }

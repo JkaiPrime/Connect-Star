@@ -222,13 +222,16 @@ function TeamsSection({ rail, drawer, first, counts, hidden = NONE, rp, order }:
   const role = useRole();
   const navigate = useNavigate();
   const [switcher, setSwitcher] = useState(false);
-  const [othersOpen, setOthersOpen] = useState(() => {
+  // Someone who reads every department sees them all unless they folded the list themselves.
+  const [pref, setPref] = useState<boolean | null>(() => {
     try {
-      return localStorage.getItem(OTHER_TEAMS_KEY) === "1";
+      const v = localStorage.getItem(OTHER_TEAMS_KEY);
+      return v === null ? null : v === "1";
     } catch {
-      return false;
+      return null;
     }
   });
+  const othersOpen = pref ?? ctx.readsAll;
   useShortcuts({ "go.team": () => setSwitcher(true) }, !drawer && ctx.hasTeams);
   const waitingFor = useWaitingFor();
   if (!ctx.hasTeams) return null;
@@ -244,7 +247,7 @@ function TeamsSection({ rail, drawer, first, counts, hidden = NONE, rp, order }:
     return c ? t("nav.teamCounts", { unassigned: c.unassigned, open: c.open }) : undefined;
   };
   const toggleOthers = () => {
-    setOthersOpen(!othersOpen);
+    setPref(!othersOpen);
     try {
       localStorage.setItem(OTHER_TEAMS_KEY, othersOpen ? "0" : "1");
     } catch {
