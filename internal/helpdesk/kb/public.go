@@ -198,11 +198,5 @@ func registerPublic(d *deps.Deps, api huma.API) {
 // articleService is the active, customer-visible request type an article offers, or nil. An inactive,
 // hidden or removed one reads as no offer.
 func articleService(ctx context.Context, d *deps.Deps, hc HelpCenter, article uuid.UUID) (*ArticleService, error) {
-	var s ArticleService
-	err := d.DB.Pool.QueryRow(ctx, `SELECT s.slug, s.name FROM kb_articles a JOIN service_definitions s ON s.workspace_id = a.workspace_id AND s.id = a.service_definition_id
-		WHERE a.workspace_id = $1 AND a.id = $2 AND s.active AND s.customer_visible AND s.current_version > 0`, hc.WorkspaceID, article).Scan(&s.Slug, &s.Name)
-	if db.IsNotFound(err) {
-		return nil, nil
-	}
-	return &s, err
+	return ArticleOffer(ctx, d.DB.Pool, hc, article)
 }

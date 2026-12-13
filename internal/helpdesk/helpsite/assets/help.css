@@ -611,3 +611,16 @@ img.glyph { object-fit: contain; }
   .hc-header, .hc-footer, .more { display: none; }
   .prose { max-width: none; }
 }
+
+/* Article: the request action and the revision history */
+.req { margin: 32px 0 0; }
+.req-link { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); font-weight: 600; text-decoration: none; }
+.req-link:hover { border-color: var(--fg-3); }
+.revisions { margin-top: 32px; border-top: 1px solid var(--line); padding-top: 16px; color: var(--fg-2); }
+.revisions summary { cursor: pointer; font-weight: 600; color: var(--fg); }
+.rev-meta { margin: 12px 0 8px; color: var(--fg-3); font-size: 14px; }
+.rev-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 14px; }
+.rev-list li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.rev-n { font-family: "Geist Mono", monospace; color: var(--fg-3); }
+.rev-sum { flex-basis: 100%; color: var(--fg); }
+@media print { .req, .revisions { display: none; } }

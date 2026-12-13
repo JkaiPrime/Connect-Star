@@ -406,3 +406,39 @@ func TestChangelogPages(t *testing.T) {
 		t.Fatal("entry structured data")
 	}
 }
+
+// A published article shows its public revision history and, when it offers one, an action that goes to the
+// portal's own request page; neither shows drafts, notes, ids or emails.
+func TestArticleRevisionHistoryAndRequestAction(t *testing.T) {
+	s := newSite(t, func(s *site) { s.D.Cfg.ServeWeb = true })
+	path := "/help/" + s.slug + s.articlePath(t)
+	s.Exec(`UPDATE kb_articles SET status = 'published' WHERE id = $1`, s.article)
+	s.Exec(`INSERT INTO kb_article_revisions (workspace_id, article_id, number, title, status, summary, note, author_id) VALUES
+		($1, $2, 1, 'v1', 'published', 'Valores atualizados', 'nota privada', $3), ($1, $2, 2, 'v2', 'draft', 'rascunho interno', '', $3),
+		($1, $2, 3, 'v3', 'published', 'Texto revisado', '', $3)`, s.ws.ID, s.article, s.ws.Agent.ID)
+	page := s.get(t, "app.test", path)
+	for _, want := range []string{`class="revisions"`, "Revision history", "Current revision: 3", "Valores atualizados", "Texto revisado"} {
+		if !strings.Contains(page.body, want) {
+			t.Fatalf("missing %q:\n%s", want, page.body)
+		}
+	}
+	for _, leak := range []string{"rascunho interno", "nota privada", s.ws.Agent.ID.String(), s.ws.Agent.Email} {
+		if strings.Contains(page.body, leak) {
+			t.Fatalf("page leaks %q", leak)
+		}
+	}
+	if strings.Contains(page.body, `class="req-link"`) {
+		t.Fatal("an action without an offer")
+	}
+	def := uuid.New()
+	s.Exec(`INSERT INTO service_definitions (id, workspace_id, slug, name, current_version) VALUES ($1, $2, 'segunda-via-boleto', 'Segunda via de boleto', 1)`, def, s.ws.ID)
+	s.Exec(`UPDATE kb_articles SET service_definition_id = $2 WHERE id = $1`, s.article, def)
+	page = s.get(t, "app.test", path)
+	if !strings.Contains(page.body, `class="req-link" href="`+strings.TrimRight(s.D.Cfg.AppURL, "/")+`/portal/`+s.slug+`/request/segunda-via-boleto"`) || !strings.Contains(page.body, "Request segunda via de boleto") {
+		t.Fatalf("action:\n%s", page.body)
+	}
+	s.Exec(`UPDATE service_definitions SET active = false WHERE id = $1`, def)
+	if page = s.get(t, "app.test", path); strings.Contains(page.body, "req-link") {
+		t.Fatal("an inactive request type is offered")
+	}
+}

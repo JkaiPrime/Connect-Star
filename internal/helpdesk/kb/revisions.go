@@ -258,30 +258,48 @@ func registerRevisions(d *deps.Deps, api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			h := PublicHistory{PublishedAt: a.PublishedAt, UpdatedAt: a.UpdatedAt, Revisions: []PublicRevision{}}
-			if a.Author != nil {
-				h.OriginalAuthor = a.Author.Name
-			}
-			rows, err := d.DB.Pool.Query(ctx, `SELECT r.number, r.created_at, r.summary, CASE WHEN $3 THEN '' ELSE COALESCE(u.name, '') END
-				FROM kb_article_revisions r LEFT JOIN users u ON u.id = r.author_id
-				WHERE r.workspace_id = $1 AND r.article_id = $2 AND r.status = 'published' ORDER BY r.number DESC LIMIT 50`, hc.WorkspaceID, a.ID, hc.AuthorHidden)
+			h, err := ArticleHistory(ctx, d.DB.Pool, hc, a)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			defer rows.Close()
-			for rows.Next() {
-				var r PublicRevision
-				if err := rows.Scan(&r.Number, &r.PublishedAt, &r.Summary, &r.AuthorName); err != nil {
-					return nil, httpx.Wrap(err)
-				}
-				h.Revisions = append(h.Revisions, r)
-			}
-			if err := rows.Err(); err != nil {
-				return nil, httpx.Wrap(err)
-			}
-			if len(h.Revisions) > 0 {
-				h.CurrentRevision = h.Revisions[0].Number
-			}
 			return &struct{ Body PublicHistory }{h}, nil
 		})
+}
+
+// ArticleHistory is the public revision history of a published article of the help center: published
+// revisions only, with an approved name unless the help center hides authors.
+func ArticleHistory(ctx context.Context, q db.Querier, hc HelpCenter, a KbArticle) (PublicHistory, error) {
+	h := PublicHistory{PublishedAt: a.PublishedAt, UpdatedAt: a.UpdatedAt, Revisions: []PublicRevision{}}
+	if a.Author != nil {
+		h.OriginalAuthor = a.Author.Name
+	}
+	rows, err := q.Query(ctx, `SELECT r.number, r.created_at, r.summary, CASE WHEN $3 THEN '' ELSE COALESCE(u.name, '') END
+		FROM kb_article_revisions r LEFT JOIN users u ON u.id = r.author_id
+		WHERE r.workspace_id = $1 AND r.article_id = $2 AND r.status = 'published' ORDER BY r.number DESC LIMIT 50`, hc.WorkspaceID, a.ID, hc.AuthorHidden)
+	if err != nil {
+		return h, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var r PublicRevision
+		if err := rows.Scan(&r.Number, &r.PublishedAt, &r.Summary, &r.AuthorName); err != nil {
+			return h, err
+		}
+		h.Revisions = append(h.Revisions, r)
+	}
+	if len(h.Revisions) > 0 {
+		h.CurrentRevision = h.Revisions[0].Number
+	}
+	return h, rows.Err()
+}
+
+// ArticleOffer is the active request type an article offers, or nil (see articleService).
+func ArticleOffer(ctx context.Context, q db.Querier, hc HelpCenter, article uuid.UUID) (*ArticleService, error) {
+	var s ArticleService
+	err := q.QueryRow(ctx, `SELECT s.slug, s.name FROM kb_articles a JOIN service_definitions s ON s.workspace_id = a.workspace_id AND s.id = a.service_definition_id
+		WHERE a.workspace_id = $1 AND a.id = $2 AND s.active AND s.customer_visible AND s.current_version > 0`, hc.WorkspaceID, article).Scan(&s.Slug, &s.Name)
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+	return &s, err
 }
