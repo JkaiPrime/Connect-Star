@@ -300,7 +300,7 @@ func (s *service) deliverTicketReply(ctx context.Context, wid, mid uuid.UUID, r 
 		return &ticketReplyFailure{"Only a member can send from their mail account."}
 	}
 	var role auth.Role
-	if err := pool.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2`, wid, *r.AuthorID).Scan(&role); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2 AND suspended_at IS NULL`, wid, *r.AuthorID).Scan(&role); err != nil {
 		if db.IsNotFound(err) {
 			return &ticketReplyFailure{"The person who wrote this reply is no longer a member."}
 		}

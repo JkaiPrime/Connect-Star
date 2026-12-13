@@ -243,6 +243,13 @@ func restoreTicket(ctx context.Context, tx pgx.Tx, p *auth.Principal, r restoreT
 		WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NOT NULL`, p.WorkspaceID, r.ID); err != nil {
 		return err
 	}
+	// A ticket whose team was deleted while it was in the trash comes back without one: in a strict workspace it goes to triage.
+	if _, err := tx.Exec(ctx, `UPDATE tickets SET team_id = (SELECT t.id FROM teams t JOIN workspaces w ON w.id = t.workspace_id
+			WHERE t.workspace_id = $1 AND t.triage AND w.strict_departments), routed = '{"via": "triage"}'::jsonb
+		WHERE workspace_id = $1 AND id = $2 AND team_id IS NULL AND EXISTS (SELECT 1 FROM teams t JOIN workspaces w ON w.id = t.workspace_id
+			WHERE t.workspace_id = $1 AND t.triage AND w.strict_departments)`, p.WorkspaceID, r.ID); err != nil {
+		return err
+	}
 	actor := actorOf(p)
 	if _, err := domain.LogActivity(ctx, tx, p.WorkspaceID, r.ID, actor.Type, actor.UserID, "restored", nil); err != nil {
 		return err

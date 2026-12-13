@@ -22,7 +22,7 @@ import (
 // requireGlobalReadAdmin gates a change to who reads every department: a person who is an
 // admin, with a recent second factor. API keys and department leads never grant it.
 func (s *svc) requireGlobalReadAdmin(ctx context.Context, p *auth.Principal) error {
-	if p.Kind != auth.KindUser || !p.Role.AtLeast(auth.RoleAdmin) {
+	if p.Kind != auth.KindUser || !p.Role.AtLeast(auth.RoleAdmin) || p.GrantID != uuid.Nil || p.Assistant {
 		return httpx.E(http.StatusForbidden, "forbidden", "Only an admin can choose who reads every department.")
 	}
 	return s.requireMFA(ctx, p)
@@ -131,6 +131,9 @@ func (s *svc) registerAccessPolicy(api huma.API) {
 				if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text || ':teams'))`, p.WorkspaceID); err != nil {
 					return err
 				}
+				if _, err := tx.Exec(ctx, `SELECT 1 FROM workspaces WHERE id = $1 FOR UPDATE`, p.WorkspaceID); err != nil {
+					return err
+				}
 				if in.Body.StrictDepartments {
 					var open int
 					if err := tx.QueryRow(ctx, `SELECT count(*) FROM teams WHERE workspace_id = $1 AND NOT private`, p.WorkspaceID).Scan(&open); err != nil {
@@ -143,6 +146,10 @@ func (s *svc) registerAccessPolicy(api huma.API) {
 						if db.IsNotFound(err) {
 							return httpx.E(422, "triage_required", "Choose a triage team first.")
 						}
+						return err
+					}
+					// The flag first, under the workspace lock CreateTicket also takes: nothing is created unrouted in between.
+					if _, err := tx.Exec(ctx, `UPDATE workspaces SET strict_departments = true WHERE id = $1`, p.WorkspaceID); err != nil {
 						return err
 					}
 					if _, err := tx.Exec(ctx, `UPDATE tickets SET team_id = $2, routed = '{"via": "triage"}'::jsonb

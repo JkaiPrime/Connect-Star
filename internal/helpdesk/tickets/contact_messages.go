@@ -511,7 +511,7 @@ func announceContactMessage(ctx context.Context, tx pgx.Tx, a jobs.ContactMessag
 func noticePrincipal(ctx context.Context, q db.Querier, wid, uid uuid.UUID) (*auth.Principal, error) {
 	var role string
 	err := q.QueryRow(ctx, `SELECT m.role FROM members m JOIN users u ON u.id = m.user_id JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.workspace_id = $1 AND m.user_id = $2 AND u.suspended_at IS NULL AND w.suspended_at IS NULL`, wid, uid).Scan(&role)
+		WHERE m.workspace_id = $1 AND m.user_id = $2 AND m.suspended_at IS NULL AND u.suspended_at IS NULL AND w.suspended_at IS NULL`, wid, uid).Scan(&role)
 	if db.IsNotFound(err) {
 		return nil, nil
 	}

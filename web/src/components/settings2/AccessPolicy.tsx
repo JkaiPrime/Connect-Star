@@ -8,19 +8,19 @@ import { Row, Section } from "@/components/layout";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/lib/api/endpoints";
-import { q } from "@/lib/queries";
+import { q, qk } from "@/lib/queries";
 
 export function AccessPolicy() {
   const { t } = useTranslation("settingsTeams");
   const qc = useQueryClient();
-  const { data: policy } = useQuery({ queryKey: ["access-policy"], queryFn: () => api.accessPolicy.get() });
+  const { data: policy } = useQuery({ queryKey: qk.of("access-policy"), queryFn: () => api.accessPolicy.get() });
   const { data: teams } = useQuery(q.teams());
   const { data: members } = useQuery(q.members());
   const strict = useMutation({
     mutationFn: (on: boolean) => api.accessPolicy.setStrict(on),
     onSuccess: (x) => {
-      qc.setQueryData(["access-policy"], x);
-      void qc.invalidateQueries({ queryKey: ["tickets"] });
+      qc.setQueryData(qk.of("access-policy"), x);
+      void qc.invalidateQueries({ queryKey: qk.scope() });
       toast.success(t("access.saved"));
     },
     onError: (e) => toast.error(e),

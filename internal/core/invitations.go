@@ -160,11 +160,12 @@ func (s *svc) registerInvitations(api huma.API) {
 			case !sc.admin && (role == auth.RoleAdmin || !sc.covers(in.Body.TeamIDs)):
 				return nil, httpx.E(403, "forbidden", "Team leads invite only agents and viewers, into teams they lead.")
 			}
-			if !sc.admin {
-				if g, err := teamsReadEverything(ctx, s.d.DB.Pool, p.WorkspaceID, in.Body.TeamIDs); err != nil {
+			if g, err := teamsReadEverything(ctx, s.d.DB.Pool, p.WorkspaceID, in.Body.TeamIDs); err != nil {
+				return nil, httpx.Wrap(err)
+			} else if g {
+				// Reading every department is granted by an admin person with a recent second factor, never through an invitation from a lead or a key.
+				if err := s.requireGlobalReadAdmin(ctx, p); err != nil {
 					return nil, httpx.Wrap(err)
-				} else if g {
-					return nil, httpx.E(403, "forbidden", "Only admins invite people into a team that reads every department.")
 				}
 			}
 			teamIDs := slices.Clone(in.Body.TeamIDs)
@@ -593,7 +594,9 @@ func (s *svc) openInvitation(ctx context.Context, tx pgx.Tx, wid, id uuid.UUID) 
 // still all lead. An invitation without an issuer (an API key's) is not rechecked.
 func issuerStillAuthorized(ctx context.Context, q db.Querier, wid uuid.UUID, by *uuid.UUID, role string, teams []uuid.UUID) (bool, error) {
 	if by == nil {
-		return true, nil
+		// An invitation without an issuer (an API key's) is not rechecked, except into a team that reads every department.
+		g, err := teamsReadEverything(ctx, q, wid, teams)
+		return !g, err
 	}
 	var issuerRole string
 	err := q.QueryRow(ctx, `SELECT role FROM members WHERE workspace_id = $1 AND user_id = $2 AND suspended_at IS NULL FOR SHARE`, wid, *by).Scan(&issuerRole)
@@ -602,6 +605,9 @@ func issuerStillAuthorized(ctx context.Context, q db.Querier, wid uuid.UUID, by 
 	}
 	if err != nil {
 		return false, err
+	}
+	if role == string(auth.RoleAdmin) && issuerRole != string(auth.RoleOwner) {
+		return false, nil
 	}
 	if auth.Role(issuerRole).AtLeast(auth.RoleAdmin) {
 		return true, nil

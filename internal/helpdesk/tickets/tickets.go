@@ -582,6 +582,10 @@ func registerTickets(d *deps.Deps, api huma.API) {
 					if err != nil {
 						return err
 					}
+					// A bulk change selects only what the caller may also write: the strict departments.
+					if f.Hidden, err = domain.HiddenTeams(ctx, tx, p); err != nil {
+						return err
+					}
 					selected, err := filteredTicketIDs(ctx, tx, p.WorkspaceID, p.ActorUserID(), f)
 					if err != nil {
 						return err

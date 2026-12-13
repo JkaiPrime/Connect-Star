@@ -163,3 +163,54 @@ func TestStrictReportsStayInsideTheCallersDepartments(t *testing.T) {
 		t.Fatalf("strict: global reader's report counted %d, want 3", got)
 	}
 }
+
+// A transfer and a membership change at the same time settle to one consistent policy: the
+// ticket ends in the department it was moved to, and nobody keeps access through the old one.
+func TestConcurrentTransferAndMembershipChange(t *testing.T) {
+	e, ws := newEnv(t)
+	from := e.AddUser(ws, auth.RoleAgent, "From Member")
+	leaver := e.AddUser(ws, auth.RoleAgent, "Leaver")
+	dest := e.AddUser(ws, auth.RoleAgent, "Dest Member")
+	teamA := addPrivateTeam(t, e, ws, map[uuid.UUID]string{from.ID: hd.TeamMember, leaver.ID: hd.TeamMember})
+	teamB := addPrivateTeam(t, e, ws, map[uuid.UUID]string{dest.ID: hd.TeamMember})
+	for round := 0; round < 10; round++ {
+		var tk domain.Ticket
+		e.Do("POST", "/v1/tickets", ws.Owner.As(ws), map[string]any{"subject": "Move me", "body_html": "<p>x</p>", "kind": "note", "team_id": teamA.String()}).Want(t, 201).JSON(t, &tk)
+		e.Exec(`INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING`, teamA, leaver.ID)
+		done := make(chan struct{}, 2)
+		go func() {
+			e.Do("PATCH", "/v1/tickets/"+tk.ID.String(), from.As(ws), map[string]any{"team_id": teamB.String()})
+			done <- struct{}{}
+		}()
+		go func() {
+			e.Exec(`DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`, teamA, leaver.ID)
+			done <- struct{}{}
+		}()
+		<-done
+		<-done
+		path := "/v1/tickets/" + tk.ID.String()
+		e.Do("GET", path, dest.As(ws), nil).Want(t, 200)
+		e.Do("GET", path, from.As(ws), nil).Want(t, 404)
+		e.Do("GET", path, leaver.As(ws), nil).Want(t, 404)
+	}
+}
+
+// A ticket trashed before its department was deleted comes back in the triage team, not to everyone.
+func TestRestoredTicketOfADeletedDepartmentGoesToTriage(t *testing.T) {
+	e, ws := newEnv(t)
+	triage := addPrivateTeam(t, e, ws, map[uuid.UUID]string{})
+	e.Exec(`UPDATE teams SET triage = true WHERE id = $1`, triage)
+	gone := addPrivateTeam(t, e, ws, map[uuid.UUID]string{ws.Agent.ID: hd.TeamMember})
+	var tk domain.Ticket
+	e.Do("POST", "/v1/tickets", ws.Owner.As(ws), map[string]any{"subject": "Old", "body_html": "<p>x</p>", "kind": "note", "team_id": gone.String()}).Want(t, 201).JSON(t, &tk)
+	e.Exec(`UPDATE tickets SET deleted_at = now() WHERE id = $1`, tk.ID)
+	e.Exec(`UPDATE workspaces SET strict_departments = true WHERE id = $1`, ws.ID)
+	e.Exec(`DELETE FROM teams WHERE id = $1`, gone)
+	e.Do("POST", "/v1/tickets/"+tk.ID.String()+"/restore", ws.Admin.As(ws), nil).Want(t, 200)
+	var team *uuid.UUID
+	e.Scalar(`SELECT team_id FROM tickets WHERE id = $1`, &team, tk.ID)
+	if team == nil || *team != triage {
+		t.Fatalf("restored ticket team %v, want triage", team)
+	}
+	e.Do("GET", "/v1/tickets/"+tk.ID.String(), ws.Agent.As(ws), nil).Want(t, 404)
+}

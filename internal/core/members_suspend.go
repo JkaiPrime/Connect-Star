@@ -10,6 +10,7 @@ import (
 
 	"github.com/useopendesk/opendesk/internal/audit"
 	"github.com/useopendesk/opendesk/internal/auth"
+	"github.com/useopendesk/opendesk/internal/core/oauthgrant"
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/events"
 	"github.com/useopendesk/opendesk/internal/httpx"
@@ -83,6 +84,10 @@ func (s *svc) registerSuspend(api huma.API) {
 							return err
 						}
 						unassigned = tag.RowsAffected()
+						// AI clients the member connected over OAuth stop with the suspension.
+						if _, err := oauthgrant.Revoke(ctx, tx, p, uid, p.WorkspaceID, uuid.Nil, oauthgrant.ReasonMemberRemoved); err != nil {
+							return err
+						}
 					} else if _, err := tx.Exec(ctx, `UPDATE members SET suspended_at = NULL WHERE workspace_id = $1 AND user_id = $2`, p.WorkspaceID, uid); err != nil {
 						return err
 					}

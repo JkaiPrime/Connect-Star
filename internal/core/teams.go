@@ -726,8 +726,13 @@ func (s *svc) registerTeams(api huma.API) {
 					triage = *in.Body.Triage
 				}
 				// A department manager never adds people to a team that reads everything.
-				if setMembers && wasGlobal && !admin {
-					return httpx.E(403, "forbidden", "Only admins change who is on a team that reads every department.")
+				if setMembers && wasGlobal {
+					if !admin {
+						return httpx.E(403, "forbidden", "Only admins change who is on a team that reads every department.")
+					}
+					if err := s.requireGlobalReadAdmin(ctx, p); err != nil {
+						return err
+					}
 				}
 				if triage && !wasTriage {
 					if err := clearTriage(ctx, tx, p.WorkspaceID); err != nil {
@@ -971,6 +976,11 @@ func (s *svc) registerTeams(api huma.API) {
 					return err
 				}
 				reconnect = seersChanged(privateSeers(private, roles), nil)
+				if g, _, err := teamAccessFlags(ctx, tx, p.WorkspaceID, id); err == nil && g {
+					for u := range roles {
+						reconnect = append(reconnect, u)
+					}
+				}
 				if _, err := events.Publish(ctx, tx, events.Event{WorkspaceID: p.WorkspaceID, Type: "team.deleted",
 					Data: map[string]any{"team_id": id, "move_to": uuidOrNil(dst)}}); err != nil {
 					return err

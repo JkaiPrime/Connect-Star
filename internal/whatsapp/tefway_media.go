@@ -331,7 +331,7 @@ func (s *Service) retryTefwayMedia(ctx context.Context, p *auth.Principal, messa
 		return httpx.Wrap(err)
 	}
 	// A ticket of a private team is a 404 to a member who may not see it.
-	if _, err := domain.LoadReadableTicket(ctx, s.d.DB.Pool, p, ticketID); err != nil {
+	if _, err := domain.LoadVisibleTicket(ctx, s.d.DB.Pool, p, ticketID); err != nil {
 		if db.IsNotFound(err) {
 			return httpx.NotFound("Message")
 		}
