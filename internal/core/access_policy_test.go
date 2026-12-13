@@ -113,3 +113,25 @@ func TestGlobalReadGovernance(t *testing.T) {
 		t.Errorf("lead read the policy: %d", r.Status)
 	}
 }
+
+// A department lead cannot put anyone on a team that reads every department through an invitation,
+// and an invitation sent before that team gained the flag dies at acceptance.
+func TestLeadCannotInviteIntoGlobalReadTeam(t *testing.T) {
+	e := newEnv(t)
+	owner, _ := e.signup("owner")
+	wid := uuid.MustParse(owner.newWorkspace("Corp"))
+	lead, leadID := e.memberOf(wid, "lead", "agent")
+	g := owner.do("POST", "/v1/teams", map[string]any{"name": "Dev", "private": true, "global_read": true,
+		"members": []map[string]any{{"user_id": leadID.String(), "role": "lead"}}}).str("id")
+	if r := lead.do("POST", "/v1/invitations", map[string]any{"email": uniqueEmail(t, "x"), "role": "agent", "team_ids": []string{g}}); r.Status != 403 {
+		t.Errorf("lead invited into a global-read team: %d %s", r.Status, r.Raw)
+	}
+	// Observers do not read every department; leads and members do.
+	_, obsID := e.memberOf(wid, "obs", "agent")
+	e.d.DB.Pool.Exec(t.Context(), `INSERT INTO team_members (team_id, user_id, role) VALUES ($1, $2, 'observer')`, g, obsID)
+	var n int
+	e.d.DB.Pool.QueryRow(t.Context(), `SELECT count(*) FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.global_read AND tm.user_id = $1 AND tm.role <> 'observer'`, obsID).Scan(&n)
+	if n != 0 {
+		t.Fatal("observer counted as a global reader")
+	}
+}

@@ -160,6 +160,13 @@ func (s *svc) registerInvitations(api huma.API) {
 			case !sc.admin && (role == auth.RoleAdmin || !sc.covers(in.Body.TeamIDs)):
 				return nil, httpx.E(403, "forbidden", "Team leads invite only agents and viewers, into teams they lead.")
 			}
+			if !sc.admin {
+				if g, err := teamsReadEverything(ctx, s.d.DB.Pool, p.WorkspaceID, in.Body.TeamIDs); err != nil {
+					return nil, httpx.Wrap(err)
+				} else if g {
+					return nil, httpx.E(403, "forbidden", "Only admins invite people into a team that reads every department.")
+				}
+			}
 			teamIDs := slices.Clone(in.Body.TeamIDs)
 			slices.SortFunc(teamIDs, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
 			teamIDs = slices.Compact(teamIDs)
@@ -602,8 +609,18 @@ func issuerStillAuthorized(ctx context.Context, q db.Querier, wid uuid.UUID, by 
 	if role == string(auth.RoleAdmin) || len(teams) == 0 {
 		return false, nil
 	}
+	if g, err := teamsReadEverything(ctx, q, wid, teams); err != nil || g {
+		return false, err
+	}
 	var led int
 	err = q.QueryRow(ctx, `SELECT count(*) FROM team_members tm JOIN teams t ON t.id = tm.team_id
 		WHERE t.workspace_id = $1 AND tm.user_id = $2 AND tm.role = 'lead' AND tm.team_id = ANY($3)`, wid, *by, teams).Scan(&led)
 	return led == len(teams), err
+}
+
+// teamsReadEverything: any of the teams has global_read. Only admins put people on such a team.
+func teamsReadEverything(ctx context.Context, q db.Querier, wid uuid.UUID, teams []uuid.UUID) (bool, error) {
+	var g bool
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM teams WHERE workspace_id = $1 AND id = ANY($2) AND global_read)`, wid, teams).Scan(&g)
+	return g, err
 }

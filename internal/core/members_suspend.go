@@ -29,7 +29,7 @@ func canSuspend(ctx context.Context, q db.Querier, p *auth.Principal, target uui
 		return false, nil
 	}
 	var ok bool
-	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM team_members WHERE user_id = $2)
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM team_members x JOIN teams xt ON xt.id = x.team_id WHERE xt.workspace_id = $1 AND x.user_id = $2)
 		AND NOT EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id
 			WHERE t.workspace_id = $1 AND tm.user_id = $2
 			AND NOT EXISTS (SELECT 1 FROM team_members l WHERE l.team_id = tm.team_id AND l.user_id = $3 AND l.role = 'lead'))`,

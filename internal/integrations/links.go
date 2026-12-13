@@ -156,6 +156,27 @@ func visibleTicket(ctx context.Context, q db.Querier, p *auth.Principal, id uuid
 	return nil
 }
 
+// readableTicket is visibleTicket for a read: a global reader sees any ticket.
+func readableTicket(ctx context.Context, q db.Querier, p *auth.Principal, id uuid.UUID) error {
+	var team, assignee *uuid.UUID
+	err := q.QueryRow(ctx, `SELECT team_id, assignee_id FROM tickets WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL`,
+		p.WorkspaceID, id).Scan(&team, &assignee)
+	if db.IsNotFound(err) {
+		return httpx.NotFound("Ticket")
+	}
+	if err != nil {
+		return err
+	}
+	ok, err := domain.CanRead(ctx, q, p, team, assignee)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return httpx.NotFound("Ticket")
+	}
+	return nil
+}
+
 func actorType(p *auth.Principal) string {
 	switch {
 	case p.Kind == auth.KindUser && p.Assistant:
@@ -286,7 +307,7 @@ func (s *Service) registerLinks(api huma.API) {
 			if !ok {
 				return nil, httpx.NotFound("Ticket")
 			}
-			if err := visibleTicket(ctx, s.d.DB.Pool, p, tid); err != nil {
+			if err := readableTicket(ctx, s.d.DB.Pool, p, tid); err != nil {
 				return nil, httpx.Wrap(err)
 			}
 			out := &struct {

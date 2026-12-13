@@ -161,7 +161,7 @@ func (s *svc) sendNotificationEmail(ctx context.Context, tx pgx.Tx, wid, uid uui
 	var verified bool
 	err = tx.QueryRow(ctx, `SELECT u.email::text, u.email_verified_at IS NOT NULL, w.name, u.time_format
 		FROM members m JOIN users u ON u.id = m.user_id JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.workspace_id = $1 AND m.user_id = $2`, wid, uid).Scan(&email, &verified, &workspace, &clock)
+		WHERE m.workspace_id = $1 AND m.user_id = $2 AND m.suspended_at IS NULL`, wid, uid).Scan(&email, &verified, &workspace, &clock)
 	member := err == nil
 	if err != nil && !db.IsNotFound(err) {
 		return err
@@ -310,7 +310,7 @@ func (s *svc) sendTestNotificationEmail(ctx context.Context, tx pgx.Tx, wid, uid
 	var verified bool
 	if err := tx.QueryRow(ctx, `SELECT u.email::text, u.email_verified_at IS NOT NULL, u.name, w.name, u.time_format
 		FROM members m JOIN users u ON u.id = m.user_id JOIN workspaces w ON w.id = m.workspace_id
-		WHERE m.workspace_id = $1 AND m.user_id = $2`, wid, uid).Scan(&email, &verified, &name, &workspace, &clock); err != nil {
+		WHERE m.workspace_id = $1 AND m.user_id = $2 AND m.suspended_at IS NULL`, wid, uid).Scan(&email, &verified, &name, &workspace, &clock); err != nil {
 		return err
 	}
 	if !verified {

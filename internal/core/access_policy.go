@@ -153,6 +153,19 @@ func (s *svc) registerAccessPolicy(api huma.API) {
 				if _, err := tx.Exec(ctx, `UPDATE workspaces SET strict_departments = $2 WHERE id = $1`, p.WorkspaceID, in.Body.StrictDepartments); err != nil {
 					return err
 				}
+				if triage != nil {
+					// Clients drop what moved out of their sight and refetch their lists.
+					if err := publishPrivacyChange(ctx, tx, p.WorkspaceID, *triage, true); err != nil {
+						return err
+					}
+					t, err := loadTeam(ctx, tx, p.WorkspaceID, *triage)
+					if err != nil {
+						return err
+					}
+					if err := publishTeam(ctx, tx, p.WorkspaceID, "updated", t); err != nil {
+						return err
+					}
+				}
 				return audit.Log(ctx, tx, p, p.WorkspaceID, "workspace.strict_departments_changed", "workspace", &p.WorkspaceID,
 					map[string]any{"strict_departments": in.Body.StrictDepartments})
 			})

@@ -53,7 +53,7 @@ func (s *Service) registerTicketAPI(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			t, err := domain.LoadVisibleTicket(ctx, s.d.DB.Pool, p, ticketID)
+			t, err := domain.LoadReadableTicket(ctx, s.d.DB.Pool, p, ticketID)
 			if db.IsNotFound(err) {
 				return nil, httpx.NotFound("Ticket")
 			}

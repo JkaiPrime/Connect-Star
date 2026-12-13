@@ -43,7 +43,7 @@ func registerVisitorPresence(d *deps.Deps, api huma.API) {
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			ok, err := domain.CanSee(ctx, d.DB.Pool, p, team, assignee)
+			ok, err := domain.CanRead(ctx, d.DB.Pool, p, team, assignee)
 			if err != nil {
 				return nil, httpx.Wrap(err)
 			}
