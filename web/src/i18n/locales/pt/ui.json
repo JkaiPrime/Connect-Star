@@ -238,5 +238,9 @@
     "refused": "Este arquivo não pode ser mostrado aqui. Baixe-o para abri-lo no seu dispositivo.",
     "tooLarge": "Este arquivo é grande demais para a prévia. Baixe-o para abri-lo.",
     "noViewer": "PDFs não podem ser mostrados neste app. Baixe o arquivo para abri-lo."
+  },
+  "diff": {
+    "added": "Adicionado: ",
+    "removed": "Removido: "
   }
 }

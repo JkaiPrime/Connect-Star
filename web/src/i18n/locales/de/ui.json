@@ -237,5 +237,9 @@
     "refused": "Diese Datei kann hier nicht angezeigt werden. Lade sie herunter, um sie auf deinem Gerät zu öffnen.",
     "tooLarge": "Diese Datei ist zu groß für die Vorschau. Lade sie herunter, um sie zu öffnen.",
     "noViewer": "PDFs können in dieser App nicht angezeigt werden. Lade die Datei herunter, um sie zu öffnen."
+  },
+  "diff": {
+    "added": "Added: ",
+    "removed": "Removed: "
   }
 }

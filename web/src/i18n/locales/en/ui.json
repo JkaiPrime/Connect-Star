@@ -237,5 +237,9 @@
     "refused": "This file can't be shown here. Download it to open it on your device.",
     "tooLarge": "This file is too large to preview. Download it to open it.",
     "noViewer": "PDFs can't be shown in this app. Download the file to open it."
+  },
+  "diff": {
+    "added": "Added: ",
+    "removed": "Removed: "
   }
 }

@@ -94,7 +94,8 @@
     "wikiTrash": "Papierkorb",
     "pages": "Seiten",
     "pagesPage": "Seite",
-    "pagesSettings": "Seiten"
+    "pagesSettings": "Seiten",
+    "serviceRequests": "Service requests"
   },
   "folders": {
     "unassigned": "Nicht zugewiesen",
@@ -162,7 +163,8 @@
     "trash": "Papierkorb",
     "phone": "Telefon",
     "pages": "Seiten",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Service requests"
   },
   "settingsPage": "Einstellungsseite",
   "command": {

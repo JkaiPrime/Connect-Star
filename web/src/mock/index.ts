@@ -37,6 +37,7 @@ import { registerMcp } from "./handlers/mcp";
 import { registerNotificationPrefs } from "./handlers/notificationPrefs";
 import { registerSupportChannels } from "./handlers/supportChannels";
 import { registerPhone } from "./handlers/phone";
+import { registerServiceRequests } from "./handlers/serviceRequests";
 import { registerWhatsApp } from "./handlers/whatsapp";
 import { registerTemplates } from "./handlers/templates";
 import { registerResources } from "./handlers/resources";
@@ -124,6 +125,7 @@ export function installMock(): void {
   registerSupportChannels();
   registerPhone();
   registerWhatsApp();
+  registerServiceRequests();
   registerTemplates();
   registerCollab();
   registerWorkspaces();

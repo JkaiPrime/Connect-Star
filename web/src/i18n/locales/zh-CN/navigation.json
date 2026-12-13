@@ -94,7 +94,8 @@
     "wikiTrash": "垃圾箱",
     "pages": "页面",
     "pagesPage": "页面",
-    "pagesSettings": "页面"
+    "pagesSettings": "页面",
+    "serviceRequests": "Service requests"
   },
   "folders": {
     "unassigned": "未分配",
@@ -162,7 +163,8 @@
     "trash": "垃圾箱",
     "phone": "电话",
     "pages": "页面",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Service requests"
   },
   "settingsPage": "设置页面",
   "command": {

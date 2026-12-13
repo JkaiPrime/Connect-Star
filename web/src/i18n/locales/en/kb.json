@@ -131,7 +131,18 @@
     "leaveBody": "Your changes to this article haven't been saved.",
     "keepEditing": "Keep editing",
     "discard": "Discard changes",
-    "saving": "Saving"
+    "saving": "Saving",
+    "history": "History",
+    "summary": "Change summary (public)",
+    "summaryHint": "Shown in the help center’s revision history once the article is published.",
+    "note": "Internal note",
+    "noteHint": "Only your team sees it.",
+    "service": "Linked request",
+    "serviceHint": "The help center page offers this request type to customers.",
+    "noService": "None",
+    "conflictTitle": "This article changed",
+    "conflictBody": "Someone saved a newer version while you were editing. Reload to see it. Your unsaved changes will be discarded, so copy anything you want to keep first.",
+    "reload": "Reload"
   },
   "clearFilters": "Clear filters",
   "tips": {
@@ -235,5 +246,29 @@
         "full": "Up to {{max}} categories."
       }
     }
+  },
+  "history": {
+    "title": "Revision history",
+    "list": "Revisions",
+    "empty": "No revisions yet",
+    "emptyHint": "History starts with the first save after revisions were introduced.",
+    "current": "Current",
+    "by": "{{name}}, {{when}}",
+    "api": "An API key",
+    "summary": "Summary",
+    "note": "Internal note",
+    "restore": "Restore this revision",
+    "restoreTitle": "Restore revision {{n}}?",
+    "restoreBody": "The article goes back to this title, summary and text as a new revision. Nothing in the history is lost.",
+    "restoreDirty": "Your unsaved changes will be discarded.",
+    "restored": "Revision restored",
+    "blank": "This revision had no text.",
+    "restoredFrom": "Restored from revision {{n}}",
+    "compare": "Compare",
+    "compareNone": "No comparison",
+    "compareCurrent": "With the current version",
+    "comparePrevious": "With the previous revision",
+    "noPrevious": "This is the first revision, so there is nothing before it.",
+    "diffLegend": "Insertions are underlined and removals are struck through."
   }
 }

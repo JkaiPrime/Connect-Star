@@ -7,6 +7,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { DocDiff } from "@/components/ui/diff";
+import { Select } from "@/components/ui/select";
 import { Drawer } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,6 +33,10 @@ export function HistoryDrawer({ page, open, onOpenChange, canRestore, onRestored
   const sel = revs.find((r) => r.id === picked) ?? revs[0];
   const rev = useQuery({ ...q.wikiRevision(page.id, sel?.id ?? ""), enabled: open && !!sel });
   const current = sel && revs[0]?.id === sel.id;
+  const [mode, setMode] = useState<"none" | "current" | "previous">("none");
+  const prev = revs[revs.findIndex((r) => r.id === sel?.id) + 1];
+  const prevRev = useQuery({ ...q.wikiRevision(page.id, prev?.id ?? ""), enabled: open && !!prev && mode === "previous" });
+  const compared = mode === "current" ? { older: rev.data, newer: page } : mode === "previous" ? { older: prevRev.data, newer: rev.data } : null;
 
   const restore = useMutation({
     mutationFn: (rid: string) => api.wiki.restore(page.id, rid),
@@ -72,10 +78,12 @@ export function HistoryDrawer({ page, open, onOpenChange, canRestore, onRestored
                   <Avatar name={r.author?.name ?? "?"} src={r.author?.avatar_url} size="xs" className="mt-0.5" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-fg">
+                      {r.number ? <span className="mono text-fg-3">#{r.number}</span> : null}
                       <span title={fullDate(r.updated_at)}>{relLong(r.updated_at)}</span>
                       {i === 0 && <span className="rounded-sm bg-tone-green-soft px-1 text-[10.5px] font-medium text-tone-green">{t("history.current")}</span>}
                     </span>
                     <span className="block truncate text-[11.5px] text-fg-3">{r.author?.name ?? t("history.api")}</span>
+                    {r.summary && <span className="mt-0.5 line-clamp-2 text-[11.5px] text-fg-2">{r.summary}</span>}
                   </span>
                 </button>
               </li>
@@ -86,6 +94,20 @@ export function HistoryDrawer({ page, open, onOpenChange, canRestore, onRestored
               <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-3">
                 {sel && t("history.by", { name: sel.author?.name ?? t("history.api"), when: fullDate(sel.updated_at) })}
               </span>
+              {sel && (
+                <Select
+                  size="sm"
+                  className="w-52"
+                  aria-label={t("history.compare")}
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    { value: "none", label: t("history.compareNone") },
+                    { value: "current", label: t("history.compareCurrent") },
+                    { value: "previous", label: t("history.comparePrevious") },
+                  ]}
+                />
+              )}
               {canRestore && sel && !current && (
                 <Button
                   size="sm"
@@ -100,7 +122,24 @@ export function HistoryDrawer({ page, open, onOpenChange, canRestore, onRestored
               )}
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-12 pt-6">
-              {rev.data ? (
+              {sel && (sel.restored_from || sel.summary) && (
+                <div className="mb-4 flex flex-col gap-1 rounded-md bg-sunken px-3 py-2.5 text-[12.5px]">
+                  {sel.restored_from ? <p className="text-fg-2">{t("history.restoredFrom", { n: sel.restored_from })}</p> : null}
+                  {sel.summary && <p className="text-fg">{sel.summary}</p>}
+                </div>
+              )}
+              {mode === "previous" && !prev ? (
+                <p className="text-[13px] text-fg-3">{t("history.noPrevious")}</p>
+              ) : compared ? (
+                compared.older && compared.newer ? (
+                  <>
+                    <p className="mb-3 text-xs text-fg-3">{t("history.diffLegend")}</p>
+                    <DocDiff older={compared.older} newer={compared.newer} />
+                  </>
+                ) : (
+                  <Skeleton className="h-24 w-full" />
+                )
+              ) : rev.data ? (
                 <article>
                   <h1 className="flex items-center gap-2 text-[22px] font-semibold leading-[28px] tracking-[-0.025em] text-fg">
                     {rev.data.icon && <span aria-hidden>{rev.data.icon}</span>}

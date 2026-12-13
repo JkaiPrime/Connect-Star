@@ -909,6 +909,9 @@ const sPhone = settingsPage("/phone", "phone", () => import("./pages/settings/Ph
 const sWhatsApp = settingsPage("/whatsapp", "whatsapp", () => import("./pages/settings/WhatsApp"), (qc) =>
   Promise.all([qc.ensureQueryData(q.whatsappConnections()), qc.ensureQueryData(q.whatsappTemplates())]),
 );
+const sServiceRequests = settingsPage("/service-requests", "serviceRequests", () => import("./pages/settings/ServiceRequests"), (qc) =>
+  Promise.all([qc.ensureQueryData(q.serviceDefinitions()), qc.ensureQueryData(q.teams())]),
+);
 const sMailboxNew = createRoute({
   getParentRoute: () => settingsLayout,
   path: "/mailboxes/new",
@@ -1236,6 +1239,7 @@ const routeTree = rootRoute.addChildren([
       sSupportChannels,
       sPhone,
       sWhatsApp,
+      sServiceRequests,
       sMailboxNew,
       sMailboxDetail,
       sMailAccounts,

@@ -136,7 +136,18 @@
     "leaveBody": "Suas alterações neste artigo não foram salvas.",
     "keepEditing": "Continuar editando",
     "discard": "Descartar alterações",
-    "saving": "Salvando"
+    "saving": "Salvando",
+    "history": "Histórico",
+    "summary": "Resumo da alteração (público)",
+    "summaryHint": "Aparece no histórico público de revisões quando o artigo está publicado.",
+    "note": "Nota interna",
+    "noteHint": "Só a sua equipe vê.",
+    "service": "Solicitação vinculada",
+    "serviceHint": "A página do centro de ajuda oferece este tipo de solicitação aos clientes.",
+    "noService": "Nenhuma",
+    "conflictTitle": "Este artigo foi alterado",
+    "conflictBody": "Alguém salvou uma versão mais nova enquanto você editava. Recarregue para vê-la. Suas alterações não salvas serão descartadas, então copie antes o que quiser manter.",
+    "reload": "Recarregar"
   },
   "clearFilters": "Limpar filtros",
   "tips": {
@@ -240,5 +251,29 @@
         "full": "Até {{max}} categorias."
       }
     }
+  },
+  "history": {
+    "title": "Histórico de revisões",
+    "list": "Revisões",
+    "empty": "Nenhuma revisão ainda",
+    "emptyHint": "O histórico começa no primeiro salvamento após a introdução das revisões.",
+    "current": "Atual",
+    "by": "{{name}}, {{when}}",
+    "api": "Uma chave de API",
+    "summary": "Resumo",
+    "note": "Nota interna",
+    "restore": "Restaurar esta revisão",
+    "restoreTitle": "Restaurar a revisão {{n}}?",
+    "restoreBody": "O artigo volta a este título, resumo e texto como uma nova revisão. Nada do histórico se perde.",
+    "restoreDirty": "Suas alterações não salvas serão descartadas.",
+    "restored": "Revisão restaurada",
+    "blank": "Esta revisão não tinha texto.",
+    "restoredFrom": "Restaurada da revisão {{n}}",
+    "compare": "Comparar",
+    "compareNone": "Sem comparação",
+    "compareCurrent": "Com a versão atual",
+    "comparePrevious": "Com a revisão anterior",
+    "noPrevious": "Esta é a primeira revisão, então não há nada antes dela.",
+    "diffLegend": "Inserções aparecem sublinhadas e remoções riscadas."
   }
 }

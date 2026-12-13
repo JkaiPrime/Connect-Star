@@ -266,6 +266,16 @@ export const qk = {
     return w(["wiki", "tree"] as const);
   },
   wikiPage: (id: string) => w(["wiki", "page", id] as const),
+  kbRevisions: (id: string) => w(["kb", "revisions", id] as const),
+  kbRevision: (id: string, number: number) => w(["kb", "revision", id, number] as const),
+  ticketServiceRequest: (id: string) => w(["tickets", "service-request", id] as const),
+  get serviceDefinitions() {
+    return w(["service-definitions"] as const);
+  },
+  serviceDefinition: (id: string) => w(["service-definition", id] as const),
+  get serviceCatalogs() {
+    return w(["service-catalogs"] as const);
+  },
   wikiRevisions: (id: string) => w(["wiki", "revisions", id] as const),
   wikiRevision: (id: string, rid: string) => w(["wiki", "revision", id, rid] as const),
   wikiSearch: (q: string) => w(["wiki", "search", q] as const),
@@ -611,6 +621,12 @@ export const q = {
   changelogCategories: () => list(qk.changelogCategories, () => api.changelog.categories()),
   wikiTree: () => list(qk.wikiTree, () => bothAreas((area) => api.wiki.tree(area))),
   wikiPage: (id: string) => queryOptions({ queryKey: qk.wikiPage(id), queryFn: () => api.wiki.get(id) }),
+  kbRevisions: (id: string) => list(qk.kbRevisions(id), () => api.kb.articles.revisions(id)),
+  kbRevision: (id: string, number: number) => queryOptions({ queryKey: qk.kbRevision(id, number), queryFn: () => api.kb.articles.revision(id, number), staleTime: Infinity }),
+  ticketServiceRequest: (id: string) => queryOptions({ queryKey: qk.ticketServiceRequest(id), queryFn: () => api.serviceRequests.ofTicket(id), retry: false }),
+  serviceDefinitions: () => list(qk.serviceDefinitions, api.serviceRequests.definitions),
+  serviceDefinition: (id: string) => queryOptions({ queryKey: qk.serviceDefinition(id), queryFn: () => api.serviceRequests.definition(id) }),
+  serviceCatalogs: () => list(qk.serviceCatalogs, api.serviceRequests.catalogs),
   wikiRevisions: (id: string) => list(qk.wikiRevisions(id), () => api.wiki.revisions(id)),
   wikiRevision: (id: string, rid: string) => queryOptions({ queryKey: qk.wikiRevision(id, rid), queryFn: () => api.wiki.revision(id, rid), staleTime: Infinity }),
   wikiBacklinks: (id: string) => list(qk.wikiBacklinks(id), () => api.wiki.backlinks(id)),

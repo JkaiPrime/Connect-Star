@@ -862,7 +862,10 @@ export const api = {
   kb: {
     collections: crud<T.KbCollection, { name: string; slug?: string; description: string; position?: number; brand_id?: string | null }>("/v1/kb/collections"),
     articles: {
-      ...crud<T.KbArticle, { title: string; slug?: string; collection_id: string | null; body_html: string; excerpt?: string; status: T.KbArticle["status"]; brand_id?: string | null }>("/v1/kb/articles"),
+      ...crud<T.KbArticle, { title: string; slug?: string; collection_id: string | null; body_html: string; excerpt?: string; status: T.KbArticle["status"]; brand_id?: string | null; version?: number; revision_summary?: string; revision_note?: string; service_definition_id?: string | null }>("/v1/kb/articles"),
+      revisions: (id: string) => http.get<T.Page<T.KbRevision>>(`/v1/kb/articles/${id}/revisions`),
+      revision: (id: string, number: number) => http.get<T.KbRevision>(`/v1/kb/articles/${id}/revisions/${number}`),
+      restoreRevision: (id: string, number: number, version?: number) => http.post<T.KbArticle>(`/v1/kb/articles/${id}/revisions/${number}/restore`, { version }),
       /** `for_brand_id`: what that brand's help center shows, its own articles and those of every brand. */
       search: (q: ListQuery & { collection_id?: string; status?: T.KbArticle["status"]; q?: string; for_brand_id?: string }) =>
         http.get<T.Page<T.KbArticle>>("/v1/kb/articles", { query: q }),
@@ -870,6 +873,18 @@ export const api = {
       fromWiki: (b: { page_id: string; title?: string; collection_id?: string; brand_id?: string | null }) =>
         http.create<{ article: T.KbArticle; left_out: number }>("/v1/kb/articles/from-wiki", b),
     },
+  },
+  serviceRequests: {
+    /** null when the ticket has no structured request. */
+    ofTicket: (id: string) => http.get<T.TicketServiceRequest | null>(`/v1/tickets/${encodeURIComponent(id)}/service-request`),
+    /** Sensitive values by field path; a 404 means the reader may not change the ticket. */
+    reveal: (id: string) => http.post<{ values: Record<string, string> }>(`/v1/tickets/${encodeURIComponent(id)}/service-request/reveal`),
+    definitions: () => http.get<T.Page<T.ServiceDefinition>>("/v1/service-definitions"),
+    definition: (id: string) => http.get<T.ServiceDefinition>(`/v1/service-definitions/${id}`),
+    updateDefinition: (id: string, b: T.ServiceDefinitionPatch) => http.patch<T.ServiceDefinition>(`/v1/service-definitions/${id}`, b),
+    importDefinitions: (definitions: unknown[]) => http.post<T.Page<T.ServiceDefinition>>("/v1/service-definitions/import", { definitions }),
+    catalogs: () => http.get<T.Page<T.ServiceCatalog>>("/v1/service-catalogs"),
+    importCatalog: (b: unknown) => http.post<T.ServiceCatalog>("/v1/service-catalogs/import", b),
   },
   changelog: {
     entries: {

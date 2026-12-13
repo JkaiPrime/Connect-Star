@@ -105,7 +105,14 @@
     "restore": "Restaurar esta versão",
     "restoreTitle": "Restaurar esta versão?",
     "restoreBody": "A página volta a esta versão. O que ela diz agora fica no histórico, então você pode voltar a isso.",
-    "restored": "Versão restaurada"
+    "restored": "Versão restaurada",
+    "restoredFrom": "Restaurada da revisão {{n}}",
+    "compare": "Comparar",
+    "compareNone": "Sem comparação",
+    "compareCurrent": "Com a versão atual",
+    "comparePrevious": "Com a revisão anterior",
+    "noPrevious": "Esta é a primeira revisão, então não há nada antes dela.",
+    "diffLegend": "Inserções aparecem sublinhadas e remoções riscadas."
   },
   "delete": {
     "title": "Excluir “{{title}}”?",

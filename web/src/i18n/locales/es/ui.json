@@ -238,5 +238,9 @@
     "refused": "Este archivo no se puede mostrar aquí. Descárgalo para abrirlo en tu dispositivo.",
     "tooLarge": "Este archivo es demasiado grande para la vista previa. Descárgalo para abrirlo.",
     "noViewer": "Los PDF no se pueden mostrar en esta app. Descarga el archivo para abrirlo."
+  },
+  "diff": {
+    "added": "Added: ",
+    "removed": "Removed: "
   }
 }

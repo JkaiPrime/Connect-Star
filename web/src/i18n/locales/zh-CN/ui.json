@@ -236,5 +236,9 @@
     "refused": "此文件无法在此处显示。请下载后在设备上打开。",
     "tooLarge": "文件太大，无法预览。请下载后打开。",
     "noViewer": "此应用无法显示 PDF。请下载文件后打开。"
+  },
+  "diff": {
+    "added": "Added: ",
+    "removed": "Removed: "
   }
 }

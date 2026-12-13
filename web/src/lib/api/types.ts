@@ -1146,7 +1146,54 @@ export type KbArticle = {
   updated_at: string;
   /** Its address on a help center, after the help center's own: /c/<collection slug>/<slug>, or /a/<slug> in no collection. */
   path: string;
+  /** Bumped by every edit; sent back in PATCH so a newer edit answers 409. Older servers omit it. */
+  version?: number;
+  /** The number of the latest revision; 0 when none is recorded. */
+  revision?: number;
+  /** The request type the article offers (contracts/service-requests.md). */
+  service_definition_id?: string | null;
 };
+
+/** One saved state of an article; `body_html` only when one revision is read. `note` is for employees. */
+export type KbRevision = {
+  id: string;
+  number: number;
+  title: string;
+  excerpt: string;
+  body_html?: string;
+  status: "draft" | "published";
+  author: UserRef | null;
+  summary: string;
+  note: string;
+  restored_from: number | null;
+  created_at: string;
+};
+
+/** A request type (contracts/service-requests.md); `schema` only when one is read. */
+export type ServiceDefinition = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  team_id: string | null;
+  active: boolean;
+  customer_visible: boolean;
+  position: number;
+  version: number;
+  catalog_id?: string | null;
+  schema?: unknown;
+  updated_at: string;
+};
+export type ServiceDefinitionPatch = { name?: string; description?: string; team_id?: string; active?: boolean; customer_visible?: boolean; schema?: unknown; summary?: string };
+
+export type ServiceCatalog = { key: string; version: number; label: string; provenance: { repository?: string; commit?: string } & Record<string, unknown>; counts: Record<string, number>; created_at: string };
+
+/** The labelled snapshot an employee reads; a masked row shows its mask. */
+export type ServiceRequestDisplay = {
+  rows: { key: string; label: string; value: string; masked?: boolean }[];
+  tables: { key: string; label: string; columns: string[]; rows: string[][] }[];
+};
+export type TicketServiceRequest = { definition_id: string; definition_name: string; version: number; display: ServiceRequestDisplay; has_sensitive: boolean; created_at: string };
 
 /** A product update the help center publishes at /changelog (contracts/api.md "Changelog"). */
 export type ChangelogEntry = {
@@ -2230,6 +2277,10 @@ export type WikiPage = WikiNode &
 
 export type WikiRevision = {
   id: string;
+  /** Older servers omit it, with `summary` and `restored_from`. */
+  number?: number;
+  summary?: string;
+  restored_from?: number | null;
   title: string;
   icon: string;
   /** Only when one revision is read. */

@@ -1,0 +1,55 @@
+{
+  "card": {
+    "version": "versão {{n}}"
+  },
+  "reveal": {
+    "button": "Revelar dados sensíveis",
+    "hide": "Ocultar",
+    "readOnly": "Você pode ler este chamado, mas só quem pode alterá-lo revela dados sensíveis.",
+    "cell": "Linha {{row}}, {{field}}"
+  },
+  "settings": {
+    "title": "Solicitações de serviço",
+    "description": "Tipos de solicitação que os clientes abrem pelo portal, seus formulários e os catálogos de referência usados na validação.",
+    "adminOnly": "Só administradores gerenciam solicitações de serviço."
+  },
+  "types": {
+    "title": "Tipos de solicitação",
+    "description": "Ative ou desative um tipo, escolha quem o vê e qual departamento o recebe.",
+    "emptyTitle": "Nenhum tipo de solicitação ainda",
+    "emptyBody": "Importe um arquivo JSON de tipos de solicitação para começar.",
+    "active": "Ativo",
+    "visible": "Visível ao cliente",
+    "department": "Departamento",
+    "noDepartment": "Sem departamento",
+    "edit": "Editar"
+  },
+  "catalogs": {
+    "title": "Catálogos de referência",
+    "description": "Somente leitura. Cada importação cria uma nova versão; os formulários mantêm a versão em que foram publicados.",
+    "emptyTitle": "Nenhum catálogo ainda",
+    "emptyBody": "Importe um catálogo JSON para validar as escolhas dos formulários.",
+    "source": "Origem"
+  },
+  "import": {
+    "types": "Importar tipos de solicitação",
+    "catalog": "Importar catálogo",
+    "typesDone": "Tipos de solicitação importados: {{total}}",
+    "catalogDone": "Catálogo {{key}} importado como versão {{version}}",
+    "invalidFile": "Esse arquivo não é um JSON válido.",
+    "invalidTypes": "Esperava uma lista de tipos de solicitação ou um objeto com a lista \"definitions\".",
+    "invalidCatalog": "Esperava um objeto de catálogo."
+  },
+  "edit": {
+    "title": "Editar tipo de solicitação",
+    "current": "Versão atual: {{n}}",
+    "name": "Nome",
+    "descriptionLabel": "Descrição",
+    "schema": "Formulário (JSON)",
+    "schemaHint": "Editor mínimo: altere o formulário como JSON, não há designer visual nem construtor de fluxos. Salvar um formulário alterado cria uma nova versão.",
+    "summary": "Resumo da alteração",
+    "jsonInvalid": "O formulário não é um JSON válido: {{error}}",
+    "cancel": "Cancelar",
+    "save": "Salvar"
+  }
+}

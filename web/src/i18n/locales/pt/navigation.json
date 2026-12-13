@@ -95,7 +95,8 @@
     "wikiTrash": "Lixeira",
     "pages": "Páginas",
     "pagesPage": "Página",
-    "pagesSettings": "Páginas"
+    "pagesSettings": "Páginas",
+    "serviceRequests": "Solicitações de serviço"
   },
   "folders": {
     "unassigned": "Sem responsável",
@@ -164,7 +165,8 @@
     "trash": "Lixeira",
     "phone": "Telefone",
     "pages": "Páginas",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "serviceRequests": "Solicitações de serviço"
   },
   "settingsPage": "Página de configurações",
   "command": {
