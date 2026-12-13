@@ -160,5 +160,85 @@
   "switch": {
     "articles": "Artigos",
     "changelog": "Novidades"
+  },
+  "changelog": {
+    "new": "Nova novidade",
+    "view": "Ver novidades",
+    "all": "Todas as novidades",
+    "search": "Buscar novidades",
+    "loadMore": "Carregar mais",
+    "undated": "Sem data",
+    "error": "Não foi possível carregar as novidades",
+    "status": {
+      "scheduled": "Agendada"
+    },
+    "filter": {
+      "allCategories": "Todas as categorias",
+      "scheduled": "Agendadas"
+    },
+    "col": {
+      "update": "Novidade",
+      "categories": "Categorias",
+      "date": "Data"
+    },
+    "empty": {
+      "title": "Nenhuma novidade ainda",
+      "description": "Conte aos clientes o que há de novo, melhorado e corrigido. As novidades aparecem no registro de novidades da sua central de ajuda e no feed dela.",
+      "noMatch": "Nenhuma novidade corresponde",
+      "noneHere": "Nada aqui",
+      "noneHereHint": "Nenhuma novidade corresponde a estes filtros."
+    },
+    "tips": {
+      "categories": "Marque as novidades como Novo, Melhorado ou Corrigido",
+      "schedule": "Escolha uma data futura para agendar uma",
+      "api": "Publique-as a partir das suas ferramentas de lançamento com a API"
+    },
+    "toast": {
+      "published": "Novidade publicada",
+      "scheduled": "Novidade agendada para {{date}}",
+      "unpublished": "Novidade despublicada",
+      "deleted": "Novidade excluída"
+    },
+    "editor": {
+      "notFound": "Novidade não encontrada",
+      "openInHelp": "Abrir na central de ajuda",
+      "saveLiveHint": "Salvar as alterações na novidade publicada",
+      "schedule": "Agendar",
+      "deletePublished": "Ela sai do seu registro de novidades e do feed imediatamente.",
+      "delete": "Excluir novidade",
+      "titlePlaceholder": "O que mudou?",
+      "excerptPlaceholder": "Um resumo de uma linha para o registro de novidades e o feed",
+      "bodyPlaceholder": "Descreva a novidade. Capturas de tela e listas curtas ajudam os leitores a ver o que há de novo.",
+      "body": "Corpo da novidade",
+      "leaveBody": "Suas alterações nesta novidade não foram salvas."
+    },
+    "details": {
+      "date": "Data",
+      "time": "Hora",
+      "whenPublished": "Quando for publicada",
+      "dateEmptyHint": "Definida para o momento em que você publicar.",
+      "dateHint": "Os leitores veem esta data na novidade.",
+      "scheduledFor": "Agendada para {{date}}. Fica oculta até lá.",
+      "willSchedule": "Ao publicar, ela é agendada para {{date}}.",
+      "categories": "Categorias",
+      "brandHint": "Quais centrais de ajuda exibem esta novidade.",
+      "urlHint": "O endereço desta novidade na sua central de ajuda. Se você mudá-lo, os links antigos deixam de funcionar."
+    },
+    "categories": {
+      "remove": "Remover {{name}}",
+      "create": "Adicionar",
+      "search": "Buscar categorias",
+      "none": "Nenhuma categoria ainda",
+      "add": "Adicionar",
+      "addFirst": "Adicionar uma categoria",
+      "empty": "Nenhuma categoria",
+      "hint": "Até {{max}}, como Novo, Melhorado ou Corrigido.",
+      "problem": {
+        "empty": "Digite um nome.",
+        "tooLong": "Use no máximo {{length}} caracteres.",
+        "duplicate": "Essa categoria já está aqui.",
+        "full": "Até {{max}} categorias."
+      }
+    }
   }
 }

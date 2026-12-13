@@ -67,6 +67,7 @@
     "delete": {
       "title": "Excluir esta etiqueta?",
       "body": {
+        "before": "",
         "after": "será removida de todo ticket, contato e empresa que a tem. Isso não pode ser desfeito."
       },
       "confirm": "Excluir etiqueta"

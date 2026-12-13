@@ -123,10 +123,30 @@
       "handoff": "{{who}} pediu uma pessoa",
       "handoffAnon": "Um cliente pediu uma pessoa",
       "other": "Notificação",
+      "capReached": "A Ollie atingiu o limite do agente neste mês",
+      "capReachedUsd": "A Ollie atingiu o limite de {{cap}} do agente neste mês",
+      "balanceLow": "O saldo de IA está acabando",
+      "balanceLowUsd": "O saldo de IA está acabando: restam {{remaining}}",
+      "balanceOut": "O saldo de IA acabou: a Ollie está pausada",
+      "rechargeFailed": "A recarga automática falhou e foi desligada",
+      "keyRejected": "Seu provedor de IA rejeitou a chave do espaço de trabalho",
+      "keyNoFunds": "A conta do seu provedor de IA está sem saldo",
       "someone": "Alguém",
       "teamJoined": "{{who}} entrou em {{team}}",
       "teamJoinedPrivate": "{{who}} entrou no departamento privado {{team}} e agora pode ver os tickets dele",
       "teamJoinedAnon": "{{who}} entrou em um departamento que você lidera",
+      "importDone": "Sua importação de {{source}} foi concluída",
+      "importDoneCounts": "Sua importação de {{source}} foi concluída: {{counts}}",
+      "importCredentials": "Sua importação de {{source}} precisa de novas credenciais",
+      "importFailed": "Sua importação de {{source}} foi interrompida",
+      "importTickets_one": "{{count}} ticket",
+      "importTickets_many": "{{count}} tickets",
+      "importTickets_other": "{{count}} tickets",
+      "importArticles_one": "{{count}} artigo",
+      "importArticles_many": "{{count}} artigos",
+      "importArticles_other": "{{count}} artigos",
+      "importAnd": "{{a}} e {{b}}",
+      "importSource": "histórico",
       "supportChannel": "Canal de suporte",
       "supportChannelUnhealthy": "{{name}} precisa de atenção",
       "whatsappDeliveryAlert": "{{name}} tem entregas que precisam de atenção",
@@ -168,12 +188,34 @@
     "pageNotFoundBody": "O link pode estar quebrado ou a página pode ter sido movida.",
     "home": "Ir para o início"
   },
+  "helpRedirect": {
+    "title": "As centrais de ajuda ficam em endereço próprio",
+    "body": "Este link da central de ajuda aponta para o app, mas as centrais de ajuda são servidas pela API. Abra-o pelas configurações da central de ajuda da marca.",
+    "devBody": "As centrais de ajuda são renderizadas pela API, não por este servidor de desenvolvimento, então este link só funciona com uma API em execução.",
+    "devTip": "No modo simulado não há API para renderizá-la. Abra as configurações da central de ajuda da marca para ver o endereço.",
+    "openApi": "Abrir na API"
+  },
   "connection": {
     "lost": "Conexão perdida. Reconectando; as alterações serão sincronizadas quando voltar."
   },
   "desktop": {
     "switchServer": "Trocar de servidor",
-    "changeServer": "Alterar"
+    "changeServer": "Alterar",
+    "oauthWaiting": "Continue no seu navegador. Você será conectado aqui quando terminar.",
+    "oauthCancel": "Cancelar",
+    "oauthTimeout": "O login demorou demais. Comece de novo.",
+    "oauthBrowser": "Seu navegador não abriu. Tente de novo.",
+    "inBrowserTitle": "Continua no seu navegador",
+    "inBrowserBody": "Ao conectar, esta página abre no seu navegador, onde você conclui o login em {{name}}. Ela aparece aqui quando você terminar.",
+    "inBrowserOpened": "Aberto no seu navegador. Conclua lá e ela aparece aqui.",
+    "continueInBrowser": "Continuar no navegador",
+    "updateReady": "Tefway Atendimento {{version}} está pronto.",
+    "updateReadyHint": "Reinicie para atualizar.",
+    "updateDownloading": "Baixando Tefway Atendimento {{version}}",
+    "updateDownloadingPlain": "Baixando uma atualização",
+    "updateRestart": "Reiniciar",
+    "updateNotes": "Novidades",
+    "updateLater": "Depois"
   },
   "accounts": {
     "ended": "Sua sessão de {{email}} terminou. Adicione a conta novamente para voltar a ela.",
@@ -182,6 +224,7 @@
     "addSubtitleMany": "Entre em outra conta do Tefway Atendimento. Você continua conectado nas suas {{count}} contas aqui.",
     "back": "Voltar para {{name}}",
     "backPlain": "Voltar ao Tefway Atendimento",
+    "limit": "Este navegador está conectado a {{count}} contas, o máximo que ele comporta. Saia de uma para adicionar outra.",
     "switching": "Trocando para {{email}}",
     "paletteSwitch": "Trocar para {{workspace}} como {{email}}",
     "paletteAdd": "Adicionar uma conta",
@@ -189,6 +232,9 @@
     "reauthAs": "Entrar como {{email}}"
   },
   "signIn": {
+    "popupWaiting": "Conclua o login com {{name}} na janela que abriu.",
+    "popupBlocked": "Seu navegador bloqueou a janela de {{name}}. Permita pop-ups na barra de endereço para concluir lá.",
+    "popupThisTab": "Continuar nesta aba",
     "changePassword": "Sua senha está em uma lista de senhas vazadas ou é menor do que exigimos agora. Escolha uma nova."
   },
   "wikiPresence": {

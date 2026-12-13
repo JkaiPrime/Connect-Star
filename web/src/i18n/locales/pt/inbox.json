@@ -126,6 +126,18 @@
       "failed": "Não foi possível enviar a resposta agendada. Envie de novo."
     }
   },
+  "sharedDraft": {
+    "label": "Rascunho compartilhado",
+    "inComposer": "Rascunho de {{name}}, {{when}}",
+    "inComposerHint": "Edite e envie em seu próprio nome",
+    "waiting": "{{name}} rascunhou uma resposta, {{when}}",
+    "use": "Usar",
+    "discard": "Descartar",
+    "discardFailed": "Não foi possível descartar o rascunho",
+    "replaceTitle": "Substituir o que você escreveu?",
+    "replaceBody": "O rascunho de {{name}} substitui o que você escreveu.",
+    "replaceConfirm": "Substituir"
+  },
   "waiting": {
     "whatsapp": "WhatsApp",
     "whatsappHint": "WhatsApp. As respostas daqui vão para o WhatsApp do cliente.",
@@ -312,6 +324,17 @@
     "viewSource": "Ver origem",
     "copyForAgent": "Copiar para agente de IA"
   },
+  "merge": {
+    "title": "Mesclar #{{number}} em outro ticket",
+    "description": "As mensagens e notas passam para o ticket que você escolher. Este ticket é fechado e aponta para ele.",
+    "merge": "Mesclar",
+    "into": "Mesclar em #{{number}}",
+    "done": "Mesclado em #{{number}}",
+    "fromContact": "Outros tickets de {{name}}",
+    "recent": "Tickets recentes",
+    "none": "Nenhum ticket encontrado",
+    "noneHint": "Busque por assunto, número ou contato."
+  },
   "inboxes": {
     "add": "Adicionar uma caixa de entrada de tickets",
     "menu": "Opções de {{name}}",
@@ -375,6 +398,13 @@
       "ready": "{{name}} está pronta"
     }
   },
+  "common": {
+    "cancel": "Cancelar"
+  },
+  "list": {
+    "label": "Tickets",
+    "view": "Visualização"
+  },
   "detail": {
     "label": "Ticket",
     "close": "Fechar",
@@ -406,6 +436,21 @@
     "followUpHidden": "Acompanhamento de um ticket anterior",
     "followUpHint": "O cliente escreveu de novo depois que #{{number}} foi fechado",
     "copyForAgent": "Copiar ticket para agente de IA"
+  },
+  "commands": {
+    "reply": "Responder",
+    "note": "Adicionar uma nota",
+    "side": "Iniciar uma conversa paralela",
+    "assignMe": "Atribuir a mim",
+    "assign": "Atribuir a…",
+    "status": "Alterar status",
+    "priority": "Alterar prioridade",
+    "severity": "Alterar gravidade",
+    "setSeverity": "Definir a gravidade como {{severity}}",
+    "clearSeverity": "Limpar gravidade",
+    "solve": "Resolver ticket",
+    "reopen": "Reabrir ticket",
+    "team": "Mover para o departamento"
   },
   "toast": {
     "solved": "#{{number}} resolvido",
@@ -547,6 +592,11 @@
       "description": "Todo ticket aparece aqui, seja qual for o status, exceto spam."
     }
   },
+  "error": {
+    "title": "Não foi possível carregar os tickets",
+    "description": "Verifique sua conexão e tente de novo.",
+    "retry": "Tentar de novo"
+  },
   "toolbar": {
     "search": "Buscar",
     "searchIn": "Buscar em {{title}}",
@@ -602,6 +652,17 @@
     "showAll": "Mostrar todas as prioridades",
     "sortDue": "Ordenar por prazo do SLA",
     "unsort": "Ordenar por última atividade"
+  },
+  "preview": {
+    "label": "Prévia",
+    "open": "Abrir",
+    "openHint": "Abrir ticket",
+    "reply": "Abrir e responder",
+    "replyShort": "Responder",
+    "unassigned": "Sem responsável",
+    "created": "Aberto {{when}}",
+    "more": "Mais",
+    "less": "Menos"
   },
   "bulk": {
     "selected_one": "{{count}} ticket selecionado",
@@ -836,6 +897,9 @@
     "panelAction": "<b>{{who}}</b> executou <b>{{label}}</b> em {{panel}}",
     "panelActionFailed": "<b>{{who}}</b> tentou <b>{{label}}</b> em {{panel}}, mas não deu certo: {{message}}"
   },
+  "typing_one": "{{who}} está digitando",
+  "typing_many": "{{who}} estão digitando",
+  "typing_other": "{{who}} estão digitando",
   "newTicket": {
     "title": "Novo ticket",
     "email": "Enviar e-mail ao cliente",
@@ -900,6 +964,23 @@
     "verifiedByIdentity": "Ele entrou no seu site, que garantiu quem ele é.",
     "unverifiedHint": "O endereço de e-mail dele chegou pelo chat e ainda não foi confirmado. Passa a Verificado quando ele abrir o link que enviamos por e-mail."
   },
+  "fields": {
+    "title": "Campos",
+    "empty": "Vazio",
+    "clear": "Limpar",
+    "formerMember": "Um ex-membro",
+    "required": "Obrigatório para resolver",
+    "fill": "Preencha {{name}} antes de resolver",
+    "any": "Qualquer",
+    "filter": "Campos",
+    "yes": "Sim",
+    "no": "Não",
+    "me": "Eu",
+    "showEmpty_one": "Mostrar {{count}} campo vazio",
+    "showEmpty_many": "Mostrar {{count}} campos vazios",
+    "showEmpty_other": "Mostrar {{count}} campos vazios",
+    "hideEmpty": "Ocultar campos vazios"
+  },
   "labels": {
     "pickOne": "{{name}}, escolha uma",
     "other": "Outras etiquetas",
@@ -914,6 +995,53 @@
     "solve": "Resolver #{{number}}",
     "assigned": "#{{number}} atribuído a você",
     "snoozed": "#{{number}} adiado até amanhã"
+  },
+  "ollie": {
+    "setBy": "Definido por {{name}}",
+    "said": "{{name}} respondeu",
+    "sure": "{{pct}}% de certeza",
+    "threshold": "limite de {{pct}}%",
+    "setThis": "{{name}} definiu isto"
+  },
+  "suggest": {
+    "title": "{{name}} sugere",
+    "hint": "Abaixo do seu limite de confiança, então {{name}} não aplicou.",
+    "accept": "Aceitar",
+    "dismiss": "Dispensar",
+    "acceptAria": "Aceitar: {{what}}",
+    "dismissAria": "Dispensar: {{what}}",
+    "fields": {
+      "priority": "Prioridade",
+      "severity": "Gravidade",
+      "labels": "Etiquetas",
+      "team": "Departamento",
+      "spam": "Spam"
+    },
+    "spam": "Marcar como spam",
+    "accepted": "Sugestão de {{name}} aplicada"
+  },
+  "agent": {
+    "action": {
+      "pending": "Aguardando o visitante",
+      "confirmed": "Confirmada",
+      "declined": "Recusada",
+      "expired": "Expirada",
+      "failed": "Falhou"
+    },
+    "actionNote": {
+      "pending": "Só roda se o visitante confirmar",
+      "confirmed": "O visitante confirmou e ela rodou",
+      "declined": "O visitante recusou, nada rodou",
+      "expired": "Não confirmada a tempo, nada rodou",
+      "failed": "O visitante confirmou, mas a ferramenta falhou"
+    },
+    "ratedUp": "O visitante achou esta resposta útil",
+    "ratedDown": "O visitante não achou esta resposta útil",
+    "writing": "{{name}} está escrevendo uma resposta",
+    "writingShort": "está escrevendo",
+    "posting": "está publicando",
+    "thinking": "Pensando",
+    "handingOff": "Passando para a sua equipe"
   },
   "side": {
     "title": "Conversas paralelas",
@@ -954,6 +1082,27 @@
     "withForwardAndFiles_one": "com o e-mail encaminhado e 1 arquivo",
     "withForwardAndFiles_many": "com o e-mail encaminhado e {{count}} de arquivos",
     "withForwardAndFiles_other": "com o e-mail encaminhado e {{count}} arquivos"
+  },
+  "links": {
+    "title": "Vinculados",
+    "states": {
+      "backlog": "Backlog",
+      "todo": "A fazer",
+      "in_progress": "Em andamento",
+      "done": "Concluído",
+      "canceled": "Cancelado"
+    },
+    "add": "Adicionar link",
+    "addTitle": "Adicionar um link",
+    "addDescription": "Adicione a este ticket uma URL do Linear ou de outra ferramenta.",
+    "url": "URL",
+    "linkTitle": "Título (opcional)",
+    "httpsRequired": "Informe uma URL HTTPS completa.",
+    "added": "Link adicionado",
+    "removed": "Link removido",
+    "remove": "Remover link",
+    "removeNamed": "Remover o link para {{title}}",
+    "byOllie": "Criado por {{name}}"
   },
   "teams": {
     "team": "Departamento",
@@ -1025,6 +1174,57 @@
     "back": "Voltar aos departamentos",
     "move": "Mover"
   },
+  "outbox": {
+    "sending": "Enviando sua resposta",
+    "sendingAndMark": "Enviando sua resposta e marcando como {{status}}",
+    "undo": "Desfazer",
+    "asNote": "Transformar em nota interna",
+    "sendingIn": "Enviando em {{n}}s",
+    "sendNow": "Enviar agora",
+    "notSent": "Uma resposta que você estava enviando não foi enviada. Abra o ticket dela para enviar de novo.",
+    "tooLongToHold": "Enviada na hora: esta resposta é longa demais para esperar o desfazer.",
+    "noteNotSaved": "Não foi possível atualizar a nota"
+  },
+  "call": {
+    "withheld": "um número oculto",
+    "inProgress": "Em andamento",
+    "ringing": "Chamando",
+    "voicemail": "Correio de voz",
+    "missed": "Perdida",
+    "noAnswer": "Sem resposta",
+    "answered": "Atendida",
+    "outboundBy": "{{who}} ligou para {{caller}}",
+    "outbound": "Ligação para {{caller}}",
+    "inboundAnsweredBy": "{{caller}} ligou, {{who}} atendeu",
+    "inbound": "Ligação de {{caller}}",
+    "outsideHours": "Fora do horário de atendimento",
+    "line": "Linha {{line}}",
+    "playRecording": "Ouvir gravação",
+    "playVoicemail": "Ouvir correio de voz",
+    "recording": "Gravação",
+    "loadingRecording": "Carregando…",
+    "tryAgain": "Tentar de novo",
+    "recordingNotReady": "A gravação ainda não está pronta. Tente de novo em um minuto.",
+    "recordingRefused": "O provedor recusou o token da conexão. Ele precisa de acesso às gravações das ligações.",
+    "recordingError": "Não foi possível carregar a gravação.",
+    "openIn": "Abrir em {{provider}}",
+    "summary": "Resumo",
+    "showTranscript": "Mostrar transcrição",
+    "hideTranscript": "Ocultar transcrição",
+    "reason": {
+      "out_of_opening_hours": "Fora do horário de funcionamento",
+      "short_abandoned": "Desligou rápido",
+      "abandoned_in_ivr": "Desligou no menu",
+      "abandoned_in_classic": "Desligou durante a espera",
+      "no_available_agent": "Nenhum colega disponível",
+      "agents_did_not_answer": "Ninguém atendeu",
+      "busy": "Linha ocupada",
+      "no_answer": "Não atendida",
+      "failed": "A ligação falhou",
+      "cancelled": "Desligou antes de ser atendida",
+      "abandon": "Desligou na fila"
+    }
+  },
   "panels": {
     "refresh": "Atualizar {{name}}",
     "collapse": "Ocultar {{name}}",
@@ -1083,6 +1283,45 @@
       "fill": "Preencha os campos obrigatórios.",
       "choose": "Escolher"
     }
+  },
+  "print": {
+    "action": "Imprimir ou salvar como PDF",
+    "dialogTitle": "Imprimir conversa",
+    "dialogDescription": "Abre o ticket como um documento para imprimir. Para guardar um arquivo, escolha Salvar como PDF como impressora.",
+    "notes": "Incluir notas internas",
+    "notesHint": "Notas que a sua equipe escreveu e que o cliente nunca vê.",
+    "side": "Incluir conversas paralelas",
+    "sideHint": "E-mails com pessoas de fora da sua equipe sobre este ticket.",
+    "open": "Abrir visualização de impressão",
+    "toolbar": "Visualização de impressão",
+    "conversation": "Conversa",
+    "oneMessage": "Uma mensagem",
+    "close": "Fechar",
+    "print": "Imprimir",
+    "remoteImages": "Mostrar imagens remotas",
+    "remoteImagesHint": "As imagens de outros sites estão ocultas. Carregá-las avisa o remetente de que o e-mail foi aberto.",
+    "requester": "Solicitante",
+    "status": "Status",
+    "created": "Aberto",
+    "to": "Para:",
+    "cc": "Cc:",
+    "sideConversation": "Conversa paralela",
+    "sideConversationNamed": "Conversa paralela: {{subject}}",
+    "imagesHidden": "Imagens remotas não exibidas",
+    "attachments": "Anexos",
+    "nothing": "Nada para imprimir",
+    "nothingHint": "Não há mensagens para imprimir com estas opções, ou a mensagem não está mais no ticket."
+  },
+  "visitorPresence": {
+    "here": "Na página agora",
+    "away": "Saiu há {{time}}",
+    "never": "Não está na página",
+    "email": "Sua resposta também será enviada a ele por e-mail",
+    "hint": "Pela atividade do widget de chat. Depois de 2 minutos sem ela, o visitante é considerado ausente, e a resposta também é enviada por e-mail um minuto depois, a menos que ele volte."
+  },
+  "wiki": {
+    "title": "Wiki",
+    "untitled": "Sem título"
   },
   "source": {
     "title": "Mensagem original",

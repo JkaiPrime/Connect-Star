@@ -46,7 +46,8 @@
       "private": "Torne um departamento privado quando os tickets dele forem só para os membros."
     },
     "joinAsLead": "Adicionar-me como líder",
-    "joinAsLeadHint": "Os líderes gerenciam as configurações e os membros do departamento."
+    "joinAsLeadHint": "Os líderes gerenciam as configurações e os membros do departamento.",
+    "privateHint": "Só os membros do departamento e o responsável de cada ticket veem os tickets dele."
   },
   "general": {
     "title": "Geral",
