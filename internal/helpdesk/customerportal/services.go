@@ -23,8 +23,8 @@ type serviceCard struct {
 }
 type serviceForm struct {
 	serviceCard
-	Version int               `json:"version"`
-	Form    svcreq.FormSchema `json:"schema"`
+	Version int                  `json:"version"`
+	Form    svcreq.SvcFormSchema `json:"schema"`
 }
 type serviceOption struct {
 	Code        string            `json:"code"`
@@ -33,7 +33,7 @@ type serviceOption struct {
 }
 
 // offered loads a definition a customer may start, or a 404: inactive, hidden and missing ones answer alike.
-func (s *service) offered(ctx context.Context, p *auth.Principal, slug string) (svcreq.ServiceDefinition, error) {
+func (s *service) offered(ctx context.Context, p *auth.Principal, slug string) (svcreq.SvcServiceDefinition, error) {
 	def, err := svcreq.DefinitionBySlug(ctx, s.d.DB.Pool, p.WorkspaceID, slug)
 	if db.IsNotFound(err) || (err == nil && !def.Offered()) {
 		return def, httpx.NotFound("Request type")
@@ -42,7 +42,7 @@ func (s *service) offered(ctx context.Context, p *auth.Principal, slug string) (
 }
 
 // findField locates a catalog field by its path: key, or group.key.
-func findField(fs []svcreq.FormField, path string) *svcreq.FormField {
+func findField(fs []svcreq.SvcFormField, path string) *svcreq.SvcFormField {
 	head, rest, nested := strings.Cut(path, ".")
 	for i := range fs {
 		if fs[i].Key != head {
@@ -92,10 +92,10 @@ func (s *service) registerServices(api huma.API) {
 
 	huma.Register(api, s.operation("customer-portal-service-options", http.MethodGet, prefix+"/{slug}/options", "The choices a catalog field allows right now", false),
 		func(ctx context.Context, in *struct {
-			Slug      string `path:"slug" maxLength:"60"`
-			FormField string `query:"field" minLength:"1" maxLength:"80" doc:"Field path: key, or group.key"`
-			Product   string `query:"product" maxLength:"40"`
-			With      string `query:"with" maxLength:"80" doc:"The value of the field this one depends on, in the same row"`
+			Slug         string `path:"slug" maxLength:"60"`
+			SvcFormField string `query:"field" minLength:"1" maxLength:"80" doc:"Field path: key, or group.key"`
+			Product      string `query:"product" maxLength:"40"`
+			With         string `query:"with" maxLength:"80" doc:"The value of the field this one depends on, in the same row"`
 		}) (*struct{ Body httpx.Page[serviceOption] }, error) {
 			p, err := auth.RequireCustomer(ctx)
 			if err != nil {
@@ -105,7 +105,7 @@ func (s *service) registerServices(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			f := findField(def.Form.Fields, in.FormField)
+			f := findField(def.Form.Fields, in.SvcFormField)
 			if f == nil || f.Catalog == nil {
 				return nil, httpx.NotFound("Field")
 			}
@@ -181,7 +181,7 @@ func (s *service) registerServices(api huma.API) {
 			}
 		}
 		submitted, _ := json.Marshal(res.Clean)
-		display, _ := json.Marshal(res.RequestDisplay)
+		display, _ := json.Marshal(res.SvcRequestDisplay)
 		var sealed []byte
 		if len(res.Sensitive) > 0 {
 			if sealed, err = s.d.Box.SealJSON(res.Sensitive); err != nil {
@@ -206,7 +206,7 @@ func (s *service) registerServices(api huma.API) {
 		} else if prev != nil {
 			return &struct{ Body customerTicket }{*prev}, nil
 		}
-		out, err := s.openTicket(ctx, p, hc, portalRequest{Subject: subject, Text: svcreq.Summary(def.Name, res.RequestDisplay), AttachmentIDs: b.AttachmentIDs,
+		out, err := s.openTicket(ctx, p, hc, portalRequest{Subject: subject, Text: svcreq.Summary(def.Name, res.SvcRequestDisplay), AttachmentIDs: b.AttachmentIDs,
 			TeamID: def.TeamID, Replay: replay,
 			Extra: func(ctx context.Context, tx pgx.Tx, t domain.Ticket) error {
 				_, err := tx.Exec(ctx, `INSERT INTO service_requests (workspace_id, ticket_id, definition_id, definition_name, version, contact_id, idempotency_key, submitted, display, sensitive_enc)

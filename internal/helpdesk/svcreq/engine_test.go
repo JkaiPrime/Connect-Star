@@ -8,11 +8,11 @@ import (
 )
 
 type bundle struct {
-	Items []CatalogItem `json:"items"`
-	Links []CatalogLink `json:"links"`
+	Items []SvcCatalogItem `json:"items"`
+	Links []SvcCatalogLink `json:"links"`
 }
 
-func load(t *testing.T) (*Catalog, map[string]FormSchema) {
+func load(t *testing.T) (*Catalog, map[string]SvcFormSchema) {
 	t.Helper()
 	raw, err := os.ReadFile("../../../deploy/tefway/tef-reference-catalog.json")
 	if err != nil {
@@ -28,19 +28,19 @@ func load(t *testing.T) (*Catalog, map[string]FormSchema) {
 	}
 	var d struct {
 		Definitions []struct {
-			Slug       string     `json:"slug"`
-			FormSchema FormSchema `json:"schema"`
+			Slug          string        `json:"slug"`
+			SvcFormSchema SvcFormSchema `json:"schema"`
 		} `json:"definitions"`
 	}
 	if err := json.Unmarshal(raw, &d); err != nil {
 		t.Fatal(err)
 	}
-	m := map[string]FormSchema{}
+	m := map[string]SvcFormSchema{}
 	for _, x := range d.Definitions {
-		if err := x.FormSchema.Check(); err != nil {
+		if err := x.SvcFormSchema.Check(); err != nil {
 			t.Fatalf("%s: %v", x.Slug, err)
 		}
-		m[x.Slug] = x.FormSchema
+		m[x.Slug] = x.SvcFormSchema
 	}
 	return NewCatalog(b.Items, b.Links), m
 }
@@ -91,10 +91,10 @@ func TestCredenciamentoSiTef(t *testing.T) {
 	if res.Sensitive["responsavel_cpf"] != "52998224725" {
 		t.Error("cpf not sealed")
 	}
-	if b, _ := json.Marshal([]any{res.Clean, res.RequestDisplay}); strings.Contains(string(b), "52998224725") || strings.Contains(string(b), "529.982") {
+	if b, _ := json.Marshal([]any{res.Clean, res.SvcRequestDisplay}); strings.Contains(string(b), "52998224725") || strings.Contains(string(b), "529.982") {
 		t.Error("cpf in clear")
 	}
-	if !strings.Contains(Summary("x", res.RequestDisplay), "•••.•••.•••-25") || strings.Contains(Summary("x", res.RequestDisplay), "529") {
+	if !strings.Contains(Summary("x", res.SvcRequestDisplay), "•••.•••.•••-25") || strings.Contains(Summary("x", res.SvcRequestDisplay), "529") {
 		t.Error("summary masking")
 	}
 	if res.Clean["cnpj"] != "11222333000181" {
@@ -147,13 +147,13 @@ func TestOtherProductsAreNotFabricated(t *testing.T) {
 		}
 	}
 	// Even if a form listed authorizers for these products, nothing is allowed without data.
-	if cat.Allowed(CatalogRef{ProductField: "product", LinkKind: "brand_authorizer"}, mustItem(t, cat, "authorizer", "ADIQ"), "DTEF", "") {
+	if cat.Allowed(SvcCatalogRef{ProductField: "product", LinkKind: "brand_authorizer"}, mustItem(t, cat, "authorizer", "ADIQ"), "DTEF", "") {
 		t.Error("SiTef compatibility applied to D-TEF")
 	}
 }
 
-func mustItem(t *testing.T, c *Catalog, k, code string) CatalogItem {
-	it, ok := c.CatalogItem(k, code)
+func mustItem(t *testing.T, c *Catalog, k, code string) SvcCatalogItem {
+	it, ok := c.SvcCatalogItem(k, code)
 	if !ok {
 		t.Fatal(k, code)
 	}
@@ -199,7 +199,7 @@ func TestRoteamento(t *testing.T) {
 	var nb, na string
 	for _, b := range cat.Items("brand") {
 		for _, a := range cat.Items("authorizer") {
-			if len(attrList(a, "global_products")) == 0 && a.Attrs["meaning"] == nil && !cat.Allowed(CatalogRef{ProductField: "product", LinkKind: "brand_authorizer"}, a, "SITEF", b.Code) {
+			if len(attrList(a, "global_products")) == 0 && a.Attrs["meaning"] == nil && !cat.Allowed(SvcCatalogRef{ProductField: "product", LinkKind: "brand_authorizer"}, a, "SITEF", b.Code) {
 				nb, na = b.Code, a.Code
 			}
 		}
@@ -230,12 +230,12 @@ func TestNumeroLogicoAndBoleto(t *testing.T) {
 }
 
 func TestSchemaCheck(t *testing.T) {
-	for name, s := range map[string]FormSchema{
+	for name, s := range map[string]SvcFormSchema{
 		"empty":   {},
-		"dupkey":  {Fields: []FormField{{Key: "a", Label: "A", Type: TText}, {Key: "a", Label: "B", Type: TText}}},
-		"pattern": {Fields: []FormField{{Key: "a", Label: "A", Type: TText, Pattern: "abc"}}},
-		"nested":  {Fields: []FormField{{Key: "g", Label: "G", Type: TGroup, Fields: []FormField{{Key: "h", Label: "H", Type: TGroup, Fields: []FormField{{Key: "x", Label: "X", Type: TText}}}}}}},
-		"type":    {Fields: []FormField{{Key: "a", Label: "A", Type: "magic"}}},
+		"dupkey":  {Fields: []SvcFormField{{Key: "a", Label: "A", Type: TText}, {Key: "a", Label: "B", Type: TText}}},
+		"pattern": {Fields: []SvcFormField{{Key: "a", Label: "A", Type: TText, Pattern: "abc"}}},
+		"nested":  {Fields: []SvcFormField{{Key: "g", Label: "G", Type: TGroup, Fields: []SvcFormField{{Key: "h", Label: "H", Type: TGroup, Fields: []SvcFormField{{Key: "x", Label: "X", Type: TText}}}}}}},
+		"type":    {Fields: []SvcFormField{{Key: "a", Label: "A", Type: "magic"}}},
 	} {
 		if s.Check() == nil {
 			t.Errorf("%s accepted", name)

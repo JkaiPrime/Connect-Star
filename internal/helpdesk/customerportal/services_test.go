@@ -139,8 +139,8 @@ func TestServiceRequestFlow(t *testing.T) {
 	e.Exec(`INSERT INTO team_members (team_id, user_id) VALUES ($1, $2), ($3, $4)`, team, comercial.ID, gt, global.ID)
 	path := "/v1/tickets/" + tk.ID.String() + "/service-request"
 	var sr struct {
-		DefinitionName string `json:"definition_name"`
-		RequestDisplay struct{ Rows []struct{ Key, Value string } }
+		DefinitionName    string `json:"definition_name"`
+		SvcRequestDisplay struct{ Rows []struct{ Key, Value string } }
 	}
 	rr := e.Do("GET", path, comercial.As(ws), nil).Want(t, 200)
 	rr.JSON(t, &sr)
