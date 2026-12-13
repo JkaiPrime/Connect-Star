@@ -1040,3 +1040,30 @@ func TestTefwayOutboundTimeoutIsUnconfirmedAndNeverResent(t *testing.T) {
 		t.Fatalf("a timed-out send was repeated (%d requests)", h.f.sendCount())
 	}
 }
+
+// A signed event has no time or sequence: a delayed or reordered one must not leave a state the
+// provider no longer reports. The provider's current status settles it; a revocation stays.
+func TestTefwayStaleSessionEventsAreSettledByTheProvider(t *testing.T) {
+	h := newTfHarness(t)
+	state := func() string {
+		var s string
+		h.e.Scalar(`SELECT session_state FROM whatsapp_connections WHERE id = $1`, &s, h.conn.ID)
+		return s
+	}
+	h.sess.connected, h.sess.loggedIn, h.sess.jid = true, true, tfPhone+"@s.whatsapp.net"
+	h.hook(t, envelope("Disconnected", h.sess.id, map[string]any{})) // late: the session already reconnected
+	if got := state(); got != whatsapp.StateConnected {
+		t.Fatalf("a stale Disconnected left %s while the provider reports connected", got)
+	}
+	h.sess.connected, h.sess.loggedIn = false, false
+	h.hook(t, envelope("Connected", h.sess.id, map[string]any{})) // late: the session dropped since
+	if got := state(); got != whatsapp.StateDisconnected {
+		t.Fatalf("a stale Connected left %s while the provider reports disconnected", got)
+	}
+	h.hook(t, envelope("LoggedOut", h.sess.id, map[string]any{}))
+	h.sess.connected = true
+	h.hook(t, envelope("Disconnected", h.sess.id, map[string]any{}))
+	if got := state(); got != whatsapp.StateRevoked {
+		t.Fatalf("a later event undid a revocation: %s", got)
+	}
+}

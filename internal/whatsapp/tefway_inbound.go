@@ -418,6 +418,7 @@ func (s *Service) tefwayWebhook(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
+		s.confirmSessionEvent(r.Context(), c)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
@@ -520,4 +521,30 @@ func (s *Service) writeSessionState(ctx context.Context, q db.Querier, wid, id u
 			AND NOT (session_state = 'revoked' AND $5 AND $3 <> 'revoked')
 			AND ($6::bigint < 0 OR lifecycle_epoch = $6)`, wid, id, state, truncate(reason, 100), fromEvent, epoch)
 	return err
+}
+
+// confirmSessionEvent settles a session event against the provider. A signed event carries no
+// time or sequence, so a delayed or reordered one could leave a stale state; the provider's own
+// current status, read after the event was applied, is the authority. Concurrent events each
+// read after their own write, so the last read wins with the newest truth. A revoked session is
+// left alone (only an explicit start or settings read clears it), and an unreachable provider
+// leaves the event's state as a hint until the next read.
+func (s *Service) confirmSessionEvent(ctx context.Context, c connection) {
+	cur, err := loadConnection(ctx, s.d.DB.Pool, c.WorkspaceID, c.ID)
+	if err != nil || cur.SessionState == StateRevoked || cur.provider() != ProviderTefway {
+		return
+	}
+	cl := s.tefwayClientFor(cur.instance())
+	if cl == nil {
+		return
+	}
+	creds, err := s.openTefwayCredentials(cur)
+	if err != nil {
+		return
+	}
+	cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if _, err := s.refreshSession(cctx, cur, creds, cl); err != nil {
+		s.d.Log.Warn("tefway whatsapp webhook: state confirmation", "connection_id", c.ID, "err", err)
+	}
 }
