@@ -329,7 +329,7 @@ func (s *service) openTicket(ctx context.Context, p *auth.Principal, hc kb.HelpC
 		}
 		brandID := hc.BrandID
 		res, err := routing.Resolve(ctx, tx, routing.Input{WorkspaceID: p.WorkspaceID, Channel: domain.ChannelPortal, BrandID: brandID,
-			FromEmail: fromEmail, Subject: subject, Body: text, ContactID: &p.ContactID, TeamID: r.TeamID})
+			FromEmail: fromEmail, Subject: subject, Body: text, ContactID: &p.ContactID, TeamID: r.TeamID, Fixed: r.TeamID != nil})
 		if err != nil {
 			return err
 		}
